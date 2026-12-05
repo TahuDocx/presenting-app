@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "figcraft": {
+      "command": ".tools/figcraft-cli.exe",
+      "args": ["mcp", "--automation-read-root", ".", "--automation-write-root", "design"]
+    },
+    "figcraft-app": {
+      "command": ".tools/figcraft-cli.exe",
+      "args": ["mcp", "--attach", "7979", "--timeout", "300"]
+    }
+  }
+}

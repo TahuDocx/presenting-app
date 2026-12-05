@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "links": [
+    {
+      "component": "Badge",
+      "language": "react",
+      "importPath": "@/views/ui/Badge",
+      "name": "Badge",
+      "template": "<Badge tone={tone} />"
+    },
+    {
+      "component": "Button",
+      "language": "react",
+      "importPath": "@/views/ui/Button",
+      "name": "Button",
+      "template": "<Button variant={variant} state={state} />"
+    },
+    {
+      "component": "Card",
+      "language": "react",
+      "importPath": "@/views/ui/Card",
+      "name": "Card",
+      "template": "<Card variant={variant} />"
+    },
+    {
+      "component": "Checkbox",
+      "language": "react",
+      "importPath": "@/views/ui/Checkbox",
+      "name": "Checkbox",
+      "template": "<Checkbox state={state} disabled={disabled} />"
+    },
+    {
+      "component": "Chip",
+      "language": "react",
+      "importPath": "@/views/ui/Chip",
+      "name": "Chip",
+      "template": "<Chip state={state} />"
+    },
+    {
+      "component": "ContextMenu",
+      "language": "react",
+      "importPath": "@/views/ui/ContextMenu",
+      "name": "ContextMenu",
+      "template": "<ContextMenu surface={surface} />"
+    },
+    {
+      "component": "Divider",
+      "language": "react",
+      "importPath": "@/views/ui/Divider",
+      "name": "Divider",
+      "template": "<Divider orientation={orientation} />"
+    },
+    {
+      "component": "EmptyState",
+      "language": "react",
+      "importPath": "@/views/ui/EmptyState",
+      "name": "EmptyState",
+      "template": "<EmptyState variant={variant} />"
+    },
+    {
+      "component": "IconButton",
+      "language": "react",
+      "importPath": "@/views/ui/IconButton",
+      "name": "IconButton",
+      "template": "<IconButton variant={variant} size={size} />"
+    },
+    {
+      "component": "Menubar",
+      "language": "react",
+      "importPath": "@/views/ui/Menubar",
+      "name": "Menubar",
+      "template": "<Menubar state={state} />"
+    },
+    {
+      "component": "Modal",
+      "language": "react",
+      "importPath": "@/views/ui/Modal",
+      "name": "Modal",
+      "template": "<Modal variant={variant} />"
+    },
+    {
+      "component": "NumberInput",
+      "language": "react",
+      "importPath": "@/views/ui/NumberInput",
+      "name": "NumberInput",
+      "template": "<NumberInput state={state} />"
+    },
+    {
+      "component": "Radio",
+      "language": "react",
+      "importPath": "@/views/ui/Radio",
+      "name": "Radio",
+      "template": "<Radio selected={selected} disabled={disabled} />"
+    },
+    {
+      "component": "Select",
+      "language": "react",
+      "importPath": "@/views/ui/Select",
+      "name": "Select",
+      "template": "<Select state={state} />"
+    },
+    {
+      "component": "Slider",
+      "language": "react",
+      "importPath": "@/views/ui/Slider",
+      "name": "Slider",
+      "template": "<Slider state={state} />"
+    },
+    {
+      "component": "Spinner",
+      "language": "react",
+      "importPath": "@/views/ui/Spinner",
+      "name": "Spinner",
+      "template": "<Spinner size={size} />"
+    },
+    {
+      "component": "Tabs",
+      "language": "react",
+      "importPath": "@/views/ui/Tabs",
+      "name": "Tabs",
+      "template": "<Tabs variant={style} />"
+    },
+    {
+      "component": "TextInput",
+      "language": "react",
+      "importPath": "@/views/ui/TextInput",
+      "name": "TextInput",
+      "template": "<TextInput state={state} />"
+    },
+    {
+      "component": "Textarea",
+      "language": "react",
+      "importPath": "@/views/ui/Textarea",
+      "name": "Textarea",
+      "template": "<Textarea state={state} />"
+    },
+    {
+      "component": "ToastHost",
+      "language": "react",
+      "importPath": "@/views/ui/ToastHost",
+      "name": "ToastHost",
+      "template": "<ToastHost variant={variant} />"
+    },
+    {
+      "component": "Toggle",
+      "language": "react",
+      "importPath": "@/views/ui/Toggle",
+      "name": "Toggle",
+      "template": "<Toggle checked={checked} state={state} />"
+    },
+    {
+      "component": "Tooltip",
+      "language": "react",
+      "importPath": "@/views/ui/Tooltip",
+      "name": "Tooltip",
+      "template": "<Tooltip placement={placement} />"
+    }
+  ]
+}

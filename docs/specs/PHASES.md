@@ -1,0 +1,199 @@
+# PHASES.md
+
+Authoritative phase-level contract and **Phase Gate Review** log for `presenting-app` (Phases 0–10).
+- Detailed milestone specifications: [PLAN.md](PLAN.md)
+- Live milestone progress: [STATUS.md](../tracking/STATUS.md)
+- Automated & manual verification tracker: [TEST_CASES.md](../tracking/TEST_CASES.md)
+
+---
+
+## Phase Transition Review Checklist
+
+Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause before writing any code and complete this review with the user:
+
+1. **Review the current phase against what was decided**:
+   - Audit completed milestones against [PLAN.md](PLAN.md), [STATUS.md](../tracking/STATUS.md), and this document.
+   - Verify `[auto]` and `[auto-e2e]` suites in [TEST_CASES.md](../tracking/TEST_CASES.md) are green (`typecheck`, `lint`, `check:deps`, `test`, `test:e2e`).
+   - Account for `[manual]` operator checks and explicitly surface any open items, deviations, or deferred decisions.
+2. **Review the next phase**:
+   - **Goal**: Confirm what completing the phase unlocks.
+   - **What should be done**: Confirm ordered milestones and deliverables.
+   - **What needs checking**: Confirm required `[auto]`, `[auto-e2e]`, and `[manual]` verification gates.
+   - **Not the main focus**: Confirm explicit boundaries and deferred work that stay out of scope.
+3. **Confirm & record**:
+   - Log any approved scope/decision updates in the **Phase Review Log** below (and in [PLAN.md](PLAN.md) if milestone specs change) and get user confirmation before coding.
+
+---
+
+## MVP Phases (Phases 0–3)
+
+> **Recommended MVP Build Order:**
+> `M0` → `M0.1` → `M0.2` → `M1` → `M2` → `M3` → `M3.1` → `M4` → `M5` → `M6` → `M6.1` → `M7` → `M8` → `M8.1` → `M9` → `M23` → `M23.2` → `M10` → `M11` → `M33` → `M12` → `M13` → `M14` → `M15` → `M18` → `M19` → `M42`
+
+### Phase 0 — Foundation, Desktop Hardening & Design System (`M0`, `M0.1`, `M0.2`)
+
+- **Goal:** Establish a locked-down Electron + React + TypeScript foundation, the one-way `OutputState` rendering pipeline (`Preview == Output`), and the complete offline token/font/UI primitive kit so feature work never fights browser quirks or ad-hoc styling.
+- **What should be done:**
+  - **`M0` — Electron + React + TypeScript Scaffold & Native Desktop Lockdown:** Init `electron-vite` + React 19 + TS + ESLint (`import/no-cycle`, rank rules) + Vitest + Playwright `_electron`; `src/main/infra/` (`error.ts`, `json.ts` atomic IO + `schemaVersion` migrators, two-phase `paths.ts`, `config.ts`, rotating `logging.ts`); single-instance lock (`app.requestSingleInstanceLock()`); anti-website lockdown + security baseline in `infra/windows.ts` (default menu removed, unused browser keys blocked, `F5`/`Ctrl/Cmd+F` reach the app; details in PLAN.md `M0`).
+  - **`M0.1` — Present-Loop Primitives & IPC Mirror:** `OutputState` & `SlideContent` in `src/shared/types.ts` + typed `preload` bridge (`window.presenter`); `output-store.ts` → Main `infra/state.ts` mirror & secondary-window fan-out; prop-driven 1920×1080 `<OutputView />` with per-layer CSS fades keyed on `output-diff.ts`.
+  - **`M0.2` — FigCraft Design Tokens, Offline Fonts & React/Radix UI Library:** Sync `design/presenting-app.figcraft` semantic tokens to `src/renderer/tokens.css`, bundle offline fonts in `resources/fonts/` (Inter, Noto Sans, Lora, Playfair Display, Montserrat, Bebas Neue, JetBrains Mono), build & TDD-test all 22 `views/ui/` Radix primitives (including dark portaled `ContextMenu` on inputs and `Menubar`), publish `figcraft.connect.json`, and build dev `#ui` gallery.
+- **What needs checking:**
+  - `[auto]` JSON migrators + two-phase `DataPaths`; `output-diff` per-layer slice comparison + D21/D22 background default/clear/priority + IPC mirror tests; Vitest + Testing Library suite for all 22 `views/ui/` primitives (states, ARIA roles, keyboard nav, portaled context menu on inputs).
+  - `[auto-e2e]` Electron launches cleanly, second instance focuses first, `F5` and right-click never trigger browser reload or native Chromium menu.
+  - `[manual]` Custom dark frame + startup log (`M0-1`..`M0-4`); dev harness updates inline `<OutputView />` with independent bg/text fades; `#ui` gallery passes dark/light toggle, focus rings, reduced-motion, and right-click checks.
+- **Not the main focus:**
+  - Real studio workspace panels, content libraries (songs, Bibles, media, playlists), real secondary display windows, or production library persistence. Keep UI scoped to the dev harness and `#ui` gallery.
+
+---
+
+### Phase 1 — ProPresenter-Style Control Studio (`M1` → `M6.1`)
+
+- **Goal:** Deliver a usable single-window Control studio where an operator can import/manage songs, Bibles, media (including non-Chromium video via bundled FFmpeg), and service playlists, and drive the inline live preview with keyboard shortcuts and dark portaled context menus.
+- **What should be done:**
+  - **`M1` — Studio Shell, Integrated Titlebar/Menubar & Panel Architecture:** Verify & sync Control Studio frames from the existing `design/presenting-app.figcraft`; build integrated dark `TitleBar.tsx` + `Menubar`, ProPresenter 7 `WorkspaceLayout.tsx` (Left `LibraryPanel` + `ServicePanel`, Center `SlidesGrid`, Right `PreviewPanel` + Inspector, collapsible Bottom Bin) with persisted drag-resizable splitters and `PanelRegistry`, plus `settings-store`, `toasts-store`, and `control-store`.
+  - **`M2` — Slides Grid, Live Preview, Transport & Context Menus:** `SlidesGrid.tsx` (16:9 `<OutputView />` thumbnails, slide numbers, group-color headers, `Grid ⇄ List`, full Slide Card `ContextMenu`), `group-colors.ts` + `sectiontypes.json`, `PreviewPanel.tsx` (live canvas context menu, transport `Prev`/`Next`/`Next Group`/`Lock`, per-layer clear, `Clear All`, `Groups` & `Metadata` tabs, `endOfDeckAction`).
+  - **`M3` — Songs Library + Lyrics Parser:** `lyrics.ts` structured parser (strip inline `[Chord]` on output), `services/storage.ts` (ASCII slugify with `-2`/`-3` collisions, corrupt-entry skip), `LibraryPanel` Songs view, paste/`.txt` drop import with `maxLinesPerSlide` prompt, Song row `ContextMenu`, per-section type picker.
+  - **`M3.1` — New Song + Song Properties Modal:** `New Song` flow + `SongPropertiesModal` (`title / author / ccli / key / tags`), immutable slug on title renames, `confirmOnDelete` guard.
+  - **`M4` — Bible Bin (Pre-Built SQLite FTS5 Bibles):** Copy pre-built `kjv.sqlite` + `web.sqlite` (built by `scripts/build-bibles.ts` from public-domain sources) from `resources/bibles/` on first run, `services/bible.ts` (translation-driven book tables, `parseReference`), Bottom Bin `BibleTab.tsx` (translation selector, reference bar, Book → Chapter → Verse columns, `versesPerSlide`, superscript `showVerseNumbers`, verse `ContextMenu`).
+  - **`M5` — Media Bin, Bundled FFmpeg Pipeline & Service Playlists:** `services/media.ts` + `infra/ffmpeg.ts` (`ffmpeg-static`/`ffprobe-static` codec probing & background transcode to H.264 MP4/WebM), `MediaTab.tsx` (playlists sidebar, 16:9 thumbnails, scrubbable preview strip, OS drop, `ContextMenu`, `mediaClickBehavior`), `services/playlists.ts` + `ServicePanel.tsx` (mixed items, reorder, notes, `reopenLastOnStartup`).
+  - **`M6` — Show States & Rebindable Keyboard Shortcuts:** `program / logo / black / clear` states (`settings.logoMedia`), `shortcuts.json` + Shortcut Recorder UI, automatic suppression inside inputs/editors.
+  - **`M6.1` — Library Organization & Folder Watcher:** Tags, collections/folders, smart filters (`All · Recent · By Tag · Flagged`), and `infra/watcher.ts` (`chokidar` debounced `library:changed` reload).
+- **What needs checking:**
+  - `[auto]` Store tests + splitter math; group-color registry + clear/end-of-deck logic; lyrics parser + slugify + song storage round-trips + stable-slug rename; Bible reference parser + SQLite queries + `versesToSlides`; media path/codec detection + FFmpeg command builder + playlist CRUD; keymap parser + input-focus guard + action dispatch; smart-filter predicates + watcher debounce/dedup.
+  - `[manual]` ProPresenter shell, menubar accelerators, collapsible bottom bin, forced IPC error toast; click-to-live + dark context menus across slides/preview/songs/verses/media/playlists; paste & `.txt` song import + section-type recoloring; song create/edit/rename/delete; instant KJV/WEB lookup; `.mov`/HEVC transcode & playback behind lyrics; service playlist build/save/reopen; show states & shortcut input-focus guard; live reload on external `lyrics.txt` edits.
+- **Not the main focus:**
+  - Real Audience/Stage/Confidence monitor windows (Phase 2), visual Template or Rich Slide editors (Phase 2), full-text SQLite library search (`M15`, Phase 3), Bible XML import/FTS search (Phase 4), live output video trim/transport (Phase 7), or dockable/floating panels (`M38.2`, Phase 8).
+
+---
+
+### Phase 2 — Multi-Window Outputs, Layout & Rich Slide Editor (`M7` → `M11`, plus `M23`, `M23.2`, `M33`)
+
+- **Goal:** Upgrade the studio into a multi-window live presentation system with real Audience, Stage, and Confidence displays, visual Template & Rich Slide editing, generic sermon/announcement decks, full Settings, and crash-safe Undo/Redo + Backup reliability.
+- **What should be done:**
+  - **`M7` — Real Audience Output Window & Monitor Routing:** Spawn/close frameless fullscreen `output-1` on secondary display (or movable 16:9 window on single-monitor setups), `settings.outputMonitor`, `settings.initialOutput` (`black` or `logo`).
+  - **`M8` — Stage Display Window:** `StageRoot.tsx` (`current`, `next`, `clock`, `countdown`, `timer`, `message`, `text`), OS-locale 12h/24h clock formatting, `settings.crossItemNext`.
+  - **`M8.1` — Confidence Display Window:** `ConfidenceRoot.tsx` musician display (`confidencelayouts/*.json`, large current/next lyrics + section badge).
+  - **`M9` — Template Layout Model & Edit Mode:** TopBar `Edit` mode (`EditMode.tsx`) 16:9 interactive canvas (drag-move, 8-handle resize, snapping guides, `ElementProps.tsx`), text auto-shrink (`autofit.ts` down to `autoShrinkMinPt`), `safeAreaPct`, `TemplatesTab` CRUD + per-content-type defaults (`song`, `scripture`, `presentation`, `mediaText`).
+  - **`M23` — Rich Slide Editor *(Pulled into MVP)*:** `SlideEditor.tsx` per-slide elements (`content | text | shape | image | media | timer | copyright`), z-order layers + right-click layer menu, custom fills/strokes/shadows/radii, per-slide overrides + reset to template, live edits commit on re-select.
+  - **`M23.2` — Generic Presentations & Quick Text Slide *(Pulled into MVP)*:** `services/presentations.ts` (`presentations/<slug>/presentation.json`), `QuickSlideBar.tsx` (instant live slide + optional "Save as Presentation"; key binding per PLAN.md).
+  - **`M10` — Stage Layout Editor & Countdown Engine:** TopBar `Stage` mode and the built-in timer rows (anchor-timestamp `OutputState.timers`; details in PLAN.md `M10`).
+  - **`M11` — Quick-Edit, Song Arrangements, Settings Modal & Library Lock:** `serializeLyrics` round-trip, `QuickEditModal`, visual Song Arrangement chip editor, `copyright` element, bundled + system Font Picker, tabbed Settings Modal (machine vs portable JSON split), advisory `library.lock` (read-only fallback + stale-lock override).
+  - **`M33` — Reliability *(Pulled into MVP)*:** `history-store.ts` bounded Undo/Redo stack, debounced Autosave (`autosaveIntervalMs`), `services/backup.ts` rotating close-backups (text/JSON only, `backupKeepN`) + manual Backup/Restore, and `session.recovery.json` crash recovery.
+- **What needs checking:**
+  - `[auto]` Locale clock formatter + cross-item `nextPreview` builder; fractional geometry math + auto-shrink binary search + template migration; per-slide override merge + z-order operations; presentation CRUD + slug stability + quick-slide `OutputState` builder; countdown/timer state machine & zero-hold math; `parse → serialize → parse` round-trip + arrangement expansion + lockfile state machine; undo/redo command stack + backup rotation keep-N + crash-recovery detection.
+  - `[auto-e2e]` Toggling Output spawns second Electron window receiving `OutputState`.
+  - `[manual]` Fullscreen Output/Stage/Confidence on monitors; pixel-identical Template & Rich Slide output; sermon deck + ad-hoc Quick Text Slide mid-service; Stage layout rearrangement + target-time/duration countdowns; quick-edit, arrangement reorder, relocate `libraryFolder`, read-only prompt when locked; 10-step undo/redo, force-kill crash recovery, and backup/restore.
+- **Not the main focus:**
+  - Multi-screen Audience Outputs with per-screen looks (`M12`, Phase 3), Audience Countdown/Ticker overlays (`M13`–`M14`, Phase 3), Confidence Layout Editor (`M23.1`, Phase 6), speaker notes / auto-advance (`M24`/`M24.1`, Phase 6), chords/transpose (`M25`, Phase 6), or Preview→Take / Freeze modes (`M33.2`–`M33.3`, Phase 7).
+
+---
+
+### Phase 3 — Multi-Screen, Overlays, Search, Wireless Remote & Cross-Platform MVP Sign-Off (`M12` → `M15`, `M18`–`M19`, `M42`)
+
+- **Goal:** Complete the remaining MVP features (multi-screen outputs, audience overlays, instant FTS5 search, LAN phone remote) and verify/package native installers across Windows, macOS, and Linux.
+- **What should be done:**
+  - **`M12` — Multi-Screen Audience Outputs:** Spawn independent `output-1`, `output-2`, … windows with per-screen Settings overrides (`templateId`, `background`, `enabled`, `safeAreaPct`; `translation` slot ready for `M26`).
+  - **`M13` — Global Countdown Overlay:** Top-most countdown overlay across Audience Outputs (`OutputState.timers` entries with `showOnOutput: true`), hold/blink `00:00` + optional `endMessage`.
+  - **`M14` — Running-Message Ticker:** `TickerPanel.tsx` + `messages.json` saved presets; 60fps scrolling marquee or static banner (top/bottom, configurable speed/style).
+  - **`M15` — Instant Full-Text Search (SQLite FTS5) *(Pulled into MVP)*:** `services/search.ts` (`library.sqlite` FTS5 index over Songs & Presentations with case/diacritic folding, incremental update, startup check, `Rebuild Search Index`), `/` or `Ctrl/Cmd+F` search focus.
+  - **`M18` — Wireless Server & PIN-Gated Remote *(Pulled into MVP)*:** `src/main/server/` LAN-bound plaintext HTTP + WebSocket server (trust boundary; `settings.remote.port`, default off), 4–8 digit PIN auth + session token + brute-force lockout, LAN URL + QR code modal/popover in Control, `src/remote/` SPA basics (next/prev, show states, layer clears).
+  - **`M19` — Remote Library/Playlist Browse & Overlay Control *(Pulled into MVP)*:** Extend `src/remote/` SPA with service playlist browse/trigger, songs/presentations/Bible search, countdown/ticker control, live current/next slide monitor.
+  - **`M42` — Cross-Platform MVP Pass & Packaging *(Pulled into MVP)*:** `electron-builder` + GitHub Actions CI matrix for Windows (`x64`/`arm64` NSIS), macOS (Universal `.dmg`, inset traffic lights, `Cmd` accelerators, notarization config), and Linux (`AppImage`/`.deb`, Wayland/X11 fullscreen & `ffmpeg-static` permissions).
+- **What needs checking:**
+  - `[auto]` Per-screen state resolution; overlay transition & hold-at-zero state tests; saved-messages CRUD + ticker diffing; FTS5 diacritic/case folding + ranking + incremental reindex; PIN auth, token expiry, lockout rate-limiter, and subnet binding; remote WS → `control-store` action routing; platform shortcut/path helpers.
+  - `[auto-e2e]` 2 output windows receive synchronized content with distinct templates; Playwright mobile viewport drives Electron Control → Output.
+  - `[manual]` Projector + livestream lower-third simultaneously; countdown overlay synced with Stage; 60fps marquee over live video; sub-50ms search across 1,000+ items; scan QR on phone + enter PIN + run full service over Wi-Fi; install & verify packaged builds on Windows, macOS, and Linux.
+- **Not the main focus:**
+  - Urgent/nursery alerts or lower-third props (`M28`–`M29`), Bible FTS text search/XML import (`M16`), internet/cloud remote access (remote stays LAN-only), auto-update (`M43`), or post-MVP broadcast/workspace features.
+
+---
+
+## Post-MVP Phases (Phases 4–10)
+
+### Phase 4 — Extended Bible & Theme Ecosystem (`M16`, `M16.1`, `M17.1`, `M17.2`)
+
+- **Goal:** Deepen scripture workflows, reusable global theming, and large-library maintenance.
+- **What should be done:** Bible FTS5 text search & Zefania/OSIS/USFX XML import (`M16`); parallel translations, reading plans/verse-of-day, search history, red-letter styling (`M16.1`); global `themes/*.json` cascading inheritance (`M17.1`); duplicate song detection/merge, multi-select bulk tag/edit, usage stats (`M17.2`).
+- **What needs checking:** `[auto]` XML parsers, Bible FTS query ranking, theme cascade/inheritance resolution, duplicate detection heuristics; `[manual]` import custom Bible XML, side-by-side translations, update theme token cascading across templates, bulk-tag and merge duplicates.
+- **Not the main focus:** Online Bible catalog downloads (Phase 9) or song format imports like OpenLyrics/ProPresenter (Phase 6).
+
+---
+
+### Phase 5 — Live Capture, Full Audio & Shortcut Polish (`M20`, `M21`, `M22`)
+
+- **Goal:** Upgrade live AV production with camera/HDMI feeds, full multi-track audio playback, and pro shortcut management.
+- **What should be done:** Webcam/HDMI live video capture backgrounds via `enumerateDevices` + `getUserMedia` (`M20`); full `AudioTab` queue with Web Audio gain-ramp fades/crossfades, loop/shuffle, cue points (`M21`); shortcut conflict detection, categories, import/export keymaps, reset (`M22`).
+- **What needs checking:** `[auto]` Audio queue/fade state machine, shortcut conflict detector & keymap serialization; `[manual]` live camera behind lyrics without bogging down Control preview, smooth crossfade audio transitions, resolve/export custom keymaps.
+- **Not the main focus:** Desktop/window capture or web URL layers (`M37`), NDI/audio-device `setSinkId` routing (`M34`/`M34.1`), or video trim controls (`M32`).
+
+---
+
+### Phase 6 — Musician & Bilingual Pro Features + Legacy Imports (`M23.1`, `M24`, `M24.1`, `M25`, `M26`, `M27`, `M27.1`)
+
+- **Goal:** Serve worship teams (chords/transpose/confidence layout), speakers (notes/auto-advance), bilingual congregations, and churches migrating from legacy apps.
+- **What should be done:** Confidence Layout Editor (`M23.1`); per-slide speaker notes (`M24`); timed/auto-advance `dwellMs` sequences (`M24.1`); ChordPro `[G]` rendering on Stage/Confidence + key/semitone transpose & capo (`M25`); multi-translation lyrics per-screen & stacked bilingual (`M26`); open imports (`M27`: OpenLyrics, OpenSong, OpenLP XML, PPTX text, bulk `.txt`) and best-effort proprietary imports (`M27.1`: ProPresenter `.pro`/`.pro6`, EasyWorship).
+- **What needs checking:** `[auto]` Chord parser & transpose math, multi-translation slide builder, dwell timer scheduler, format importer parsers; `[manual]` musician Confidence screen with live-transposed chords (never leaking to Audience), dual-language service across 2 screens, real-world church library import.
+- **Not the main focus:** CCLI usage reporting (`M38`) or online SongSelect fetch (`M40`).
+
+---
+
+### Phase 7 — Broadcast Overlays, Geometry, Backgrounds & Show Control Extras (`M28`–`M32.1`, `M33.1`–`M33.3`)
+
+- **Goal:** Add broadcast-grade overlays, projection mapping/warping, live video transport, procedural backgrounds, and advanced operator safety controls.
+- **What should be done:** Urgent/Nursery Alerts (`M28`); Lower-Thirds/Props (`M29`); Pre-Service Announcement Loop (`M30`); Output Geometry/spanning/keystone/edge mask/color/rotation (`M31`); live video play/pause/seek & in/out trim (`M32`); solid/gradient/animated motion backgrounds (`M32.1`); playlist section headers & print/PDF export & service templates (`M33.1`); optional Preview → Take mode (`M33.2`); Freeze audience frame (`M33.3`).
+- **What needs checking:** `[auto]` Alert auto-dismiss & prop toggle state, geometry transform math, trim-point bounds, Preview→Take bus & Freeze state isolation; `[manual]` nursery alert over ticker, keystone-align projector, scrub/trim live video, freeze audience while prepping next song, print setlist PDF.
+- **Not the main focus:** Full non-linear timeline video editing (explicit non-goal), hardware triggers, or NDI streaming (Phase 8).
+
+---
+
+### Phase 8 — Broadcast I/O, Hardware Triggers & Dockable Studio Workspace (`M34`–`M38.2`)
+
+- **Goal:** Integrate with broadcast/FOH ecosystems (NDI, OBS, MIDI, OSC, Stream Deck) and upgrade `WorkspaceLayout` (via `PanelRegistry`) to full Adobe/OBS/VS Code dockable & floating panels. *(First phase allowing optional Rust `napi-rs` native addons in Main.)*
+- **What should be done:** NDI output (`M34`); OBS recording workflow & Web Audio `setSinkId` routing (`M34.1`); bi-directional MIDI & OSC triggers (`M35`); local HTTP/WS Presentation API + Stream Deck (`M36`/`M36.1`); `desktopCapturer` & sandboxed web/URL backgrounds (`M37`); Operator Profiles & CCLI reporting (`M38`); dockable split-tree, tab groups, and floating OS panel windows + workspace presets (`M38.2`).
+- **What needs checking:** `[auto]` MIDI/OSC mapping dispatch, HTTP/WS API routes, CCLI log aggregation, dock-tree split/merge/serialize/restore state tests; `[manual]` capture Output in OBS via NDI, trigger slides from MIDI/Stream Deck, tear off Media Bin onto second monitor and switch workspace presets.
+- **Not the main focus:** DMX lighting control (explicit non-goal) or cloud integrations (Phase 9).
+
+---
+
+### Phase 9 — Optional Online Integrations (`M39`, `M40`, `M41`)
+
+- **Goal:** Provide convenient opt-in cloud imports while guaranteeing the core app remains 100% offline-capable.
+- **What should be done:** Planning Center Online service order import (`M39`); SongSelect/CCLI online song import (`M40`); stock media search & download into `mediaFolder` (`M41`).
+- **What needs checking:** `[auto]` API response parsers, offline-graceful error handling, local import mapping; `[manual]` import a live Planning Center plan, download SongSelect lyrics & stock video, then disconnect network and run the service offline.
+- **Not the main focus:** Mandatory accounts, cloud-hosted libraries, telemetry, or online-only playback.
+
+---
+
+### Phase 10 — Release Engineering, Localization & Accessibility Polish (`M43`, `M44`)
+
+- **Goal:** Make public distribution seamless, trusted, accessible, and localized worldwide.
+- **What should be done:** Offline-safe opt-in `electron-updater` + code signing/notarization across Windows, macOS, and Linux (`M43`); full UI i18n localization, high-contrast theme, and performance audit (`M44`).
+- **What needs checking:** `[auto]` i18n key completeness & fallback tests, updater offline-safe guard; `[manual]` signed installer update flow across Win/Mac/Linux, live UI language switching, high-contrast legibility check, large-library frame-rate/memory audit.
+- **Not the main focus:** New major presentation features — strictly hardening, distribution, accessibility, and performance.
+
+---
+
+## Explicit Non-Goals Across All Phases
+
+- DMX / stage-lighting console control.
+- Full timeline non-linear video editing (only in/out trim + transport in `M32`).
+- Independent per-screen slide content (all Audience Outputs share synchronized `SlideContent` via `OutputState`, differing only in template/background/geometry/translation).
+- Mandatory cloud accounts or telemetry — every core workflow works 100% offline forever.
+
+---
+
+## Phase Review Log
+
+| Phase | Status | Decisions / Notes |
+|---|---|---|
+| Phase 0 (`M0`–`M0.2`) | Pending start review | Pre-implementation; complete Phase Gate Review with user before starting `M0`. |
+| Phase 1 (`M1`–`M6.1`) | Not started | — |
+| Phase 2 (`M7`–`M11`, `M23`, `M23.2`, `M33`) | Not started | — |
+| Phase 3 (`M12`–`M15`, `M18`–`M19`, `M42`) | Not started | — |
+| Phase 4 (`M16`–`M17.2`) | Not started | — |
+| Phase 5 (`M20`–`M22`) | Not started | — |
+| Phase 6 (`M23.1`–`M27.1`) | Not started | — |
+| Phase 7 (`M28`–`M33.3`) | Not started | — |
+| Phase 8 (`M34`–`M38.2`) | Not started | — |
+| Phase 9 (`M39`–`M41`) | Not started | — |
+| Phase 10 (`M43`–`M44`) | Not started | — |

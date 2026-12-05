@@ -1,0 +1,6 @@
+.tools/
+design/tmp/
+design/previews/
+node_modules/
+dist/
+out/

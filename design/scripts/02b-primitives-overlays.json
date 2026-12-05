@@ -1,0 +1,9006 @@
+[
+  {
+    "command": "page.select",
+    "params": {
+      "index": 1
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Header \u00b7 02B Navigation, Menus & Overlays",
+      "text": "02B \u00b7 UI Primitives \u2014 Navigation, Menus & Overlays",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Bold",
+        "fontSize": 22,
+        "lineHeight": "140%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "x": 80,
+      "y": 1580
+    },
+    "as": "txt_1"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Style=Underline",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/base"
+        },
+        "layout": "vertical",
+        "gap": 0,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "width": 340
+    },
+    "as": "frm_2"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "TabList",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 16,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_2"
+      }
+    },
+    "as": "frm_3"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Tab \u00b7 Songs",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 0,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_3"
+      }
+    },
+    "as": "frm_4"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "LabelWrap",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          9,
+          4
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_4"
+      }
+    },
+    "as": "frm_5"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Songs",
+      "text": "Songs",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_5"
+      }
+    },
+    "as": "txt_6"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_4"
+      },
+      "name": "ActiveIndicator",
+      "width": 40,
+      "height": 2,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 1,
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_7"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Tab \u00b7 Presentations",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 0,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_3"
+      }
+    },
+    "as": "frm_8"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "LabelWrap",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          9,
+          4
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_8"
+      }
+    },
+    "as": "frm_9"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Presentations",
+      "text": "Presentations",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_9"
+      }
+    },
+    "as": "txt_10"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_8"
+      },
+      "name": "IndicatorSpacer",
+      "width": 40,
+      "height": 2,
+      "props": {
+        "fill": "none",
+        "cornerRadius": 1,
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_11"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Tab \u00b7 Smart Filters",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 0,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_3"
+      }
+    },
+    "as": "frm_12"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "LabelWrap",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          9,
+          4
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_12"
+      }
+    },
+    "as": "frm_13"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Smart Filters",
+      "text": "Smart Filters",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_13"
+      }
+    },
+    "as": "txt_14"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_12"
+      },
+      "name": "IndicatorSpacer",
+      "width": 40,
+      "height": 2,
+      "props": {
+        "fill": "none",
+        "cornerRadius": 1,
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_15"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_2"
+      },
+      "name": "BottomRule",
+      "width": 340,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_16"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Style=Segmented",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/canvas"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": 3,
+        "gap": 2,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "frm_17"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Segment \u00b7 Grid",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          5,
+          10
+        ],
+        "gap": 6,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_17"
+      }
+    },
+    "as": "frm_18"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/grid",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_18"
+      },
+      "width": 14,
+      "height": 14
+    },
+    "as": "frm_19"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_19"
+      },
+      "name": "Glyph",
+      "path": "M1 1 H6 V6 H1 Z M8 1 H13 V6 H8 Z M1 8 H6 V13 H1 Z M8 8 H13 V13 H8 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/accent/default"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_20"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Grid",
+      "text": "Grid",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_18"
+      }
+    },
+    "as": "txt_21"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Segment \u00b7 List",
+      "props": {
+        "fill": "none",
+        "stroke": "none",
+        "strokeWeight": 0,
+        "strokeAlign": "inside",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          5,
+          10
+        ],
+        "gap": 6,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_17"
+      }
+    },
+    "as": "frm_22"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/list",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_22"
+      },
+      "width": 14,
+      "height": 14
+    },
+    "as": "frm_23"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_23"
+      },
+      "name": "Glyph",
+      "path": "M2 2 H13 M2 7 H13 M2 12 H13",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_24"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "List",
+      "text": "List",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_22"
+      }
+    },
+    "as": "txt_25"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Title \u00b7 Tabs",
+      "text": "Tabs",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "x": 80,
+      "y": 1628
+    },
+    "as": "txt_26"
+  },
+  {
+    "command": "component.combineVariants",
+    "params": {
+      "ids": [
+        {
+          "$ref": "frm_2"
+        },
+        {
+          "$ref": "frm_17"
+        }
+      ]
+    },
+    "as": "cset_27"
+  },
+  {
+    "command": "node.set",
+    "params": {
+      "ids": [
+        {
+          "$ref": "cset_27"
+        }
+      ],
+      "props": {
+        "name": "Tabs",
+        "x": 80,
+        "y": 1650,
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "dashes": [
+          4,
+          4
+        ],
+        "cornerRadius": 10,
+        "layout": "horizontal",
+        "gap": 20,
+        "padding": 16,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Placement=Top",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 0,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "frm_28"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Bubble",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "horizontal",
+        "padding": [
+          6,
+          10
+        ],
+        "gap": 8,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_28"
+      }
+    },
+    "as": "frm_29"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Start Countdown",
+      "text": "Start Countdown",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_29"
+      }
+    },
+    "as": "txt_30"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ShortcutBadge",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          2,
+          6
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_29"
+      }
+    },
+    "as": "frm_31"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "F5",
+      "text": "F5",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_31"
+      }
+    },
+    "as": "txt_32"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Pointer",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_28"
+      },
+      "width": 12,
+      "height": 6
+    },
+    "as": "frm_33"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_33"
+      },
+      "name": "Triangle",
+      "path": "M0 0 L12 0 L6 6 Z",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": "none"
+      }
+    },
+    "as": "vec_34"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Placement=Bottom",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 0,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "frm_35"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Pointer",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_35"
+      },
+      "width": 12,
+      "height": 6
+    },
+    "as": "frm_36"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_36"
+      },
+      "name": "Triangle",
+      "path": "M0 6 L6 0 L12 6 Z",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": "none"
+      }
+    },
+    "as": "vec_37"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Bubble",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "horizontal",
+        "padding": [
+          6,
+          10
+        ],
+        "gap": 8,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_35"
+      }
+    },
+    "as": "frm_38"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Countdown Timer",
+      "text": "Countdown Timer",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_38"
+      }
+    },
+    "as": "txt_39"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ShortcutBadge",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          2,
+          6
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_38"
+      }
+    },
+    "as": "frm_40"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "F5",
+      "text": "F5",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_40"
+      }
+    },
+    "as": "txt_41"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Title \u00b7 Tooltip",
+      "text": "Tooltip",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "x": 670,
+      "y": 1628
+    },
+    "as": "txt_42"
+  },
+  {
+    "command": "component.combineVariants",
+    "params": {
+      "ids": [
+        {
+          "$ref": "frm_28"
+        },
+        {
+          "$ref": "frm_35"
+        }
+      ]
+    },
+    "as": "cset_43"
+  },
+  {
+    "command": "node.set",
+    "params": {
+      "ids": [
+        {
+          "$ref": "cset_43"
+        }
+      ],
+      "props": {
+        "name": "Tooltip",
+        "x": 670,
+        "y": 1650,
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "dashes": [
+          4,
+          4
+        ],
+        "cornerRadius": 10,
+        "layout": "horizontal",
+        "gap": 20,
+        "padding": 16,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "State=Default",
+      "props": {
+        "fill": "none",
+        "opacity": 1.0,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          0
+        ],
+        "gap": 12,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "width": 260
+    },
+    "as": "frm_44"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "TrackContainer",
+      "props": {
+        "fill": "none",
+        "layout": null,
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_44"
+      },
+      "width": 196,
+      "height": 18
+    },
+    "as": "frm_45"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_45"
+      },
+      "name": "Track",
+      "width": 196,
+      "height": 4,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/active"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "cornerRadius": 9999
+      },
+      "x": 0,
+      "y": 7
+    },
+    "as": "rct_46"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_45"
+      },
+      "name": "Fill",
+      "width": 166,
+      "height": 4,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 9999
+      },
+      "x": 0,
+      "y": 7
+    },
+    "as": "rct_47"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "ellipse",
+      "parent": {
+        "$ref": "frm_45"
+      },
+      "name": "Thumb",
+      "width": 14,
+      "height": 14,
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "stroke": {
+          "$var": "Theme/accent/default"
+        },
+        "strokeWeight": 2,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000059",
+            "offset": [
+              0,
+              2
+            ],
+            "radius": 6
+          }
+        ]
+      },
+      "x": 159,
+      "y": 2
+    },
+    "as": "elp_48"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "85%",
+      "text": "85%",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_44"
+      }
+    },
+    "as": "txt_49"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "State=Disabled",
+      "props": {
+        "fill": "none",
+        "opacity": 0.55,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          0
+        ],
+        "gap": 12,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "width": 260
+    },
+    "as": "frm_50"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "TrackContainer",
+      "props": {
+        "fill": "none",
+        "layout": null,
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_50"
+      },
+      "width": 196,
+      "height": 18
+    },
+    "as": "frm_51"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_51"
+      },
+      "name": "Track",
+      "width": 196,
+      "height": 4,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "cornerRadius": 9999
+      },
+      "x": 0,
+      "y": 7
+    },
+    "as": "rct_52"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_51"
+      },
+      "name": "Fill",
+      "width": 166,
+      "height": 4,
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "cornerRadius": 9999
+      },
+      "x": 0,
+      "y": 7
+    },
+    "as": "rct_53"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "ellipse",
+      "parent": {
+        "$ref": "frm_51"
+      },
+      "name": "Thumb",
+      "width": 14,
+      "height": 14,
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 2,
+        "effects": []
+      },
+      "x": 159,
+      "y": 2
+    },
+    "as": "elp_54"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "85%",
+      "text": "85%",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_50"
+      }
+    },
+    "as": "txt_55"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Title \u00b7 Slider",
+      "text": "Slider",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "x": 1160,
+      "y": 1628
+    },
+    "as": "txt_56"
+  },
+  {
+    "command": "component.combineVariants",
+    "params": {
+      "ids": [
+        {
+          "$ref": "frm_44"
+        },
+        {
+          "$ref": "frm_50"
+        }
+      ]
+    },
+    "as": "cset_57"
+  },
+  {
+    "command": "node.set",
+    "params": {
+      "ids": [
+        {
+          "$ref": "cset_57"
+        }
+      ],
+      "props": {
+        "name": "Slider",
+        "x": 1160,
+        "y": 1650,
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "dashes": [
+          4,
+          4
+        ],
+        "cornerRadius": 10,
+        "layout": "vertical",
+        "gap": 12,
+        "padding": 16,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Surface=SlideCard",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 8,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "vertical",
+        "padding": 4,
+        "gap": 2,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "width": 268
+    },
+    "as": "frm_58"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Present Live",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/active"
+        },
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_58"
+      },
+      "height": 30
+    },
+    "as": "frm_59"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_59"
+      }
+    },
+    "as": "frm_60"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/play",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_60"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_61"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_61"
+      },
+      "name": "Glyph",
+      "path": "M3 2 L12 7.5 L3 13 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/accent/default"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_62"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Present Live",
+      "text": "Present Live",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_60"
+      }
+    },
+    "as": "txt_63"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Enter",
+      "text": "Enter",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_59"
+      }
+    },
+    "as": "txt_64"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Quick Edit Lyrics\u2026",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_58"
+      },
+      "height": 30
+    },
+    "as": "frm_65"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_65"
+      }
+    },
+    "as": "frm_66"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/edit",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_66"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_67"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_67"
+      },
+      "name": "Glyph",
+      "path": "M9 2 L12 5 L5 12 H2 V9 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_68"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Quick Edit Lyrics\u2026",
+      "text": "Quick Edit Lyrics\u2026",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_66"
+      }
+    },
+    "as": "txt_69"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+E",
+      "text": "Ctrl+E",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_65"
+      }
+    },
+    "as": "txt_70"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Open in Slide Editor",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_58"
+      },
+      "height": 30
+    },
+    "as": "frm_71"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_71"
+      }
+    },
+    "as": "frm_72"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/layers",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_72"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_73"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_73"
+      },
+      "name": "Glyph",
+      "path": "M7.5 1.5 L13.5 4.5 L7.5 7.5 L1.5 4.5 Z M1.5 7.5 L7.5 10.5 L13.5 7.5 M1.5 10.5 L7.5 13.5 L13.5 10.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_74"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Open in Slide Editor",
+      "text": "Open in Slide Editor",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_72"
+      }
+    },
+    "as": "txt_75"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Section Type",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_58"
+      },
+      "height": 30
+    },
+    "as": "frm_76"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_76"
+      }
+    },
+    "as": "frm_77"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/tag",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_77"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_78"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_78"
+      },
+      "name": "Glyph",
+      "path": "M2 2 H7 L13 8 L8 13 L2 7 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_79"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Section Type",
+      "text": "Section Type",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_77"
+      }
+    },
+    "as": "txt_80"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/chevronRight",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_76"
+      },
+      "width": 14,
+      "height": 14
+    },
+    "as": "frm_81"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_81"
+      },
+      "name": "Glyph",
+      "path": "M5 3 L10 7.5 L5 12",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/muted"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_82"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Separator",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "mainAlign": "center",
+        "crossAlign": "min",
+        "padding": [
+          3,
+          4
+        ],
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_58"
+      },
+      "height": 7
+    },
+    "as": "frm_83"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_83"
+      },
+      "name": "Line",
+      "width": 10,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_84"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Duplicate Slide",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_58"
+      },
+      "height": 30
+    },
+    "as": "frm_85"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_85"
+      }
+    },
+    "as": "frm_86"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/copy",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_86"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_87"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_87"
+      },
+      "name": "Glyph",
+      "path": "M5 5 H13 V13 H5 Z M2 9 V2 H9",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_88"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Duplicate Slide",
+      "text": "Duplicate Slide",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_86"
+      }
+    },
+    "as": "txt_89"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+D",
+      "text": "Ctrl+D",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_85"
+      }
+    },
+    "as": "txt_90"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Clear Slide Text",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_58"
+      },
+      "height": 30
+    },
+    "as": "frm_91"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_91"
+      }
+    },
+    "as": "frm_92"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/clear",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_92"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_93"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_93"
+      },
+      "name": "Glyph",
+      "path": "M3 3 L12 12 M12 3 L3 12",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_94"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Clear Slide Text",
+      "text": "Clear Slide Text",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_92"
+      }
+    },
+    "as": "txt_95"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Separator",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "mainAlign": "center",
+        "crossAlign": "min",
+        "padding": [
+          3,
+          4
+        ],
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_58"
+      },
+      "height": 7
+    },
+    "as": "frm_96"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_96"
+      },
+      "name": "Line",
+      "width": 10,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_97"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Delete Slide",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_58"
+      },
+      "height": 30
+    },
+    "as": "frm_98"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_98"
+      }
+    },
+    "as": "frm_99"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/trash",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_99"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_100"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_100"
+      },
+      "name": "Glyph",
+      "path": "M2 4 H13 M5 4 V2 H10 V4 M4 4 V13 H11 V4",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/danger/fg"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_101"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Delete Slide",
+      "text": "Delete Slide",
+      "props": {
+        "fill": {
+          "$var": "Theme/danger/fg"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_99"
+      }
+    },
+    "as": "txt_102"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Del",
+      "text": "Del",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_98"
+      }
+    },
+    "as": "txt_103"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Surface=TextInput",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 8,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "vertical",
+        "padding": 4,
+        "gap": 2,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "width": 272
+    },
+    "as": "frm_104"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Undo",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_104"
+      },
+      "height": 30
+    },
+    "as": "frm_105"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_105"
+      }
+    },
+    "as": "frm_106"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/undo",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_106"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_107"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_107"
+      },
+      "name": "Glyph",
+      "path": "M4 6 H10 C12 6 13 7.5 13 9.5 C13 11.5 11.5 13 9.5 13 H6 M6 3 L3 6 L6 9",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_108"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Undo",
+      "text": "Undo",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_106"
+      }
+    },
+    "as": "txt_109"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+Z",
+      "text": "Ctrl+Z",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_105"
+      }
+    },
+    "as": "txt_110"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Redo",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_104"
+      },
+      "height": 30
+    },
+    "as": "frm_111"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_111"
+      }
+    },
+    "as": "frm_112"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/redo",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_112"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_113"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_113"
+      },
+      "name": "Glyph",
+      "path": "M11 6 H5 C3 6 2 7.5 2 9.5 C2 11.5 3.5 13 5.5 13 H9 M9 3 L12 6 L9 9",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/muted"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_114"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Redo",
+      "text": "Redo",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_112"
+      }
+    },
+    "as": "txt_115"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+Y",
+      "text": "Ctrl+Y",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_111"
+      }
+    },
+    "as": "txt_116"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Separator",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "mainAlign": "center",
+        "crossAlign": "min",
+        "padding": [
+          3,
+          4
+        ],
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_104"
+      },
+      "height": 7
+    },
+    "as": "frm_117"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_117"
+      },
+      "name": "Line",
+      "width": 10,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_118"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Cut",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_104"
+      },
+      "height": 30
+    },
+    "as": "frm_119"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_119"
+      }
+    },
+    "as": "frm_120"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/cut",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_120"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_121"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_121"
+      },
+      "name": "Glyph",
+      "path": "M5 3 C5 4.1 4.1 5 3 5 C1.9 5 1 4.1 1 3 C1 1.9 1.9 1 3 1 C4.1 1 5 1.9 5 3 Z M5 11 C5 12.1 4.1 13 3 13 C1.9 13 1 12.1 1 11 C1 9.9 1.9 9 3 9 C4.1 9 5 9.9 5 11 Z M4.5 4.5 L13 11 M4.5 9.5 L13 3",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_122"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Cut",
+      "text": "Cut",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_120"
+      }
+    },
+    "as": "txt_123"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+X",
+      "text": "Ctrl+X",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_119"
+      }
+    },
+    "as": "txt_124"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Copy",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/active"
+        },
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_104"
+      },
+      "height": 30
+    },
+    "as": "frm_125"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_125"
+      }
+    },
+    "as": "frm_126"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/copy",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_126"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_127"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_127"
+      },
+      "name": "Glyph",
+      "path": "M5 5 H13 V13 H5 Z M2 9 V2 H9",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/accent/default"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_128"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Copy",
+      "text": "Copy",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_126"
+      }
+    },
+    "as": "txt_129"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+C",
+      "text": "Ctrl+C",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_125"
+      }
+    },
+    "as": "txt_130"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Paste",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_104"
+      },
+      "height": 30
+    },
+    "as": "frm_131"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_131"
+      }
+    },
+    "as": "frm_132"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/paste",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_132"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_133"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_133"
+      },
+      "name": "Glyph",
+      "path": "M5 2 H10 V4 H5 Z M3 3 H12 V13 H3 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_134"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Paste",
+      "text": "Paste",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_132"
+      }
+    },
+    "as": "txt_135"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+V",
+      "text": "Ctrl+V",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_131"
+      }
+    },
+    "as": "txt_136"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Paste as Plain Text",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_104"
+      },
+      "height": 30
+    },
+    "as": "frm_137"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_137"
+      }
+    },
+    "as": "frm_138"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/paste",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_138"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_139"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_139"
+      },
+      "name": "Glyph",
+      "path": "M5 2 H10 V4 H5 Z M3 3 H12 V13 H3 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_140"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Paste as Plain Text",
+      "text": "Paste as Plain Text",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_138"
+      }
+    },
+    "as": "txt_141"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+Shift+V",
+      "text": "Ctrl+Shift+V",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_137"
+      }
+    },
+    "as": "txt_142"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Separator",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "mainAlign": "center",
+        "crossAlign": "min",
+        "padding": [
+          3,
+          4
+        ],
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_104"
+      },
+      "height": 7
+    },
+    "as": "frm_143"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_143"
+      },
+      "name": "Line",
+      "width": 10,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_144"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Select All",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_104"
+      },
+      "height": 30
+    },
+    "as": "frm_145"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_145"
+      }
+    },
+    "as": "frm_146"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/selectAll",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_146"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_147"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_147"
+      },
+      "name": "Glyph",
+      "path": "M2 4 V2 H4 M10 2 H12 V4 M2 10 V12 H4 M10 12 H12 V10 M5 5 H9 V9 H5 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_148"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Select All",
+      "text": "Select All",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_146"
+      }
+    },
+    "as": "txt_149"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+A",
+      "text": "Ctrl+A",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_145"
+      }
+    },
+    "as": "txt_150"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Title \u00b7 ContextMenu",
+      "text": "ContextMenu",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "x": 80,
+      "y": 1788
+    },
+    "as": "txt_151"
+  },
+  {
+    "command": "component.combineVariants",
+    "params": {
+      "ids": [
+        {
+          "$ref": "frm_58"
+        },
+        {
+          "$ref": "frm_104"
+        }
+      ]
+    },
+    "as": "cset_152"
+  },
+  {
+    "command": "node.set",
+    "params": {
+      "ids": [
+        {
+          "$ref": "cset_152"
+        }
+      ],
+      "props": {
+        "name": "ContextMenu",
+        "x": 80,
+        "y": 1810,
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "dashes": [
+          4,
+          4
+        ],
+        "cornerRadius": 10,
+        "layout": "horizontal",
+        "gap": 16,
+        "padding": 16,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "State=Closed",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 0,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "frm_153"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "TitlebarMenubar",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/titlebar"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          10
+        ],
+        "gap": 6,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_153"
+      },
+      "width": 500,
+      "height": 36
+    },
+    "as": "frm_154"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "AppEmblem",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_154"
+      },
+      "width": 18,
+      "height": 18
+    },
+    "as": "frm_155"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/play",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_155"
+      },
+      "width": 10,
+      "height": 10
+    },
+    "as": "frm_156"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_156"
+      },
+      "name": "Glyph",
+      "path": "M3 2 L12 7.5 L3 13 Z",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/on-accent"
+        },
+        "stroke": {
+          "$var": "Theme/text/on-accent"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_157"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 File",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_154"
+      }
+    },
+    "as": "frm_158"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "File",
+      "text": "File",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_158"
+      }
+    },
+    "as": "txt_159"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 Edit",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_154"
+      }
+    },
+    "as": "frm_160"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Edit",
+      "text": "Edit",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_160"
+      }
+    },
+    "as": "txt_161"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 View",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_154"
+      }
+    },
+    "as": "frm_162"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "View",
+      "text": "View",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_162"
+      }
+    },
+    "as": "txt_163"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 Presentation",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_154"
+      }
+    },
+    "as": "frm_164"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Presentation",
+      "text": "Presentation",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_164"
+      }
+    },
+    "as": "txt_165"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 Window",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_154"
+      }
+    },
+    "as": "frm_166"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Window",
+      "text": "Window",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_166"
+      }
+    },
+    "as": "txt_167"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 Help",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_154"
+      }
+    },
+    "as": "frm_168"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Help",
+      "text": "Help",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_168"
+      }
+    },
+    "as": "txt_169"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "State=OpenFile",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 4,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "frm_170"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "TitlebarMenubar",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/titlebar"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          10
+        ],
+        "gap": 6,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_170"
+      },
+      "width": 500,
+      "height": 36
+    },
+    "as": "frm_171"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "AppEmblem",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_171"
+      },
+      "width": 18,
+      "height": 18
+    },
+    "as": "frm_172"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/play",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_172"
+      },
+      "width": 10,
+      "height": 10
+    },
+    "as": "frm_173"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_173"
+      },
+      "name": "Glyph",
+      "path": "M3 2 L12 7.5 L3 13 Z",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/on-accent"
+        },
+        "stroke": {
+          "$var": "Theme/text/on-accent"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_174"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 File",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/active"
+        },
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_171"
+      }
+    },
+    "as": "frm_175"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "File",
+      "text": "File",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_175"
+      }
+    },
+    "as": "txt_176"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 Edit",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_171"
+      }
+    },
+    "as": "frm_177"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Edit",
+      "text": "Edit",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_177"
+      }
+    },
+    "as": "txt_178"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 View",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_171"
+      }
+    },
+    "as": "frm_179"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "View",
+      "text": "View",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_179"
+      }
+    },
+    "as": "txt_180"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 Presentation",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_171"
+      }
+    },
+    "as": "frm_181"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Presentation",
+      "text": "Presentation",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_181"
+      }
+    },
+    "as": "txt_182"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 Window",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_171"
+      }
+    },
+    "as": "frm_183"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Window",
+      "text": "Window",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_183"
+      }
+    },
+    "as": "txt_184"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Menu \u00b7 Help",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          8
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_171"
+      }
+    },
+    "as": "frm_185"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Help",
+      "text": "Help",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_185"
+      }
+    },
+    "as": "txt_186"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "DropdownOffset",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          0,
+          0,
+          0,
+          32
+        ],
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_170"
+      }
+    },
+    "as": "frm_187"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "FileMenu",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 8,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "vertical",
+        "padding": 4,
+        "gap": 2,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_187"
+      },
+      "width": 268
+    },
+    "as": "frm_188"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 New Song",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_188"
+      },
+      "height": 30
+    },
+    "as": "frm_189"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_189"
+      }
+    },
+    "as": "frm_190"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/music",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_190"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_191"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_191"
+      },
+      "name": "Glyph",
+      "path": "M5 11 V3 L13 2 V10 M5 11 C5 12.1 4.1 13 3 13 C1.9 13 1 12.1 1 11 C1 9.9 1.9 9 3 9 C4.1 9 5 9.9 5 11 Z M13 10 C13 11.1 12.1 12 11 12 C9.9 12 9 11.1 9 10 C9 8.9 9.9 8 11 8 C12.1 8 13 8.9 13 10 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_192"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "New Song",
+      "text": "New Song",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_190"
+      }
+    },
+    "as": "txt_193"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+N",
+      "text": "Ctrl+N",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_189"
+      }
+    },
+    "as": "txt_194"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 New Presentation",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_188"
+      },
+      "height": 30
+    },
+    "as": "frm_195"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_195"
+      }
+    },
+    "as": "frm_196"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/file",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_196"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_197"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_197"
+      },
+      "name": "Glyph",
+      "path": "M3 1.5 H9 L12.5 5 V13.5 H3 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_198"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "New Presentation",
+      "text": "New Presentation",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_196"
+      }
+    },
+    "as": "txt_199"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+Shift+N",
+      "text": "Ctrl+Shift+N",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_195"
+      }
+    },
+    "as": "txt_200"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Import Lyrics\u2026",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/active"
+        },
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_188"
+      },
+      "height": 30
+    },
+    "as": "frm_201"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_201"
+      }
+    },
+    "as": "frm_202"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/import",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_202"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_203"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_203"
+      },
+      "name": "Glyph",
+      "path": "M7.5 2 V10 M4 7 L7.5 10.5 L11 7 M2.5 12.5 H12.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/accent/default"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_204"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Import Lyrics\u2026",
+      "text": "Import Lyrics\u2026",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_202"
+      }
+    },
+    "as": "txt_205"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Ctrl+I",
+      "text": "Ctrl+I",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_201"
+      }
+    },
+    "as": "txt_206"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Separator",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "mainAlign": "center",
+        "crossAlign": "min",
+        "padding": [
+          3,
+          4
+        ],
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_188"
+      },
+      "height": 7
+    },
+    "as": "frm_207"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_207"
+      },
+      "name": "Line",
+      "width": 10,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_208"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Backup Library Now\u2026",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_188"
+      },
+      "height": 30
+    },
+    "as": "frm_209"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_209"
+      }
+    },
+    "as": "frm_210"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/backup",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_210"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_211"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_211"
+      },
+      "name": "Glyph",
+      "path": "M3 8.5 C2 8.5 1.5 7.5 1.5 6.5 C1.5 5 2.7 4 4.2 4 C4.8 2.5 6.2 1.5 8 1.5 C10.2 1.5 12 3.2 12 5.4 C13 5.7 13.5 6.6 13.5 7.5 C13.5 8.5 12.7 9 11.8 9 M7.5 7 V13 M5 10.5 L7.5 13 L10 10.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_212"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Backup Library Now\u2026",
+      "text": "Backup Library Now\u2026",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_210"
+      }
+    },
+    "as": "txt_213"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Open Library Folder\u2026",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_188"
+      },
+      "height": 30
+    },
+    "as": "frm_214"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_214"
+      }
+    },
+    "as": "frm_215"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/folder",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_215"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_216"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_216"
+      },
+      "name": "Glyph",
+      "path": "M1.5 3 H6 L7.5 5 H13.5 V12.5 H1.5 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_217"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Open Library Folder\u2026",
+      "text": "Open Library Folder\u2026",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_215"
+      }
+    },
+    "as": "txt_218"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Title \u00b7 Menubar",
+      "text": "Menubar",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "x": 700,
+      "y": 1788
+    },
+    "as": "txt_219"
+  },
+  {
+    "command": "component.combineVariants",
+    "params": {
+      "ids": [
+        {
+          "$ref": "frm_153"
+        },
+        {
+          "$ref": "frm_170"
+        }
+      ]
+    },
+    "as": "cset_220"
+  },
+  {
+    "command": "node.set",
+    "params": {
+      "ids": [
+        {
+          "$ref": "cset_220"
+        }
+      ],
+      "props": {
+        "name": "Menubar",
+        "x": 700,
+        "y": 1810,
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "dashes": [
+          4,
+          4
+        ],
+        "cornerRadius": 10,
+        "layout": "vertical",
+        "gap": 16,
+        "padding": 16,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "State=Closed",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 0,
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "frm_221"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "SelectTrigger",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          10
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_221"
+      },
+      "width": 236,
+      "height": 34
+    },
+    "as": "frm_222"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "KJV \u2014 King James",
+      "text": "KJV \u2014 King James",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_222"
+      }
+    },
+    "as": "txt_223"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/chevronDown",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_222"
+      },
+      "width": 14,
+      "height": 14
+    },
+    "as": "frm_224"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_224"
+      },
+      "name": "Glyph",
+      "path": "M3 5 L7.5 10 L12 5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_225"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "State=Open",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 4,
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "frm_226"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "SelectTrigger",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/ring/focus"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          10
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_226"
+      },
+      "width": 236,
+      "height": 34
+    },
+    "as": "frm_227"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "KJV \u2014 King James",
+      "text": "KJV \u2014 King James",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_227"
+      }
+    },
+    "as": "txt_228"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/chevronDown",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_227"
+      },
+      "width": 14,
+      "height": 14
+    },
+    "as": "frm_229"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_229"
+      },
+      "name": "Glyph",
+      "path": "M3 5 L7.5 10 L12 5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_230"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "SelectContent",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 8,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "vertical",
+        "padding": 4,
+        "gap": 2,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_226"
+      },
+      "width": 236
+    },
+    "as": "frm_231"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 KJV \u2014 King James",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/active"
+        },
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_231"
+      },
+      "height": 30
+    },
+    "as": "frm_232"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_232"
+      }
+    },
+    "as": "frm_233"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/check",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_233"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_234"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_234"
+      },
+      "name": "Glyph",
+      "path": "M2.5 7.5 L6 11 L12.5 4",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/accent/default"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_235"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "KJV \u2014 King James",
+      "text": "KJV \u2014 King James",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_233"
+      }
+    },
+    "as": "txt_236"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 WEB \u2014 World English",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_231"
+      },
+      "height": 30
+    },
+    "as": "frm_237"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_237"
+      }
+    },
+    "as": "frm_238"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "IconSpacer",
+      "props": {
+        "fill": "none",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_238"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_239"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "WEB \u2014 World English",
+      "text": "WEB \u2014 World English",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_238"
+      }
+    },
+    "as": "txt_240"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 ASV \u2014 American Standard",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_231"
+      },
+      "height": 30
+    },
+    "as": "frm_241"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_241"
+      }
+    },
+    "as": "frm_242"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "IconSpacer",
+      "props": {
+        "fill": "none",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_242"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_243"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "ASV \u2014 American Standard",
+      "text": "ASV \u2014 American Standard",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_242"
+      }
+    },
+    "as": "txt_244"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Separator",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "mainAlign": "center",
+        "crossAlign": "min",
+        "padding": [
+          3,
+          4
+        ],
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_231"
+      },
+      "height": 7
+    },
+    "as": "frm_245"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_245"
+      },
+      "name": "Line",
+      "width": 10,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_246"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Row \u00b7 Import XML Bible\u2026",
+      "props": {
+        "fill": "none",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          8
+        ],
+        "gap": 8,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_231"
+      },
+      "height": 30
+    },
+    "as": "frm_247"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Left",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 8,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_247"
+      }
+    },
+    "as": "frm_248"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/import",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_248"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_249"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_249"
+      },
+      "name": "Glyph",
+      "path": "M7.5 2 V10 M4 7 L7.5 10.5 L11 7 M2.5 12.5 H12.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/muted"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_250"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Import XML Bible\u2026",
+      "text": "Import XML Bible\u2026",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_248"
+      }
+    },
+    "as": "txt_251"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Title \u00b7 Select",
+      "text": "Select",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "x": 1264,
+      "y": 1788
+    },
+    "as": "txt_252"
+  },
+  {
+    "command": "component.combineVariants",
+    "params": {
+      "ids": [
+        {
+          "$ref": "frm_221"
+        },
+        {
+          "$ref": "frm_226"
+        }
+      ]
+    },
+    "as": "cset_253"
+  },
+  {
+    "command": "node.set",
+    "params": {
+      "ids": [
+        {
+          "$ref": "cset_253"
+        }
+      ],
+      "props": {
+        "name": "Select",
+        "x": 1264,
+        "y": 1810,
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "dashes": [
+          4,
+          4
+        ],
+        "cornerRadius": 10,
+        "layout": "horizontal",
+        "gap": 16,
+        "padding": 16,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Variant=Service",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/base"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 10,
+        "layout": "vertical",
+        "padding": [
+          28,
+          24
+        ],
+        "gap": 12,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "width": 332
+    },
+    "as": "frm_254"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "IconCircle",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 9999,
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_254"
+      },
+      "width": 44,
+      "height": 44
+    },
+    "as": "frm_255"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/music",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_255"
+      },
+      "width": 20,
+      "height": 20
+    },
+    "as": "frm_256"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_256"
+      },
+      "name": "Glyph",
+      "path": "M5 11 V3 L13 2 V10 M5 11 C5 12.1 4.1 13 3 13 C1.9 13 1 12.1 1 11 C1 9.9 1.9 9 3 9 C4.1 9 5 9.9 5 11 Z M13 10 C13 11.1 12.1 12 11 12 C9.9 12 9 11.1 9 10 C9 8.9 9.9 8 11 8 C12.1 8 13 8.9 13 10 Z",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/accent/default"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_257"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Copy",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 6,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_254"
+      },
+      "width": 260
+    },
+    "as": "frm_258"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "No items in Service Plan",
+      "text": "No items in Service Plan",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 14,
+        "lineHeight": "140%",
+        "textAlign": "center",
+        "textAutoResize": "height"
+      },
+      "parent": {
+        "$ref": "frm_258"
+      },
+      "width": 260
+    },
+    "as": "txt_259"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Drag songs, scriptures, or media",
+      "text": "Drag songs, scriptures, or media from the library or browse to build Sunday's service.",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAlign": "center",
+        "textAutoResize": "height"
+      },
+      "parent": {
+        "$ref": "frm_258"
+      },
+      "width": 260
+    },
+    "as": "txt_260"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Button \u00b7 Browse Library",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "stroke": "none",
+        "strokeWeight": 0,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          7,
+          14
+        ],
+        "gap": 6,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_254"
+      }
+    },
+    "as": "frm_261"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Browse Library",
+      "text": "Browse Library",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/on-accent"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_261"
+      }
+    },
+    "as": "txt_262"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Variant=Search",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/base"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 10,
+        "layout": "vertical",
+        "padding": [
+          28,
+          24
+        ],
+        "gap": 12,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "width": 332
+    },
+    "as": "frm_263"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "IconCircle",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 9999,
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_263"
+      },
+      "width": 44,
+      "height": 44
+    },
+    "as": "frm_264"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/search",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_264"
+      },
+      "width": 20,
+      "height": 20
+    },
+    "as": "frm_265"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_265"
+      },
+      "name": "Glyph",
+      "path": "M6.5 11.5 C9.26 11.5 11.5 9.26 11.5 6.5 C11.5 3.74 9.26 1.5 6.5 1.5 C3.74 1.5 1.5 3.74 1.5 6.5 C1.5 9.26 3.74 11.5 6.5 11.5 Z M10.2 10.2 L13.5 13.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/secondary"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_266"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Copy",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 6,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_263"
+      },
+      "width": 260
+    },
+    "as": "frm_267"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "No matching slides or songs",
+      "text": "No matching slides or songs",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 14,
+        "lineHeight": "140%",
+        "textAlign": "center",
+        "textAutoResize": "height"
+      },
+      "parent": {
+        "$ref": "frm_267"
+      },
+      "width": 260
+    },
+    "as": "txt_268"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Try another keyword, check spell",
+      "text": "Try another keyword, check spelling, or clear active library filters.",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAlign": "center",
+        "textAutoResize": "height"
+      },
+      "parent": {
+        "$ref": "frm_267"
+      },
+      "width": 260
+    },
+    "as": "txt_269"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Button \u00b7 Browse Library",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          7,
+          14
+        ],
+        "gap": 6,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_263"
+      }
+    },
+    "as": "frm_270"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Browse Library",
+      "text": "Browse Library",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_270"
+      }
+    },
+    "as": "txt_271"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Title \u00b7 EmptyState",
+      "text": "EmptyState",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "x": 80,
+      "y": 2158
+    },
+    "as": "txt_272"
+  },
+  {
+    "command": "component.combineVariants",
+    "params": {
+      "ids": [
+        {
+          "$ref": "frm_254"
+        },
+        {
+          "$ref": "frm_263"
+        }
+      ]
+    },
+    "as": "cset_273"
+  },
+  {
+    "command": "node.set",
+    "params": {
+      "ids": [
+        {
+          "$ref": "cset_273"
+        }
+      ],
+      "props": {
+        "name": "EmptyState",
+        "x": 80,
+        "y": 2180,
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "dashes": [
+          4,
+          4
+        ],
+        "cornerRadius": 10,
+        "layout": "horizontal",
+        "gap": 20,
+        "padding": 16,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Variant=Stack",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/canvas"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 10,
+        "layout": "vertical",
+        "padding": 16,
+        "gap": 8,
+        "mainAlign": "max",
+        "crossAlign": "min",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "width": 404
+    },
+    "as": "frm_274"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Toast \u00b7 Success",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 8,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "horizontal",
+        "padding": [
+          10,
+          12
+        ],
+        "gap": 10,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_274"
+      }
+    },
+    "as": "frm_275"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastLeft",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 10,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_275"
+      }
+    },
+    "as": "frm_276"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_276"
+      },
+      "name": "ToneBar",
+      "width": 3,
+      "height": 30,
+      "props": {
+        "fill": {
+          "$var": "Theme/success/fg"
+        },
+        "cornerRadius": 2,
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_277"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/check",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_276"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_278"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_278"
+      },
+      "name": "Glyph",
+      "path": "M2.5 7.5 L6 11 L12.5 4",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/success/fg"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_279"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastCopy",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 2,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_276"
+      }
+    },
+    "as": "frm_280"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Backup saved",
+      "text": "Backup saved",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_280"
+      }
+    },
+    "as": "txt_281"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "sunday-service.zip written to ba",
+      "text": "sunday-service.zip written to backups/",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "130%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_280"
+      }
+    },
+    "as": "txt_282"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastActions",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 6,
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_275"
+      }
+    },
+    "as": "frm_283"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/close",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_283"
+      },
+      "width": 14,
+      "height": 14
+    },
+    "as": "frm_284"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_284"
+      },
+      "name": "Glyph",
+      "path": "M3.5 3.5 L11.5 11.5 M11.5 3.5 L3.5 11.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/muted"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_285"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Toast \u00b7 Warning",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 8,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "horizontal",
+        "padding": [
+          10,
+          12
+        ],
+        "gap": 10,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_274"
+      }
+    },
+    "as": "frm_286"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastLeft",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 10,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_286"
+      }
+    },
+    "as": "frm_287"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_287"
+      },
+      "name": "ToneBar",
+      "width": 3,
+      "height": 30,
+      "props": {
+        "fill": {
+          "$var": "Theme/warning/fg"
+        },
+        "cornerRadius": 2,
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_288"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/alert",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_287"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_289"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_289"
+      },
+      "name": "Glyph",
+      "path": "M7.5 2 L13.5 12.5 H1.5 Z M7.5 6 V9",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/warning/fg"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_290"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastCopy",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 2,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_287"
+      }
+    },
+    "as": "frm_291"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Media outside folder",
+      "text": "Media outside folder",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_291"
+      }
+    },
+    "as": "txt_292"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "intro-loop.mov is not in mediaFo",
+      "text": "intro-loop.mov is not in mediaFolder",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "130%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_291"
+      }
+    },
+    "as": "txt_293"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastActions",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 6,
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_286"
+      }
+    },
+    "as": "frm_294"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Action \u00b7 Copy",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          3,
+          8
+        ],
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_294"
+      }
+    },
+    "as": "frm_295"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Copy",
+      "text": "Copy",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_295"
+      }
+    },
+    "as": "txt_296"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/close",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_294"
+      },
+      "width": 14,
+      "height": 14
+    },
+    "as": "frm_297"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_297"
+      },
+      "name": "Glyph",
+      "path": "M3.5 3.5 L11.5 11.5 M11.5 3.5 L3.5 11.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/muted"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_298"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Toast \u00b7 Error",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 8,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "horizontal",
+        "padding": [
+          10,
+          12
+        ],
+        "gap": 10,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_274"
+      }
+    },
+    "as": "frm_299"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastLeft",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 10,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_299"
+      }
+    },
+    "as": "frm_300"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_300"
+      },
+      "name": "ToneBar",
+      "width": 3,
+      "height": 30,
+      "props": {
+        "fill": {
+          "$var": "Theme/danger/fg"
+        },
+        "cornerRadius": 2,
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_301"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/alert",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_300"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_302"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_302"
+      },
+      "name": "Glyph",
+      "path": "M7.5 2 L13.5 12.5 H1.5 Z M7.5 6 V9",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/danger/fg"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_303"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastCopy",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 2,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_300"
+      }
+    },
+    "as": "frm_304"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Missing media file",
+      "text": "Missing media file",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_304"
+      }
+    },
+    "as": "txt_305"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "sermon-bg.mp4 could not be locat",
+      "text": "sermon-bg.mp4 could not be located",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "130%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_304"
+      }
+    },
+    "as": "txt_306"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastActions",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 6,
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_299"
+      }
+    },
+    "as": "frm_307"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Action \u00b7 Relink",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 4,
+        "layout": "horizontal",
+        "padding": [
+          3,
+          8
+        ],
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_307"
+      }
+    },
+    "as": "frm_308"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Relink",
+      "text": "Relink",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_308"
+      }
+    },
+    "as": "txt_309"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/close",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_307"
+      },
+      "width": 14,
+      "height": 14
+    },
+    "as": "frm_310"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_310"
+      },
+      "name": "Glyph",
+      "path": "M3.5 3.5 L11.5 11.5 M11.5 3.5 L3.5 11.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/muted"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_311"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Toast \u00b7 Info",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 8,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "horizontal",
+        "padding": [
+          10,
+          12
+        ],
+        "gap": 10,
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_274"
+      }
+    },
+    "as": "frm_312"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastLeft",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 10,
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_312"
+      }
+    },
+    "as": "frm_313"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_313"
+      },
+      "name": "ToneBar",
+      "width": 3,
+      "height": 30,
+      "props": {
+        "fill": {
+          "$var": "Theme/info/fg"
+        },
+        "cornerRadius": 2,
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_314"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/info",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_313"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_315"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_315"
+      },
+      "name": "Glyph",
+      "path": "M7.5 13.5 C10.8 13.5 13.5 10.8 13.5 7.5 C13.5 4.2 10.8 1.5 7.5 1.5 C4.2 1.5 1.5 4.2 1.5 7.5 C1.5 10.8 4.2 13.5 7.5 13.5 Z M7.5 7 V10.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/info/fg"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_316"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastCopy",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 2,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_313"
+      }
+    },
+    "as": "frm_317"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Remote connected",
+      "text": "Remote connected",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_317"
+      }
+    },
+    "as": "txt_318"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Booth iPad paired on 192.168.1.4",
+      "text": "Booth iPad paired on 192.168.1.42",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "130%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_317"
+      }
+    },
+    "as": "txt_319"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ToastActions",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 6,
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_312"
+      }
+    },
+    "as": "frm_320"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/close",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_320"
+      },
+      "width": 14,
+      "height": 14
+    },
+    "as": "frm_321"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_321"
+      },
+      "name": "Glyph",
+      "path": "M3.5 3.5 L11.5 11.5 M11.5 3.5 L3.5 11.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/muted"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_322"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Title \u00b7 ToastHost",
+      "text": "ToastHost",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "x": 850,
+      "y": 2158
+    },
+    "as": "txt_323"
+  },
+  {
+    "command": "component.combineVariants",
+    "params": {
+      "ids": [
+        {
+          "$ref": "frm_274"
+        }
+      ]
+    },
+    "as": "cset_324"
+  },
+  {
+    "command": "node.set",
+    "params": {
+      "ids": [
+        {
+          "$ref": "cset_324"
+        }
+      ],
+      "props": {
+        "name": "ToastHost",
+        "x": 850,
+        "y": 2180,
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "dashes": [
+          4,
+          4
+        ],
+        "cornerRadius": 10,
+        "layout": "horizontal",
+        "gap": 16,
+        "padding": 16,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Variant=ConfirmDelete",
+      "props": {
+        "fill": {
+          "$var": "Theme/overlay/scrim"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 10,
+        "layout": "vertical",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "width": 430,
+      "height": 248
+    },
+    "as": "frm_325"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Dialog",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 10,
+        "clip": true,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "vertical",
+        "gap": 0,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_325"
+      },
+      "width": 376
+    },
+    "as": "frm_326"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ModalHeader",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          14,
+          18
+        ],
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_326"
+      }
+    },
+    "as": "frm_327"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Delete \"Amazing Grace\"?",
+      "text": "Delete \"Amazing Grace\"?",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 15,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_327"
+      }
+    },
+    "as": "txt_328"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/close",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_327"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_329"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_329"
+      },
+      "name": "Glyph",
+      "path": "M3.5 3.5 L11.5 11.5 M11.5 3.5 L3.5 11.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/muted"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_330"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_326"
+      },
+      "name": "HeaderDivider",
+      "width": 376,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_331"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ModalBody",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "padding": [
+          16,
+          18
+        ],
+        "gap": 12,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_326"
+      }
+    },
+    "as": "frm_332"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_326"
+      },
+      "name": "FooterDivider",
+      "width": 376,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_333"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ModalFooter",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/base"
+        },
+        "layout": "horizontal",
+        "padding": [
+          12,
+          18
+        ],
+        "gap": 8,
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_326"
+      }
+    },
+    "as": "frm_334"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "This removes the song folder fro",
+      "text": "This removes the song folder from disk and detaches it from any service playlists. You can undo within this session.",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "145%",
+        "textAlign": "left",
+        "textAutoResize": "height"
+      },
+      "parent": {
+        "$ref": "frm_332"
+      },
+      "width": 340
+    },
+    "as": "txt_335"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Button \u00b7 Keep song",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          6,
+          12
+        ],
+        "gap": 6,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_334"
+      }
+    },
+    "as": "frm_336"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Keep song",
+      "text": "Keep song",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_336"
+      }
+    },
+    "as": "txt_337"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Button \u00b7 Delete song",
+      "props": {
+        "fill": {
+          "$var": "Theme/danger/bg"
+        },
+        "stroke": {
+          "$var": "Theme/danger/fg"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          6,
+          12
+        ],
+        "gap": 6,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_334"
+      }
+    },
+    "as": "frm_338"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Delete song",
+      "text": "Delete song",
+      "props": {
+        "fill": {
+          "$var": "Theme/danger/fg"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_338"
+      }
+    },
+    "as": "txt_339"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "component",
+      "name": "Variant=SongProperties",
+      "props": {
+        "fill": {
+          "$var": "Theme/overlay/scrim"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 10,
+        "layout": "vertical",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "width": 490,
+      "height": 350
+    },
+    "as": "frm_340"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Dialog",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/elevated"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 10,
+        "clip": true,
+        "effects": [
+          {
+            "type": "dropShadow",
+            "color": "#00000080",
+            "offset": [
+              0,
+              8
+            ],
+            "radius": 24
+          }
+        ],
+        "layout": "vertical",
+        "gap": 0,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_340"
+      },
+      "width": 436
+    },
+    "as": "frm_341"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ModalHeader",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "padding": [
+          14,
+          18
+        ],
+        "mainAlign": "spaceBetween",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_341"
+      }
+    },
+    "as": "frm_342"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Song Properties",
+      "text": "Song Properties",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 15,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_342"
+      }
+    },
+    "as": "txt_343"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Icon/close",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_342"
+      },
+      "width": 16,
+      "height": 16
+    },
+    "as": "frm_344"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "vector",
+      "parent": {
+        "$ref": "frm_344"
+      },
+      "name": "Glyph",
+      "path": "M3.5 3.5 L11.5 11.5 M11.5 3.5 L3.5 11.5",
+      "props": {
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/text/muted"
+        },
+        "strokeWeight": 1.6,
+        "strokeCap": "round",
+        "strokeJoin": "round"
+      }
+    },
+    "as": "vec_345"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_341"
+      },
+      "name": "HeaderDivider",
+      "width": 436,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_346"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ModalBody",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "padding": [
+          16,
+          18
+        ],
+        "gap": 12,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_341"
+      }
+    },
+    "as": "frm_347"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "parent": {
+        "$ref": "frm_341"
+      },
+      "name": "FooterDivider",
+      "width": 436,
+      "height": 1,
+      "props": {
+        "fill": {
+          "$var": "Theme/border/subtle"
+        },
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "rct_348"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "ModalFooter",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/base"
+        },
+        "layout": "horizontal",
+        "padding": [
+          12,
+          18
+        ],
+        "gap": 8,
+        "mainAlign": "max",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_341"
+      }
+    },
+    "as": "frm_349"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Field \u00b7 Title",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 4,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_347"
+      }
+    },
+    "as": "frm_350"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Title",
+      "text": "Title",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_350"
+      }
+    },
+    "as": "txt_351"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Input \u00b7 Title",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          10
+        ],
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_350"
+      },
+      "height": 32
+    },
+    "as": "frm_352"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Amazing Grace",
+      "text": "Amazing Grace",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_352"
+      }
+    },
+    "as": "txt_353"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "RowA",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 10,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_347"
+      }
+    },
+    "as": "frm_354"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Field \u00b7 Author",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 4,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_354"
+      }
+    },
+    "as": "frm_355"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Author",
+      "text": "Author",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_355"
+      }
+    },
+    "as": "txt_356"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Input \u00b7 Author",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          10
+        ],
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_355"
+      },
+      "height": 32
+    },
+    "as": "frm_357"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "John Newton",
+      "text": "John Newton",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_357"
+      }
+    },
+    "as": "txt_358"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Field \u00b7 Key",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 4,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_354"
+      }
+    },
+    "as": "frm_359"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Key",
+      "text": "Key",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_359"
+      }
+    },
+    "as": "txt_360"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Input \u00b7 Key",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          10
+        ],
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_359"
+      },
+      "height": 32
+    },
+    "as": "frm_361"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "G Major",
+      "text": "G Major",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_361"
+      }
+    },
+    "as": "txt_362"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "RowB",
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 10,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_347"
+      }
+    },
+    "as": "frm_363"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Field \u00b7 CCLI #",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 4,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_363"
+      }
+    },
+    "as": "frm_364"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "CCLI #",
+      "text": "CCLI #",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_364"
+      }
+    },
+    "as": "txt_365"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Input \u00b7 CCLI #",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          10
+        ],
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_364"
+      },
+      "height": 32
+    },
+    "as": "frm_366"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "22025",
+      "text": "22025",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_366"
+      }
+    },
+    "as": "txt_367"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Field \u00b7 Tags",
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 4,
+        "sizingH": "fill",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_363"
+      }
+    },
+    "as": "frm_368"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Tags",
+      "text": "Tags",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 11,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_368"
+      }
+    },
+    "as": "txt_369"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Input \u00b7 Tags",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          0,
+          10
+        ],
+        "mainAlign": "min",
+        "crossAlign": "center",
+        "sizingH": "fill",
+        "sizingV": "fixed"
+      },
+      "parent": {
+        "$ref": "frm_368"
+      },
+      "height": 32
+    },
+    "as": "frm_370"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Hymn \u00b7 Classic",
+      "text": "Hymn \u00b7 Classic",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_370"
+      }
+    },
+    "as": "txt_371"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Button \u00b7 Discard changes",
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          6,
+          12
+        ],
+        "gap": 6,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_349"
+      }
+    },
+    "as": "frm_372"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Discard changes",
+      "text": "Discard changes",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_372"
+      }
+    },
+    "as": "txt_373"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Button \u00b7 Save song",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "stroke": "none",
+        "strokeWeight": 0,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          6,
+          12
+        ],
+        "gap": 6,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      },
+      "parent": {
+        "$ref": "frm_349"
+      }
+    },
+    "as": "frm_374"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Save song",
+      "text": "Save song",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/on-accent"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 12,
+        "lineHeight": "120%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "parent": {
+        "$ref": "frm_374"
+      }
+    },
+    "as": "txt_375"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "name": "Title \u00b7 Modal",
+      "text": "Modal",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAlign": "left",
+        "textAutoResize": "widthAndHeight"
+      },
+      "x": 80,
+      "y": 2538
+    },
+    "as": "txt_376"
+  },
+  {
+    "command": "component.combineVariants",
+    "params": {
+      "ids": [
+        {
+          "$ref": "frm_325"
+        },
+        {
+          "$ref": "frm_340"
+        }
+      ]
+    },
+    "as": "cset_377"
+  },
+  {
+    "command": "node.set",
+    "params": {
+      "ids": [
+        {
+          "$ref": "cset_377"
+        }
+      ],
+      "props": {
+        "name": "Modal",
+        "x": 80,
+        "y": 2560,
+        "fill": "none",
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "dashes": [
+          4,
+          4
+        ],
+        "cornerRadius": 10,
+        "layout": "horizontal",
+        "gap": 20,
+        "padding": 16,
+        "mainAlign": "min",
+        "crossAlign": "min",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    }
+  }
+]

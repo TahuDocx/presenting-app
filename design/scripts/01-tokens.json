@@ -1,0 +1,8861 @@
+[
+  {
+    "command": "page.rename",
+    "params": {
+      "name": "01 Tokens & Typography"
+    }
+  },
+  {
+    "command": "page.setBackground",
+    "params": {
+      "color": "#14120E"
+    }
+  },
+  {
+    "command": "page.add",
+    "params": {
+      "name": "02 Primitives"
+    }
+  },
+  {
+    "command": "page.setBackground",
+    "params": {
+      "color": "#14120E"
+    }
+  },
+  {
+    "command": "page.add",
+    "params": {
+      "name": "03 Workspace Panels"
+    }
+  },
+  {
+    "command": "page.setBackground",
+    "params": {
+      "color": "#14120E"
+    }
+  },
+  {
+    "command": "page.add",
+    "params": {
+      "name": "04 Screens"
+    }
+  },
+  {
+    "command": "page.setBackground",
+    "params": {
+      "color": "#14120E"
+    }
+  },
+  {
+    "command": "page.select",
+    "params": {
+      "index": 0
+    }
+  },
+  {
+    "command": "variable.createCollection",
+    "params": {
+      "name": "Primitives",
+      "modes": [
+        "Value"
+      ]
+    },
+    "as": "coll_prim"
+  },
+  {
+    "command": "variable.createCollection",
+    "params": {
+      "name": "Theme",
+      "modes": [
+        "Dark",
+        "Light"
+      ]
+    },
+    "as": "coll_theme"
+  },
+  {
+    "command": "variable.createCollection",
+    "params": {
+      "name": "Scale",
+      "modes": [
+        "Value"
+      ]
+    },
+    "as": "coll_scale"
+  },
+  {
+    "command": "variable.createCollection",
+    "params": {
+      "name": "Typography",
+      "modes": [
+        "Value"
+      ]
+    },
+    "as": "coll_typo"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/50",
+      "type": "color",
+      "value": "#FFFBEB"
+    },
+    "as": "p_amber_50"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/100",
+      "type": "color",
+      "value": "#FEF3C7"
+    },
+    "as": "p_amber_100"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/200",
+      "type": "color",
+      "value": "#FDE68A"
+    },
+    "as": "p_amber_200"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/300",
+      "type": "color",
+      "value": "#FCD34D"
+    },
+    "as": "p_amber_300"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/400",
+      "type": "color",
+      "value": "#FBBF24"
+    },
+    "as": "p_amber_400"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/500",
+      "type": "color",
+      "value": "#F59E0B"
+    },
+    "as": "p_amber_500"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/600",
+      "type": "color",
+      "value": "#D97706"
+    },
+    "as": "p_amber_600"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/700",
+      "type": "color",
+      "value": "#B45309"
+    },
+    "as": "p_amber_700"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/800",
+      "type": "color",
+      "value": "#92400E"
+    },
+    "as": "p_amber_800"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/900",
+      "type": "color",
+      "value": "#78350F"
+    },
+    "as": "p_amber_900"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber/950",
+      "type": "color",
+      "value": "#451A03"
+    },
+    "as": "p_amber_950"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/50",
+      "type": "color",
+      "value": "#FEFBEC"
+    },
+    "as": "p_amber_dim_50"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/100",
+      "type": "color",
+      "value": "#FCF2C9"
+    },
+    "as": "p_amber_dim_100"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/200",
+      "type": "color",
+      "value": "#F8E38F"
+    },
+    "as": "p_amber_dim_200"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/300",
+      "type": "color",
+      "value": "#F5CF54"
+    },
+    "as": "p_amber_dim_300"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/400",
+      "type": "color",
+      "value": "#F2BB2D"
+    },
+    "as": "p_amber_dim_400"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/500",
+      "type": "color",
+      "value": "#EC9C14"
+    },
+    "as": "p_amber_dim_500"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/600",
+      "type": "color",
+      "value": "#D1760E"
+    },
+    "as": "p_amber_dim_600"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/700",
+      "type": "color",
+      "value": "#AD5410"
+    },
+    "as": "p_amber_dim_700"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/800",
+      "type": "color",
+      "value": "#8D4113"
+    },
+    "as": "p_amber_dim_800"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/900",
+      "type": "color",
+      "value": "#743613"
+    },
+    "as": "p_amber_dim_900"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "amber-dim/950",
+      "type": "color",
+      "value": "#421B06"
+    },
+    "as": "p_amber_dim_950"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/0",
+      "type": "color",
+      "value": "#FFFFFF"
+    },
+    "as": "p_neutral_0"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/50",
+      "type": "color",
+      "value": "#FAFAF9"
+    },
+    "as": "p_neutral_50"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/100",
+      "type": "color",
+      "value": "#F5F5F4"
+    },
+    "as": "p_neutral_100"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/200",
+      "type": "color",
+      "value": "#E8E6E3"
+    },
+    "as": "p_neutral_200"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/300",
+      "type": "color",
+      "value": "#D8D5CF"
+    },
+    "as": "p_neutral_300"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/400",
+      "type": "color",
+      "value": "#ACA59A"
+    },
+    "as": "p_neutral_400"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/500",
+      "type": "color",
+      "value": "#81796A"
+    },
+    "as": "p_neutral_500"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/600",
+      "type": "color",
+      "value": "#5B574A"
+    },
+    "as": "p_neutral_600"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/700",
+      "type": "color",
+      "value": "#474339"
+    },
+    "as": "p_neutral_700"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/800",
+      "type": "color",
+      "value": "#2B2622"
+    },
+    "as": "p_neutral_800"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/900",
+      "type": "color",
+      "value": "#1E1B15"
+    },
+    "as": "p_neutral_900"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "neutral/950",
+      "type": "color",
+      "value": "#0D0B08"
+    },
+    "as": "p_neutral_950"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "green/100",
+      "type": "color",
+      "value": "#DCFCE7"
+    },
+    "as": "p_green_100"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "green/400",
+      "type": "color",
+      "value": "#4ADE80"
+    },
+    "as": "p_green_400"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "green/500",
+      "type": "color",
+      "value": "#22C55E"
+    },
+    "as": "p_green_500"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "green/600",
+      "type": "color",
+      "value": "#16A34A"
+    },
+    "as": "p_green_600"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "green/950",
+      "type": "color",
+      "value": "#052E16"
+    },
+    "as": "p_green_950"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "green-dim/100",
+      "type": "color",
+      "value": "#DDFBE7"
+    },
+    "as": "p_green_dim_100"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "green-dim/400",
+      "type": "color",
+      "value": "#50D882"
+    },
+    "as": "p_green_dim_400"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "green-dim/500",
+      "type": "color",
+      "value": "#29BE60"
+    },
+    "as": "p_green_dim_500"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "green-dim/600",
+      "type": "color",
+      "value": "#1C9D4B"
+    },
+    "as": "p_green_dim_600"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "green-dim/950",
+      "type": "color",
+      "value": "#072C16"
+    },
+    "as": "p_green_dim_950"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red/100",
+      "type": "color",
+      "value": "#FEE2E2"
+    },
+    "as": "p_red_100"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red/400",
+      "type": "color",
+      "value": "#F87171"
+    },
+    "as": "p_red_400"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red/500",
+      "type": "color",
+      "value": "#EF4444"
+    },
+    "as": "p_red_500"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red/600",
+      "type": "color",
+      "value": "#DC2626"
+    },
+    "as": "p_red_600"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red/700",
+      "type": "color",
+      "value": "#B91C1C"
+    },
+    "as": "p_red_700"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red/950",
+      "type": "color",
+      "value": "#450A0A"
+    },
+    "as": "p_red_950"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red-dim/100",
+      "type": "color",
+      "value": "#FDE3E3"
+    },
+    "as": "p_red_dim_100"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red-dim/400",
+      "type": "color",
+      "value": "#F37676"
+    },
+    "as": "p_red_dim_400"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red-dim/500",
+      "type": "color",
+      "value": "#E84B4B"
+    },
+    "as": "p_red_dim_500"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red-dim/600",
+      "type": "color",
+      "value": "#D52D2D"
+    },
+    "as": "p_red_dim_600"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red-dim/700",
+      "type": "color",
+      "value": "#B32222"
+    },
+    "as": "p_red_dim_700"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "red-dim/950",
+      "type": "color",
+      "value": "#430C0C"
+    },
+    "as": "p_red_dim_950"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "blue/100",
+      "type": "color",
+      "value": "#DBEAFE"
+    },
+    "as": "p_blue_100"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "blue/400",
+      "type": "color",
+      "value": "#60A5FA"
+    },
+    "as": "p_blue_400"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "blue/500",
+      "type": "color",
+      "value": "#3B82F6"
+    },
+    "as": "p_blue_500"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "blue/600",
+      "type": "color",
+      "value": "#2563EB"
+    },
+    "as": "p_blue_600"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "blue/950",
+      "type": "color",
+      "value": "#172554"
+    },
+    "as": "p_blue_950"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "blue-dim/100",
+      "type": "color",
+      "value": "#DCEAFD"
+    },
+    "as": "p_blue_dim_100"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "blue-dim/400",
+      "type": "color",
+      "value": "#66A6F4"
+    },
+    "as": "p_blue_dim_400"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "blue-dim/500",
+      "type": "color",
+      "value": "#4284EF"
+    },
+    "as": "p_blue_dim_500"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "blue-dim/600",
+      "type": "color",
+      "value": "#2D66E3"
+    },
+    "as": "p_blue_dim_600"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "blue-dim/950",
+      "type": "color",
+      "value": "#192652"
+    },
+    "as": "p_blue_dim_950"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "section/verse",
+      "type": "color",
+      "value": "#3B82F6"
+    },
+    "as": "p_section_verse"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "section/chorus",
+      "type": "color",
+      "value": "#E11D48"
+    },
+    "as": "p_section_chorus"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "section/bridge",
+      "type": "color",
+      "value": "#A855F7"
+    },
+    "as": "p_section_bridge"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "section/pre-chorus",
+      "type": "color",
+      "value": "#06B6D4"
+    },
+    "as": "p_section_pre_chorus"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "section/tag",
+      "type": "color",
+      "value": "#EC4899"
+    },
+    "as": "p_section_tag"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "section/intro",
+      "type": "color",
+      "value": "#22C55E"
+    },
+    "as": "p_section_intro"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "section/outro",
+      "type": "color",
+      "value": "#64748B"
+    },
+    "as": "p_section_outro"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_prim"
+      },
+      "name": "section/other",
+      "type": "color",
+      "value": "#71717A"
+    },
+    "as": "p_section_other"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "bg/titlebar",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_950"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_200"
+          }
+        }
+      }
+    },
+    "as": "t_bg_titlebar"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_bg_titlebar"
+      },
+      "codeSyntax": {
+        "WEB": "--bg-titlebar"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "bg/canvas",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_950"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_100"
+          }
+        }
+      }
+    },
+    "as": "t_bg_canvas"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_bg_canvas"
+      },
+      "codeSyntax": {
+        "WEB": "--bg-canvas"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "bg/base",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_900"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_0"
+          }
+        }
+      }
+    },
+    "as": "t_bg_base"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_bg_base"
+      },
+      "codeSyntax": {
+        "WEB": "--bg-base"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "bg/surface",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_800"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_50"
+          }
+        }
+      }
+    },
+    "as": "t_bg_surface"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_bg_surface"
+      },
+      "codeSyntax": {
+        "WEB": "--bg-surface"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "bg/elevated",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_700"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_0"
+          }
+        }
+      }
+    },
+    "as": "t_bg_elevated"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_bg_elevated"
+      },
+      "codeSyntax": {
+        "WEB": "--bg-elevated"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "bg/hover",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_700"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_100"
+          }
+        }
+      }
+    },
+    "as": "t_bg_hover"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_bg_hover"
+      },
+      "codeSyntax": {
+        "WEB": "--bg-hover"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "bg/active",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_600"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_200"
+          }
+        }
+      }
+    },
+    "as": "t_bg_active"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_bg_active"
+      },
+      "codeSyntax": {
+        "WEB": "--bg-active"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "text/primary",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_50"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_900"
+          }
+        }
+      }
+    },
+    "as": "t_text_primary"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_text_primary"
+      },
+      "codeSyntax": {
+        "WEB": "--text-primary"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "text/secondary",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_300"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_600"
+          }
+        }
+      }
+    },
+    "as": "t_text_secondary"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_text_secondary"
+      },
+      "codeSyntax": {
+        "WEB": "--text-secondary"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "text/muted",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_500"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_400"
+          }
+        }
+      }
+    },
+    "as": "t_text_muted"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_text_muted"
+      },
+      "codeSyntax": {
+        "WEB": "--text-muted"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "text/on-accent",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_950"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_950"
+          }
+        }
+      }
+    },
+    "as": "t_text_on_accent"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_text_on_accent"
+      },
+      "codeSyntax": {
+        "WEB": "--text-on-accent"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "border/subtle",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_800"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_200"
+          }
+        }
+      }
+    },
+    "as": "t_border_subtle"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_border_subtle"
+      },
+      "codeSyntax": {
+        "WEB": "--border-subtle"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "border/default",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_700"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_300"
+          }
+        }
+      }
+    },
+    "as": "t_border_default"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_border_default"
+      },
+      "codeSyntax": {
+        "WEB": "--border-default"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "border/strong",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_neutral_600"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_neutral_400"
+          }
+        }
+      }
+    },
+    "as": "t_border_strong"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_border_strong"
+      },
+      "codeSyntax": {
+        "WEB": "--border-strong"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "accent/default",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_amber_dim_500"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_amber_600"
+          }
+        }
+      }
+    },
+    "as": "t_accent_default"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_accent_default"
+      },
+      "codeSyntax": {
+        "WEB": "--accent-default"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "accent/hover",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_amber_dim_400"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_amber_500"
+          }
+        }
+      }
+    },
+    "as": "t_accent_hover"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_accent_hover"
+      },
+      "codeSyntax": {
+        "WEB": "--accent-hover"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "accent/active",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_amber_dim_600"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_amber_700"
+          }
+        }
+      }
+    },
+    "as": "t_accent_active"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_accent_active"
+      },
+      "codeSyntax": {
+        "WEB": "--accent-active"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "accent/subtle",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_amber_dim_950"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_amber_100"
+          }
+        }
+      }
+    },
+    "as": "t_accent_subtle"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_accent_subtle"
+      },
+      "codeSyntax": {
+        "WEB": "--accent-subtle"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "ring/focus",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_amber_dim_400"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_amber_500"
+          }
+        }
+      }
+    },
+    "as": "t_ring_focus"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_ring_focus"
+      },
+      "codeSyntax": {
+        "WEB": "--ring-focus"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "success/fg",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_green_dim_400"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_green_600"
+          }
+        }
+      }
+    },
+    "as": "t_success_fg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_success_fg"
+      },
+      "codeSyntax": {
+        "WEB": "--success-fg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "success/bg",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_green_dim_950"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_green_100"
+          }
+        }
+      }
+    },
+    "as": "t_success_bg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_success_bg"
+      },
+      "codeSyntax": {
+        "WEB": "--success-bg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "danger/fg",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_red_dim_400"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_red_600"
+          }
+        }
+      }
+    },
+    "as": "t_danger_fg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_danger_fg"
+      },
+      "codeSyntax": {
+        "WEB": "--danger-fg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "danger/bg",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_red_dim_950"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_red_100"
+          }
+        }
+      }
+    },
+    "as": "t_danger_bg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_danger_bg"
+      },
+      "codeSyntax": {
+        "WEB": "--danger-bg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "danger/hover",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_red_dim_500"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_red_700"
+          }
+        }
+      }
+    },
+    "as": "t_danger_hover"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_danger_hover"
+      },
+      "codeSyntax": {
+        "WEB": "--danger-hover"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "warning/fg",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_amber_dim_400"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_amber_600"
+          }
+        }
+      }
+    },
+    "as": "t_warning_fg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_warning_fg"
+      },
+      "codeSyntax": {
+        "WEB": "--warning-fg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "warning/bg",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_amber_dim_950"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_amber_100"
+          }
+        }
+      }
+    },
+    "as": "t_warning_bg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_warning_bg"
+      },
+      "codeSyntax": {
+        "WEB": "--warning-bg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "info/fg",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_blue_dim_400"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_blue_600"
+          }
+        }
+      }
+    },
+    "as": "t_info_fg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_info_fg"
+      },
+      "codeSyntax": {
+        "WEB": "--info-fg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "info/bg",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_blue_dim_950"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_blue_100"
+          }
+        }
+      }
+    },
+    "as": "t_info_bg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_info_bg"
+      },
+      "codeSyntax": {
+        "WEB": "--info-bg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "display/accent",
+      "type": "color",
+      "values": {
+        "Dark": {
+          "alias": {
+            "$ref": "p_amber_dim_400"
+          }
+        },
+        "Light": {
+          "alias": {
+            "$ref": "p_amber_dim_400"
+          }
+        }
+      }
+    },
+    "as": "t_display_accent"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_display_accent"
+      },
+      "codeSyntax": {
+        "WEB": "--display-accent"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "overlay/scrim",
+      "type": "color",
+      "values": {
+        "Dark": "#00000099",
+        "Light": "#00000080"
+      }
+    },
+    "as": "t_overlay_scrim"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_overlay_scrim"
+      },
+      "codeSyntax": {
+        "WEB": "--overlay-scrim"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "display/bg",
+      "type": "color",
+      "values": {
+        "Dark": "#000000",
+        "Light": "#000000"
+      }
+    },
+    "as": "t_display_bg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_display_bg"
+      },
+      "codeSyntax": {
+        "WEB": "--display-bg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "display/text",
+      "type": "color",
+      "values": {
+        "Dark": "#FFFFFF",
+        "Light": "#FFFFFF"
+      }
+    },
+    "as": "t_display_text"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_display_text"
+      },
+      "codeSyntax": {
+        "WEB": "--display-text"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_theme"
+      },
+      "name": "display/text-muted",
+      "type": "color",
+      "values": {
+        "Dark": "#FFFFFF99",
+        "Light": "#FFFFFF99"
+      }
+    },
+    "as": "t_display_text_muted"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "t_display_text_muted"
+      },
+      "codeSyntax": {
+        "WEB": "--display-text-muted"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/0",
+      "type": "number",
+      "value": 0
+    },
+    "as": "sc_sp_0"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_0"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-0"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/2",
+      "type": "number",
+      "value": 2
+    },
+    "as": "sc_sp_2"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_2"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-2"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/4",
+      "type": "number",
+      "value": 4
+    },
+    "as": "sc_sp_4"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_4"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-4"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/6",
+      "type": "number",
+      "value": 6
+    },
+    "as": "sc_sp_6"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_6"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-6"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/8",
+      "type": "number",
+      "value": 8
+    },
+    "as": "sc_sp_8"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_8"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-8"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/10",
+      "type": "number",
+      "value": 10
+    },
+    "as": "sc_sp_10"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_10"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-10"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/12",
+      "type": "number",
+      "value": 12
+    },
+    "as": "sc_sp_12"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_12"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-12"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/16",
+      "type": "number",
+      "value": 16
+    },
+    "as": "sc_sp_16"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_16"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-16"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/20",
+      "type": "number",
+      "value": 20
+    },
+    "as": "sc_sp_20"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_20"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-20"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/24",
+      "type": "number",
+      "value": 24
+    },
+    "as": "sc_sp_24"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_24"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-24"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/32",
+      "type": "number",
+      "value": 32
+    },
+    "as": "sc_sp_32"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_32"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-32"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/40",
+      "type": "number",
+      "value": 40
+    },
+    "as": "sc_sp_40"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_40"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-40"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/48",
+      "type": "number",
+      "value": 48
+    },
+    "as": "sc_sp_48"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_48"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-48"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "spacing/64",
+      "type": "number",
+      "value": 64
+    },
+    "as": "sc_sp_64"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_sp_64"
+      },
+      "codeSyntax": {
+        "WEB": "--spacing-64"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "radius/none",
+      "type": "number",
+      "value": 0
+    },
+    "as": "sc_rad_none"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_rad_none"
+      },
+      "codeSyntax": {
+        "WEB": "--radius-none"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "radius/sm",
+      "type": "number",
+      "value": 4
+    },
+    "as": "sc_rad_sm"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_rad_sm"
+      },
+      "codeSyntax": {
+        "WEB": "--radius-sm"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "radius/md",
+      "type": "number",
+      "value": 6
+    },
+    "as": "sc_rad_md"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_rad_md"
+      },
+      "codeSyntax": {
+        "WEB": "--radius-md"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "radius/lg",
+      "type": "number",
+      "value": 10
+    },
+    "as": "sc_rad_lg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_rad_lg"
+      },
+      "codeSyntax": {
+        "WEB": "--radius-lg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "radius/xl",
+      "type": "number",
+      "value": 14
+    },
+    "as": "sc_rad_xl"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_rad_xl"
+      },
+      "codeSyntax": {
+        "WEB": "--radius-xl"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "radius/full",
+      "type": "number",
+      "value": 9999
+    },
+    "as": "sc_rad_full"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_rad_full"
+      },
+      "codeSyntax": {
+        "WEB": "--radius-full"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "icon/sm",
+      "type": "number",
+      "value": 16
+    },
+    "as": "sc_icon_sm"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_icon_sm"
+      },
+      "codeSyntax": {
+        "WEB": "--icon-sm"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "icon/md",
+      "type": "number",
+      "value": 20
+    },
+    "as": "sc_icon_md"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_icon_md"
+      },
+      "codeSyntax": {
+        "WEB": "--icon-md"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "icon/lg",
+      "type": "number",
+      "value": 24
+    },
+    "as": "sc_icon_lg"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "sc_icon_lg"
+      },
+      "codeSyntax": {
+        "WEB": "--icon-lg"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "canvas/width",
+      "type": "number",
+      "value": 1920
+    },
+    "as": "sc_cw"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_scale"
+      },
+      "name": "canvas/height",
+      "type": "number",
+      "value": 1080
+    },
+    "as": "sc_ch"
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "family/ui",
+      "type": "string",
+      "value": "Inter"
+    },
+    "as": "ty_family_ui"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_family_ui"
+      },
+      "codeSyntax": {
+        "WEB": "--family-ui"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "family/sans-alt",
+      "type": "string",
+      "value": "Noto Sans"
+    },
+    "as": "ty_family_sans_alt"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_family_sans_alt"
+      },
+      "codeSyntax": {
+        "WEB": "--family-sans-alt"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "family/serif",
+      "type": "string",
+      "value": "Lora"
+    },
+    "as": "ty_family_serif"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_family_serif"
+      },
+      "codeSyntax": {
+        "WEB": "--family-serif"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "family/serif-display",
+      "type": "string",
+      "value": "Playfair Display"
+    },
+    "as": "ty_family_serif_display"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_family_serif_display"
+      },
+      "codeSyntax": {
+        "WEB": "--family-serif-display"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "family/display",
+      "type": "string",
+      "value": "Montserrat"
+    },
+    "as": "ty_family_display"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_family_display"
+      },
+      "codeSyntax": {
+        "WEB": "--family-display"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "family/condensed",
+      "type": "string",
+      "value": "Bebas Neue"
+    },
+    "as": "ty_family_condensed"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_family_condensed"
+      },
+      "codeSyntax": {
+        "WEB": "--family-condensed"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "family/mono",
+      "type": "string",
+      "value": "JetBrains Mono"
+    },
+    "as": "ty_family_mono"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_family_mono"
+      },
+      "codeSyntax": {
+        "WEB": "--family-mono"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "font/size-11",
+      "type": "number",
+      "value": 11
+    },
+    "as": "ty_fs_11"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_fs_11"
+      },
+      "codeSyntax": {
+        "WEB": "--font-size-11"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "font/size-12",
+      "type": "number",
+      "value": 12
+    },
+    "as": "ty_fs_12"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_fs_12"
+      },
+      "codeSyntax": {
+        "WEB": "--font-size-12"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "font/size-13",
+      "type": "number",
+      "value": 13
+    },
+    "as": "ty_fs_13"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_fs_13"
+      },
+      "codeSyntax": {
+        "WEB": "--font-size-13"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "font/size-14",
+      "type": "number",
+      "value": 14
+    },
+    "as": "ty_fs_14"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_fs_14"
+      },
+      "codeSyntax": {
+        "WEB": "--font-size-14"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "font/size-16",
+      "type": "number",
+      "value": 16
+    },
+    "as": "ty_fs_16"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_fs_16"
+      },
+      "codeSyntax": {
+        "WEB": "--font-size-16"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "font/size-18",
+      "type": "number",
+      "value": 18
+    },
+    "as": "ty_fs_18"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_fs_18"
+      },
+      "codeSyntax": {
+        "WEB": "--font-size-18"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "font/size-24",
+      "type": "number",
+      "value": 24
+    },
+    "as": "ty_fs_24"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_fs_24"
+      },
+      "codeSyntax": {
+        "WEB": "--font-size-24"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "font/size-32",
+      "type": "number",
+      "value": 32
+    },
+    "as": "ty_fs_32"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_fs_32"
+      },
+      "codeSyntax": {
+        "WEB": "--font-size-32"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "font/size-48",
+      "type": "number",
+      "value": 48
+    },
+    "as": "ty_fs_48"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_fs_48"
+      },
+      "codeSyntax": {
+        "WEB": "--font-size-48"
+      }
+    }
+  },
+  {
+    "command": "variable.create",
+    "params": {
+      "collection": {
+        "$ref": "coll_typo"
+      },
+      "name": "font/size-64",
+      "type": "number",
+      "value": 64
+    },
+    "as": "ty_fs_64"
+  },
+  {
+    "command": "variable.update",
+    "params": {
+      "variable": {
+        "$ref": "ty_fs_64"
+      },
+      "codeSyntax": {
+        "WEB": "--font-size-64"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Board 1 \u2014 Color Ramps & Section Registry",
+      "x": 80,
+      "y": 80,
+      "width": 1440,
+      "height": 720,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/base"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 10,
+        "layout": "vertical",
+        "padding": 28,
+        "gap": 20,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b1"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b1"
+      },
+      "text": "01 \u00b7 Color Primitives & Section-Type Registry",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Bold",
+        "fontSize": 24,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b1"
+      },
+      "text": "Warm studio neutrals (#81796A seed) + Amber accent (#F59E0B / -8% sat dim in Dark mode) + explicit Section.type colors",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Ramp Amber (Light Accent)",
+      "parent": {
+        "$ref": "b1"
+      },
+      "width": 1384,
+      "height": 84,
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 8,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber"
+      },
+      "text": "Amber (Light Accent)",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Amber (Light Accent) Swatches",
+      "parent": {
+        "$ref": "r_amber"
+      },
+      "width": 1384,
+      "height": 64,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 10,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_grid"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/50",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_50"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_50"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/50"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_50"
+      },
+      "text": "50",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_50"
+      },
+      "text": "#FFFBEB",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/100",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_100"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_100"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/100"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_100"
+      },
+      "text": "100",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_100"
+      },
+      "text": "#FEF3C7",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/200",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_200"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_200"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/200"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_200"
+      },
+      "text": "200",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_200"
+      },
+      "text": "#FDE68A",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/300",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_300"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_300"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/300"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_300"
+      },
+      "text": "300",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_300"
+      },
+      "text": "#FCD34D",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/400",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_400"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_400"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/400"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_400"
+      },
+      "text": "400",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_400"
+      },
+      "text": "#FBBF24",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/500",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_500"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_500"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/500"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_500"
+      },
+      "text": "500",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_500"
+      },
+      "text": "#F59E0B",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/600",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_600"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_600"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/600"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_600"
+      },
+      "text": "600",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_600"
+      },
+      "text": "#D97706",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/700",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_700"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_700"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/700"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_700"
+      },
+      "text": "700",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_700"
+      },
+      "text": "#B45309",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/800",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_800"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_800"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/800"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_800"
+      },
+      "text": "800",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_800"
+      },
+      "text": "#92400E",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/900",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_900"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_900"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/900"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_900"
+      },
+      "text": "900",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_900"
+      },
+      "text": "#78350F",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber/950",
+      "parent": {
+        "$ref": "r_amber_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_950"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_950"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber/950"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_950"
+      },
+      "text": "950",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_950"
+      },
+      "text": "#451A03",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Ramp Amber-Dim (Dark Accent, -8% Sat)",
+      "parent": {
+        "$ref": "b1"
+      },
+      "width": 1384,
+      "height": 84,
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 8,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim"
+      },
+      "text": "Amber-Dim (Dark Accent, -8% Sat)",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Amber-Dim (Dark Accent, -8% Sat) Swatches",
+      "parent": {
+        "$ref": "r_amber_dim"
+      },
+      "width": 1384,
+      "height": 64,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 10,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_grid"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/50",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_50"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_50"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/50"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_50"
+      },
+      "text": "50",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_50"
+      },
+      "text": "#FEFBEC",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/100",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_100"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_100"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/100"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_100"
+      },
+      "text": "100",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_100"
+      },
+      "text": "#FCF2C9",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/200",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_200"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_200"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/200"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_200"
+      },
+      "text": "200",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_200"
+      },
+      "text": "#F8E38F",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/300",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_300"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_300"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/300"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_300"
+      },
+      "text": "300",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_300"
+      },
+      "text": "#F5CF54",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/400",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_400"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_400"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/400"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_400"
+      },
+      "text": "400",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_400"
+      },
+      "text": "#F2BB2D",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/500",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_500"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_500"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/500"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_500"
+      },
+      "text": "500",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_500"
+      },
+      "text": "#EC9C14",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/600",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_600"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_600"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/600"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_600"
+      },
+      "text": "600",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_600"
+      },
+      "text": "#D1760E",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/700",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_700"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_700"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/700"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_700"
+      },
+      "text": "700",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_700"
+      },
+      "text": "#AD5410",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/800",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_800"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_800"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/800"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_800"
+      },
+      "text": "800",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_800"
+      },
+      "text": "#8D4113",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/900",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_900"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_900"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/900"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_900"
+      },
+      "text": "900",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_900"
+      },
+      "text": "#743613",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "amber-dim/950",
+      "parent": {
+        "$ref": "r_amber_dim_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_amber_dim_950"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_amber_dim_950"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/amber-dim/950"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_950"
+      },
+      "text": "950",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_amber_dim_950"
+      },
+      "text": "#421B06",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Ramp Warm Neutral Surface",
+      "parent": {
+        "$ref": "b1"
+      },
+      "width": 1384,
+      "height": 84,
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 8,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral"
+      },
+      "text": "Warm Neutral Surface",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Warm Neutral Surface Swatches",
+      "parent": {
+        "$ref": "r_neutral"
+      },
+      "width": 1384,
+      "height": 64,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 10,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_grid"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/0",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_0"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_0"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/0"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_0"
+      },
+      "text": "0",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_0"
+      },
+      "text": "#FFFFFF",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/50",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_50"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_50"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/50"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_50"
+      },
+      "text": "50",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_50"
+      },
+      "text": "#FAFAF9",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/100",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_100"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_100"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/100"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_100"
+      },
+      "text": "100",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_100"
+      },
+      "text": "#F5F5F4",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/200",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_200"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_200"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/200"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_200"
+      },
+      "text": "200",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_200"
+      },
+      "text": "#E8E6E3",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/300",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_300"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_300"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/300"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_300"
+      },
+      "text": "300",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_300"
+      },
+      "text": "#D8D5CF",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/400",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_400"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_400"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/400"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_400"
+      },
+      "text": "400",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_400"
+      },
+      "text": "#ACA59A",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/500",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_500"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_500"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/500"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_500"
+      },
+      "text": "500",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_500"
+      },
+      "text": "#81796A",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/600",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_600"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_600"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/600"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_600"
+      },
+      "text": "600",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_600"
+      },
+      "text": "#5B574A",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/700",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_700"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_700"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/700"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_700"
+      },
+      "text": "700",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_700"
+      },
+      "text": "#474339",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/800",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_800"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_800"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/800"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_800"
+      },
+      "text": "800",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_800"
+      },
+      "text": "#2B2622",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/900",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_900"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_900"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/900"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_900"
+      },
+      "text": "900",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_900"
+      },
+      "text": "#1E1B15",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "neutral/950",
+      "parent": {
+        "$ref": "r_neutral_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_neutral_950"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_neutral_950"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/neutral/950"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_950"
+      },
+      "text": "950",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_neutral_950"
+      },
+      "text": "#0D0B08",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Ramp Section-Type Registry (User-Set Type -> Color)",
+      "parent": {
+        "$ref": "b1"
+      },
+      "width": 1384,
+      "height": 84,
+      "props": {
+        "fill": "none",
+        "layout": "vertical",
+        "gap": 8,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_sections"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections"
+      },
+      "text": "Section-Type Registry (User-Set Type -> Color)",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Section-Type Registry (User-Set Type -> Color) Swatches",
+      "parent": {
+        "$ref": "r_sections"
+      },
+      "width": 1384,
+      "height": 64,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 10,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_sections_grid"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "section/verse",
+      "parent": {
+        "$ref": "r_sections_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_sections_verse"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_sections_verse"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/section/verse"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_verse"
+      },
+      "text": "verse",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_verse"
+      },
+      "text": "#3B82F6",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "section/chorus",
+      "parent": {
+        "$ref": "r_sections_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_sections_chorus"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_sections_chorus"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/section/chorus"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_chorus"
+      },
+      "text": "chorus",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_chorus"
+      },
+      "text": "#E11D48",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "section/bridge",
+      "parent": {
+        "$ref": "r_sections_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_sections_bridge"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_sections_bridge"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/section/bridge"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_bridge"
+      },
+      "text": "bridge",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_bridge"
+      },
+      "text": "#A855F7",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "section/pre-chorus",
+      "parent": {
+        "$ref": "r_sections_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_sections_pre_chorus"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_sections_pre_chorus"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/section/pre-chorus"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_pre_chorus"
+      },
+      "text": "pre-chorus",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_pre_chorus"
+      },
+      "text": "#06B6D4",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "section/tag",
+      "parent": {
+        "$ref": "r_sections_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_sections_tag"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_sections_tag"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/section/tag"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_tag"
+      },
+      "text": "tag",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_tag"
+      },
+      "text": "#EC4899",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "section/intro",
+      "parent": {
+        "$ref": "r_sections_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_sections_intro"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_sections_intro"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/section/intro"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_intro"
+      },
+      "text": "intro",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_intro"
+      },
+      "text": "#22C55E",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "section/outro",
+      "parent": {
+        "$ref": "r_sections_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_sections_outro"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_sections_outro"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/section/outro"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_outro"
+      },
+      "text": "outro",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_outro"
+      },
+      "text": "#64748B",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "section/other",
+      "parent": {
+        "$ref": "r_sections_grid"
+      },
+      "width": 104,
+      "height": 68,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 6,
+        "gap": 4,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "r_sections_other"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "Swatch",
+      "parent": {
+        "$ref": "r_sections_other"
+      },
+      "width": 92,
+      "height": 32,
+      "props": {
+        "fill": {
+          "$var": "Primitives/section/other"
+        },
+        "cornerRadius": 4
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_other"
+      },
+      "text": "other",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "r_sections_other"
+      },
+      "text": "#71717A",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/muted"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Regular",
+        "fontSize": 11,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Board 2 \u2014 Semantic Theme Modes (Dark vs Light)",
+      "x": 80,
+      "y": 860,
+      "width": 1440,
+      "height": 540,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/base"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 10,
+        "layout": "vertical",
+        "padding": 28,
+        "gap": 18,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2"
+      },
+      "text": "02 \u00b7 Semantic Theme Tokens (Dark Default vs Light Parity)",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Bold",
+        "fontSize": 24,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2"
+      },
+      "text": "Control UI switches via Theme mode; display/* canvas tokens remain black in both modes (Preview == Output).",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Theme Compare Row",
+      "parent": {
+        "$ref": "b2"
+      },
+      "width": 1384,
+      "height": 380,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 24,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_row"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Theme Preview \u2014 Dark",
+      "parent": {
+        "$ref": "b2_row"
+      },
+      "width": 680,
+      "height": 380,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/canvas"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 8,
+        "layout": "vertical",
+        "padding": 20,
+        "gap": 14,
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "b2_dark"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_dark"
+      },
+      "text": "Dark Theme (Default \u2014 Booth Mode)",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 16,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Surface Sample",
+      "parent": {
+        "$ref": "b2_dark"
+      },
+      "width": 640,
+      "height": 120,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": 16,
+        "gap": 16,
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_dark_surf"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Primary Action",
+      "parent": {
+        "$ref": "b2_dark_surf"
+      },
+      "width": 140,
+      "height": 34,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          8,
+          14,
+          8,
+          14
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_dark_btn"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_dark_btn"
+      },
+      "text": "Present Live",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/on-accent"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Connected",
+      "parent": {
+        "$ref": "b2_dark_surf"
+      },
+      "width": 80,
+      "height": 26,
+      "props": {
+        "fill": {
+          "$var": "Theme/success/bg"
+        },
+        "cornerRadius": 9999,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          10,
+          4,
+          10
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_dark_connected"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_dark_connected"
+      },
+      "text": "Connected",
+      "props": {
+        "fill": {
+          "$var": "Theme/success/fg"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Transcode",
+      "parent": {
+        "$ref": "b2_dark_surf"
+      },
+      "width": 80,
+      "height": 26,
+      "props": {
+        "fill": {
+          "$var": "Theme/warning/bg"
+        },
+        "cornerRadius": 9999,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          10,
+          4,
+          10
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_dark_transcode"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_dark_transcode"
+      },
+      "text": "Transcode",
+      "props": {
+        "fill": {
+          "$var": "Theme/warning/fg"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Missing",
+      "parent": {
+        "$ref": "b2_dark_surf"
+      },
+      "width": 80,
+      "height": 26,
+      "props": {
+        "fill": {
+          "$var": "Theme/danger/bg"
+        },
+        "cornerRadius": 9999,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          10,
+          4,
+          10
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_dark_missing"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_dark_missing"
+      },
+      "text": "Missing",
+      "props": {
+        "fill": {
+          "$var": "Theme/danger/fg"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Display Canvas (Theme-Independent)",
+      "parent": {
+        "$ref": "b2_dark"
+      },
+      "width": 640,
+      "height": 170,
+      "props": {
+        "fill": {
+          "$var": "Theme/display/bg"
+        },
+        "stroke": {
+          "$var": "Theme/border/strong"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 20,
+        "gap": 8,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "b2_dark_disp"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_dark_disp"
+      },
+      "text": "Amazing grace, how sweet the sound",
+      "props": {
+        "fill": {
+          "$var": "Theme/display/text"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Bold",
+        "fontSize": 24,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_dark_disp"
+      },
+      "text": "display/bg & display/text stay immutable across Dark & Light UI themes",
+      "props": {
+        "fill": {
+          "$var": "Theme/display/text-muted"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Theme Preview \u2014 Light",
+      "parent": {
+        "$ref": "b2_row"
+      },
+      "width": 680,
+      "height": 380,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/canvas"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 8,
+        "layout": "vertical",
+        "padding": 20,
+        "gap": 14,
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "b2_light"
+  },
+  {
+    "command": "variable.setMode",
+    "params": {
+      "ids": [
+        {
+          "$ref": "b2_light"
+        }
+      ],
+      "collection": "Theme",
+      "mode": "Light"
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_light"
+      },
+      "text": "Light Theme (Daylight Parity)",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 16,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Surface Sample",
+      "parent": {
+        "$ref": "b2_light"
+      },
+      "width": 640,
+      "height": 120,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/default"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": 16,
+        "gap": 16,
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_light_surf"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Primary Action",
+      "parent": {
+        "$ref": "b2_light_surf"
+      },
+      "width": 140,
+      "height": 34,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 6,
+        "layout": "horizontal",
+        "padding": [
+          8,
+          14,
+          8,
+          14
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_light_btn"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_light_btn"
+      },
+      "text": "Present Live",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/on-accent"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Connected",
+      "parent": {
+        "$ref": "b2_light_surf"
+      },
+      "width": 80,
+      "height": 26,
+      "props": {
+        "fill": {
+          "$var": "Theme/success/bg"
+        },
+        "cornerRadius": 9999,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          10,
+          4,
+          10
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_light_connected"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_light_connected"
+      },
+      "text": "Connected",
+      "props": {
+        "fill": {
+          "$var": "Theme/success/fg"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Transcode",
+      "parent": {
+        "$ref": "b2_light_surf"
+      },
+      "width": 80,
+      "height": 26,
+      "props": {
+        "fill": {
+          "$var": "Theme/warning/bg"
+        },
+        "cornerRadius": 9999,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          10,
+          4,
+          10
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_light_transcode"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_light_transcode"
+      },
+      "text": "Transcode",
+      "props": {
+        "fill": {
+          "$var": "Theme/warning/fg"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Missing",
+      "parent": {
+        "$ref": "b2_light_surf"
+      },
+      "width": 80,
+      "height": 26,
+      "props": {
+        "fill": {
+          "$var": "Theme/danger/bg"
+        },
+        "cornerRadius": 9999,
+        "layout": "horizontal",
+        "padding": [
+          4,
+          10,
+          4,
+          10
+        ],
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "hug",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b2_light_missing"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_light_missing"
+      },
+      "text": "Missing",
+      "props": {
+        "fill": {
+          "$var": "Theme/danger/fg"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Display Canvas (Theme-Independent)",
+      "parent": {
+        "$ref": "b2_light"
+      },
+      "width": 640,
+      "height": 170,
+      "props": {
+        "fill": {
+          "$var": "Theme/display/bg"
+        },
+        "stroke": {
+          "$var": "Theme/border/strong"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 20,
+        "gap": 8,
+        "mainAlign": "center",
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "fixed"
+      }
+    },
+    "as": "b2_light_disp"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_light_disp"
+      },
+      "text": "Amazing grace, how sweet the sound",
+      "props": {
+        "fill": {
+          "$var": "Theme/display/text"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Bold",
+        "fontSize": 24,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b2_light_disp"
+      },
+      "text": "display/bg & display/text stay immutable across Dark & Light UI themes",
+      "props": {
+        "fill": {
+          "$var": "Theme/display/text-muted"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Board 3 \u2014 Bundled Offline Font Suite & Studio Scale",
+      "x": 1600,
+      "y": 80,
+      "width": 760,
+      "height": 1160,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/base"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 10,
+        "layout": "vertical",
+        "padding": 28,
+        "gap": 18,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3"
+      },
+      "text": "03 \u00b7 Bundled Offline Fonts & Scale",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Bold",
+        "fontSize": 24,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3"
+      },
+      "text": "Shipped in resources/fonts/ so every sanctuary renders identically offline.",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Regular",
+        "fontSize": 13,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Font \u2014 Inter",
+      "parent": {
+        "$ref": "b3"
+      },
+      "width": 704,
+      "height": 90,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 14,
+        "gap": 6,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_f0"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f0"
+      },
+      "text": "Inter  \u00b7  family/ui \u2014 Control UI & Default Lyrics",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/hover"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f0"
+      },
+      "text": "The quick brown fox \u00b7 Amazing Grace (12345)",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 18,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Font \u2014 Noto Sans",
+      "parent": {
+        "$ref": "b3"
+      },
+      "width": 704,
+      "height": 90,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 14,
+        "gap": 6,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_f1"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f1"
+      },
+      "text": "Noto Sans  \u00b7  family/sans-alt \u2014 Broad Script Fallback",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/hover"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f1"
+      },
+      "text": "Kasih setia-Mu \u00b7 Kejadian 1:1 (Indonesian/Global)",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Noto Sans",
+        "fontStyle": "Regular",
+        "fontSize": 18,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Font \u2014 Lora",
+      "parent": {
+        "$ref": "b3"
+      },
+      "width": 704,
+      "height": 90,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 14,
+        "gap": 6,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_f2"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f2"
+      },
+      "text": "Lora  \u00b7  family/serif \u2014 Scripture & Liturgy",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/hover"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f2"
+      },
+      "text": "In the beginning was the Word \u2014 John 1:1",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Lora",
+        "fontStyle": "Regular",
+        "fontSize": 20,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Font \u2014 Playfair Display",
+      "parent": {
+        "$ref": "b3"
+      },
+      "width": 704,
+      "height": 90,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 14,
+        "gap": 6,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_f3"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f3"
+      },
+      "text": "Playfair Display  \u00b7  family/serif-display \u2014 Classic Sermon Titles",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/hover"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f3"
+      },
+      "text": "Sunday Morning Worship Service",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Playfair Display",
+        "fontStyle": "Bold",
+        "fontSize": 22,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Font \u2014 Montserrat",
+      "parent": {
+        "$ref": "b3"
+      },
+      "width": 704,
+      "height": 90,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 14,
+        "gap": 6,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_f4"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f4"
+      },
+      "text": "Montserrat  \u00b7  family/display \u2014 Modern Worship Headers",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/hover"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f4"
+      },
+      "text": "WELCOME HOME \u00b7 THIS SUNDAY",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Montserrat",
+        "fontStyle": "Bold",
+        "fontSize": 20,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Font \u2014 Bebas Neue",
+      "parent": {
+        "$ref": "b3"
+      },
+      "width": 704,
+      "height": 90,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 14,
+        "gap": 6,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_f5"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f5"
+      },
+      "text": "Bebas Neue  \u00b7  family/condensed \u2014 Condensed Announcements",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/hover"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f5"
+      },
+      "text": "YOUTH NIGHT \u00b7 FRIDAY 7:00 PM",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Bebas Neue",
+        "fontStyle": "Regular",
+        "fontSize": 24,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Font \u2014 JetBrains Mono",
+      "parent": {
+        "$ref": "b3"
+      },
+      "width": 704,
+      "height": 90,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 14,
+        "gap": 6,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_f6"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f6"
+      },
+      "text": "JetBrains Mono  \u00b7  family/mono \u2014 Stage Clocks & Chords",
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/hover"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_f6"
+      },
+      "text": "04:30  10:42:15  [G] [D/F#] [Em7] [Cadd9]",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 16,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "Spacing & Radius Scale",
+      "parent": {
+        "$ref": "b3"
+      },
+      "width": 704,
+      "height": 220,
+      "props": {
+        "fill": {
+          "$var": "Theme/bg/surface"
+        },
+        "stroke": {
+          "$var": "Theme/border/subtle"
+        },
+        "strokeWeight": 1,
+        "strokeAlign": "inside",
+        "cornerRadius": 6,
+        "layout": "vertical",
+        "padding": 16,
+        "gap": 10,
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_sc"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_sc"
+      },
+      "text": "Spacing Rhythm (px) & Studio Radii",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/primary"
+        },
+        "fontFamily": "Inter",
+        "fontStyle": "SemiBold",
+        "fontSize": 14,
+        "lineHeight": "140%",
+        "textAutoResize": "widthAndHeight"
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "sp-4",
+      "parent": {
+        "$ref": "b3_sc"
+      },
+      "width": 660,
+      "height": 18,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 12,
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_sp_4"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_sp_4"
+      },
+      "text": " 4px",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "height"
+      },
+      "width": 44
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "bar-4",
+      "parent": {
+        "$ref": "b3_sp_4"
+      },
+      "width": 24,
+      "height": 10,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 2
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "sp-8",
+      "parent": {
+        "$ref": "b3_sc"
+      },
+      "width": 660,
+      "height": 18,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 12,
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_sp_8"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_sp_8"
+      },
+      "text": " 8px",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "height"
+      },
+      "width": 44
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "bar-8",
+      "parent": {
+        "$ref": "b3_sp_8"
+      },
+      "width": 48,
+      "height": 10,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 2
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "sp-12",
+      "parent": {
+        "$ref": "b3_sc"
+      },
+      "width": 660,
+      "height": 18,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 12,
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_sp_12"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_sp_12"
+      },
+      "text": "12px",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "height"
+      },
+      "width": 44
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "bar-12",
+      "parent": {
+        "$ref": "b3_sp_12"
+      },
+      "width": 72,
+      "height": 10,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 2
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "sp-16",
+      "parent": {
+        "$ref": "b3_sc"
+      },
+      "width": 660,
+      "height": 18,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 12,
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_sp_16"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_sp_16"
+      },
+      "text": "16px",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "height"
+      },
+      "width": 44
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "bar-16",
+      "parent": {
+        "$ref": "b3_sp_16"
+      },
+      "width": 96,
+      "height": 10,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 2
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "sp-24",
+      "parent": {
+        "$ref": "b3_sc"
+      },
+      "width": 660,
+      "height": 18,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 12,
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_sp_24"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_sp_24"
+      },
+      "text": "24px",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "height"
+      },
+      "width": 44
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "bar-24",
+      "parent": {
+        "$ref": "b3_sp_24"
+      },
+      "width": 144,
+      "height": 10,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 2
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "sp-32",
+      "parent": {
+        "$ref": "b3_sc"
+      },
+      "width": 660,
+      "height": 18,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 12,
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_sp_32"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_sp_32"
+      },
+      "text": "32px",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "height"
+      },
+      "width": 44
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "bar-32",
+      "parent": {
+        "$ref": "b3_sp_32"
+      },
+      "width": 192,
+      "height": 10,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 2
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "sp-48",
+      "parent": {
+        "$ref": "b3_sc"
+      },
+      "width": 660,
+      "height": 18,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 12,
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_sp_48"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_sp_48"
+      },
+      "text": "48px",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "height"
+      },
+      "width": 44
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "bar-48",
+      "parent": {
+        "$ref": "b3_sp_48"
+      },
+      "width": 288,
+      "height": 10,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 2
+      }
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "frame",
+      "name": "sp-64",
+      "parent": {
+        "$ref": "b3_sc"
+      },
+      "width": 660,
+      "height": 18,
+      "props": {
+        "fill": "none",
+        "layout": "horizontal",
+        "gap": 12,
+        "crossAlign": "center",
+        "sizingH": "fixed",
+        "sizingV": "hug"
+      }
+    },
+    "as": "b3_sp_64"
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "text",
+      "parent": {
+        "$ref": "b3_sp_64"
+      },
+      "text": "64px",
+      "props": {
+        "fill": {
+          "$var": "Theme/text/secondary"
+        },
+        "fontFamily": "JetBrains Mono",
+        "fontStyle": "Medium",
+        "fontSize": 12,
+        "lineHeight": "140%",
+        "textAutoResize": "height"
+      },
+      "width": 44
+    }
+  },
+  {
+    "command": "node.create",
+    "params": {
+      "type": "rectangle",
+      "name": "bar-64",
+      "parent": {
+        "$ref": "b3_sp_64"
+      },
+      "width": 384,
+      "height": 10,
+      "props": {
+        "fill": {
+          "$var": "Theme/accent/default"
+        },
+        "cornerRadius": 2
+      }
+    }
+  }
+]
