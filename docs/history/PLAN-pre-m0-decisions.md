@@ -1,7 +1,7 @@
-# Plan: Apply pre-M0 decisions D1–D22 to the spec docs
+# Plan: Apply pre-M0 decisions D1–D23 to the spec docs
 Date: 2026-12-05. Status: done
 
-Goal: every spec doc states the 22 decisions below, with no remaining contradiction between docs.
+Goal: every spec doc states the 23 decisions below, with no remaining contradiction between docs.
 Done when: a fresh-eyes review finds no doc that contradicts a decision below, and
 `grep -rn -E "remote:cmd|outputDiff|groupColors|Shift\+Q|fulloffline|Phases 4–9|C:\\\\Users\\\\yahuariel|2,896|base\.figcraft"`
 over the `.md`/`.json` docs returns nothing (except this plan, `WORKLOG.md`, `DOCS_REVIEW.md`).
@@ -98,15 +98,10 @@ Facts:
   keep the source key's case. Lint: `@typescript-eslint/naming-convention`. Remaining deviations from the user's
   C-oriented defaults (JSDoc form, docstring scope, file banners) are recorded in `CLAUDE.md` "Convention deviations".
 
-- **D21 Background layer default (user decision 2026-12-05):** `OutputState.background` is `BackgroundSpec | null` and
-  starts `null` = no background (the `display/bg` black shows through). This is not show state `clear`. Nothing fills it
-  automatically: a song's `lastBackground` and the `backgroundDefaults` setting are suggestions only (a one-click
-  `Play last background` chip in Control), never auto-played. `Clear Background` (layer clear `bg`) sets `background`
-  back to `null` and touches nothing else. A slide's own background (an `image`/`media` element of the slide or its
-  template) lives in the `content` layer, so it stays on screen after `Clear Background` and is removed only with the
-  slide (`Clear Slide` / `Clear All`). Stacking: `content` renders above `background`, so a slide's own background
-  covers a played one; the played one shows again on slides without their own. Consecutive slides sharing the same
-  background element (same `src`) do not re-fade or restart the video (`output-diff` keys it by `src`).
+- **D21 Background layer default & persistent slide backgrounds (user decision 2026-12-05, amended 2026-12-05):**
+  `OutputState.background` is `BackgroundSpec | null` (starts `null` = no background, showing blank black or `emptyBackground` per D23; this is not show state `clear`). Nothing fills it automatically on app launch: a song's `lastBackground` and `backgroundDefaults` are suggestions only (`Play last background` chip), never auto-played.
+  Presenting a slide with its own `isBackground` element promotes that background onto `OutputState.background` (`backgroundSource: 'slide'`), unless `backgroundPriority === 'media'` and a Media Bin background (`backgroundSource: 'media'`) is actively playing (D22). Presenting a subsequent slide *without* its own background preserves the current `OutputState.background` (so an earlier slide's background persists across following text-only slides).
+  `Clear Background` (layer clear `bg`) sets `background = null`, `backgroundSource = null`, and `cleared.bg = true` (keeping foreground lyrics visible), so the screen returns to blank black (or `emptyBackground`) and subsequent slides without their own background stay empty until a slide or media item supplies a new background. Consecutive slides sharing the same background `src` do not re-fade or restart the video (`output-diff` keys it by `src`).
 
 - **D22 Background priority setting (user decision 2026-12-05):** portable setting `backgroundPriority: 'slide' |
   'media'` (default `'slide'` = the D21 stacking), in `Settings ▸ Display / Output` as "When a background is playing
@@ -115,6 +110,16 @@ Facts:
   slide's own shows either way. A slide's own background is marked explicitly by `LayoutElement.isBackground: true`
   (set by the editor's "Use as slide background"), never guessed from size. Control copies the setting into
   `OutputState.backgroundPriority`, because output windows are pure render sinks that read no settings.
+
+- **D23 Empty / cleared background fallback (user decision 2026-12-05):** portable setting
+  `emptyBackground: EmptyBackgroundSpec` (`{ mode: 'black' } | { mode: 'logo' } | { mode: 'media', media: BackgroundSpec }`,
+  default `{ mode: 'black' }`) in `Settings ▸ Display / Output`. Control resolves it against `settings.library.logoMedia`
+  into `OutputState.emptyBackground: BackgroundSpec | null` (`'black'` → `null`; `'logo'` → `logoMedia` with `fit: 'contain'`,
+  or `null` if unset; `'media'` → `spec.media`). In `<OutputView />`, when `showState === 'program'`, the background layer
+  renders `state.background ?? state.emptyBackground` (blank black `#000000` when both are `null`), while `showState === 'black'`
+  always renders pure black `#000000`. D22 (`backgroundPriority: 'media'`) checks `state.background !== null` only, so an
+  empty/cleared background fallback never hides a slide's own `isBackground` element. `output-diff` compares effective backgrounds
+  (`background ?? emptyBackground`).
 
 Left out:
 - Commit: none until the user says done.

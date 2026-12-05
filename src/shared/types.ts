@@ -1,0 +1,405 @@
+/**
+ * shared/types -- Process-agnostic domain, settings, window, and IPC error contracts.
+ * Layer: shared  Rank: 0  (pure TypeScript leaf; zero Node, Electron, or DOM imports)
+ * Invariant: External contracts (IPC, persisted JSON, settings) use camelCase fields.
+ */
+
+export type AppErrorCode =
+  | 'IO_ERROR'
+  | 'NOT_FOUND'
+  | 'CORRUPT_DATA'
+  | 'SCHEMA_TOO_NEW'
+  | 'LIBRARY_LOCKED'
+  | 'FFMPEG_FAILED'
+  | 'INVALID_INPUT'
+  | 'UNAUTHORIZED'
+  | 'RATE_LIMITED'
+  | 'PORT_IN_USE'
+  | 'INTERNAL';
+
+export interface AppError {
+  code: AppErrorCode;
+  message: string;
+  detail?: string;
+}
+
+export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: AppError };
+
+export interface SchemaVersioned {
+  schemaVersion: number;
+}
+
+export type WindowKind = 'control' | 'output' | 'stage' | 'confidence';
+
+export type MediaClickBehavior = 'singlePreviewDoubleShow' | 'singleClickShow';
+
+export type BackgroundPriority = 'slide' | 'media';
+
+export type InitialOutputMode = 'black' | 'logo';
+
+export type EndOfDeckAction = 'clear' | 'advance' | 'stop';
+
+export interface MachineSettings extends SchemaVersioned {
+  libraryFolder: string | null;
+  outputMonitor: string | null;
+  stageMonitor: string | null;
+  confidenceMonitor: string | null;
+  remote: {
+    enabled: boolean;
+    port: number;
+  };
+  pinLength: number;
+  safeAreaPct: number;
+  windowBounds?: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    isMaximized?: boolean;
+  };
+}
+
+export interface LibrarySettings extends SchemaVersioned {
+  theme: 'dark' | 'light';
+  accent: string;
+  mediaFolder: string | null;
+  logoMedia: string | null;
+  maxLinesPerSlide: number;
+  endOfDeckAction: EndOfDeckAction;
+  initialOutput: InitialOutputMode;
+  crossItemNext: 'nextItem' | 'blank';
+  versesPerSlide: number;
+  showVerseNumbers: boolean;
+  autosaveIntervalMs: number;
+  backupKeepN: number;
+  confirmOnDelete: boolean;
+  reopenLastOnStartup: boolean;
+  autoShrinkMinPt: number;
+  mediaClickBehavior: MediaClickBehavior;
+  backgroundPriority: BackgroundPriority;
+  emptyBackground: EmptyBackgroundSpec;
+}
+
+export interface Settings {
+  machine: MachineSettings;
+  library: LibrarySettings;
+}
+
+export interface AppInfo {
+  name: string;
+  version: string;
+  platform: string;
+  appDataDir: string;
+  libraryDir: string;
+}
+
+export type ShowState = 'program' | 'logo' | 'black' | 'clear';
+
+export interface BackgroundSpec {
+  kind: 'image' | 'video';
+  src: string;
+  fit?: 'cover' | 'contain';
+  muted?: boolean;
+  loop?: boolean;
+}
+
+export type EmptyBackgroundSpec =
+  | { mode: 'black' }
+  | { mode: 'logo' }
+  | { mode: 'media'; media: BackgroundSpec };
+
+export interface TransitionSpec {
+  type: 'none' | 'fade';
+  durationMs: number;
+}
+
+export interface TextStyle {
+  fontFamily?: string;
+  fontSize?: number;
+  fontWeight?: number | string;
+  color?: string;
+  align?: 'left' | 'center' | 'right';
+  lineHeight?: number;
+  shadow?: string;
+  stroke?: string;
+  uppercase?: boolean;
+  padding?: number;
+  autoShrink?: boolean;
+  minSize?: number;
+}
+
+export type LayoutElementType =
+  | 'content'
+  | 'text'
+  | 'copyright'
+  | 'image'
+  | 'shape'
+  | 'media'
+  | 'timer';
+
+export interface LayoutElement {
+  id: string;
+  type: LayoutElementType;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  z: number;
+  rotation?: number;
+  opacity?: number;
+  fill?: string;
+  stroke?: string;
+  radius?: number;
+  src?: string;
+  isBackground?: boolean;
+  style: TextStyle;
+  text?: string;
+}
+
+export interface Template extends SchemaVersioned {
+  id: string;
+  name: string;
+  tags?: string[];
+  category?: string;
+  transition: TransitionSpec;
+  showVerseNumbers?: boolean;
+  elements: LayoutElement[];
+}
+
+export interface SlideContent {
+  id: string;
+  title?: string;
+  sectionLabel?: string;
+  lines: string[];
+  copyright?: string;
+  elements?: LayoutElement[];
+}
+
+export interface AudioState {
+  src: string | null;
+  status: 'idle' | 'playing' | 'paused';
+  volume: number;
+}
+
+export type TimerKind = 'countdown' | 'countdownTo' | 'elapsed' | 'clock';
+export type TimerStatus = 'idle' | 'running' | 'paused' | 'done';
+
+export interface TimerState {
+  id: string;
+  kind: TimerKind;
+  status: TimerStatus;
+  startedAtEpochMs?: number;
+  targetEpochMs?: number;
+  durationMs?: number;
+  pausedRemainingMs?: number;
+  showOnOutput: boolean;
+  showOnStage: boolean;
+  endMessage?: string;
+}
+
+export interface TickerState {
+  text: string;
+  position: 'top' | 'bottom';
+  mode: 'scroll' | 'static';
+  speedPxPerSec?: number;
+  visible: boolean;
+}
+
+export interface AlertState {
+  text: string;
+  visible: boolean;
+  expiresAtEpochMs?: number;
+}
+
+export interface PropItem {
+  id: string;
+  label: string;
+  src?: string;
+  text?: string;
+  visible: boolean;
+}
+
+export interface ScreenOverride {
+  template?: Template;
+  background?: BackgroundSpec | null;
+  safeAreaPct?: number;
+}
+
+export interface LayerClearedFlags {
+  bg: boolean;
+  content: boolean;
+  message: boolean;
+  overlay: boolean;
+  audio: boolean;
+}
+
+export type ClearLayerTarget = 'bg' | 'content' | 'message' | 'overlay' | 'audio' | 'all';
+
+export type BackgroundSource = 'slide' | 'media';
+
+export interface OutputState {
+  showState: ShowState;
+  background: BackgroundSpec | null;
+  backgroundSource: BackgroundSource | null;
+  emptyBackground: BackgroundSpec | null;
+  backgroundPriority: BackgroundPriority;
+  content: SlideContent;
+  audio: AudioState;
+  template: Template;
+  nextPreview?: SlideContent;
+  timers: TimerState[];
+  message?: TickerState;
+  alert?: AlertState;
+  props?: PropItem[];
+  freeze?: boolean;
+  screenOverrides?: Record<string, ScreenOverride>;
+  cleared: LayerClearedFlags;
+  rev: number;
+}
+
+export const DEFAULT_TEMPLATE: Template = {
+  schemaVersion: 1,
+  id: 'default-song',
+  name: 'Default Center',
+  transition: { type: 'fade', durationMs: 300 },
+  elements: [
+    {
+      id: 'el-content',
+      type: 'content',
+      x: 0.08,
+      y: 0.14,
+      w: 0.84,
+      h: 0.72,
+      z: 1,
+      style: {
+        fontFamily: 'Inter, sans-serif',
+        fontSize: 64,
+        fontWeight: 600,
+        color: '#FFFFFF',
+        align: 'center',
+        lineHeight: 1.25,
+        shadow: '0 4px 20px rgba(0, 0, 0, 0.75)',
+        autoShrink: true,
+        minSize: 16
+      }
+    }
+  ]
+};
+
+const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.mov', '.mkv', '.avi', '.m4v']);
+
+function isVideoMediaSrc(media_src: string): boolean {
+  const clean_src = media_src.split('?')[0].split('#')[0].toLowerCase();
+  for (const ext of VIDEO_EXTENSIONS) {
+    if (clean_src.endsWith(ext)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Resolve portable EmptyBackgroundSpec + logoMedia into a render-ready BackgroundSpec (or null for blank black).
+ */
+export function resolveEmptyBackground(
+  spec: EmptyBackgroundSpec,
+  logo_media: string | null
+): BackgroundSpec | null {
+  switch (spec.mode) {
+    case 'black':
+      return null;
+    case 'logo': {
+      const trimmed_logo = logo_media?.trim();
+      if (!trimmed_logo) {
+        return null;
+      }
+      return {
+        kind: isVideoMediaSrc(trimmed_logo) ? 'video' : 'image',
+        src: trimmed_logo,
+        fit: 'contain',
+        muted: true,
+        loop: true
+      };
+    }
+    case 'media':
+      return spec.media;
+  }
+}
+
+/**
+ * Extract the primary slide-owned or template-owned background (`isBackground: true` image/media)
+ * as a persistent BackgroundSpec, or return null if the slide has no background of its own.
+ */
+export function extractSlideBackground(
+  content: SlideContent,
+  template: Template
+): BackgroundSpec | null {
+  const elements = content.elements ?? template.elements;
+  const bg_elements = elements
+    .filter(
+      (el) =>
+        el.isBackground === true &&
+        (el.type === 'image' || el.type === 'media') &&
+        typeof el.src === 'string' &&
+        el.src.length > 0
+    )
+    .sort((a, b) => b.z - a.z);
+
+  const primary = bg_elements[0];
+  if (!primary || !primary.src) {
+    return null;
+  }
+
+  if (primary.type === 'media') {
+    return {
+      kind: 'video',
+      src: primary.src,
+      fit: 'cover',
+      muted: true,
+      loop: true
+    };
+  }
+
+  return {
+    kind: 'image',
+    src: primary.src,
+    fit: 'cover'
+  };
+}
+
+/**
+ * Create the initial OutputState for Control startup.
+ * D21 invariant: background starts null (no background played), not showState 'clear'.
+ * D23 invariant: emptyBackground holds the resolved fallback when background is null.
+ */
+export function createInitialOutputState(
+  background_priority: BackgroundPriority = 'slide',
+  empty_background: BackgroundSpec | null = null
+): OutputState {
+  return {
+    showState: 'program',
+    background: null,
+    backgroundSource: null,
+    emptyBackground: empty_background,
+    backgroundPriority: background_priority,
+    content: {
+      id: 'empty',
+      lines: []
+    },
+    audio: {
+      src: null,
+      status: 'idle',
+      volume: 1
+    },
+    template: DEFAULT_TEMPLATE,
+    timers: [],
+    cleared: {
+      bg: false,
+      content: false,
+      message: false,
+      overlay: false,
+      audio: false
+    },
+    rev: 0
+  };
+}

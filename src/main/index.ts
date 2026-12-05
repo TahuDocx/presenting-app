@@ -1,0 +1,184 @@
+/**
+ * main/index -- Electron main-process composition root, single-instance lock, CSP, and IPC registration.
+ * Layer: main  Rank: 7  (composition root; imports shared/* and main/infra/*)
+ * Invariant: Two-phase startup resolves appDataDir -> machine settings -> DataPaths -> library settings before opening Control.
+ */
+import * as path from 'node:path';
+import { app, BrowserWindow, ipcMain, protocol, session } from 'electron';
+import { IPC_CHANNELS } from '../shared/ipc';
+import type { AppError, AppInfo } from '../shared/types';
+import { loadLibrarySettings, loadMachineSettings } from './infra/config';
+import { handleIpc } from './infra/error';
+import { createLogger } from './infra/logging';
+import { getAppDataDir, resolveDataPaths } from './infra/paths';
+import { createAppState } from './infra/state';
+import {
+  createControlWindow,
+  registerMediaProtocol,
+  setupApplicationMenu
+} from './infra/windows';
+import { registerOutputIpc } from './ipc/output';
+
+const custom_user_data = process.env.PRESENTING_APP_USER_DATA?.trim();
+if (custom_user_data) {
+  app.setPath('userData', path.resolve(custom_user_data));
+}
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'media',
+    privileges: {
+      standard: false,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      corsEnabled: true
+    }
+  }
+]);
+
+const has_single_instance_lock = app.requestSingleInstanceLock();
+
+if (!has_single_instance_lock) {
+  app.quit();
+} else {
+  let control_window: BrowserWindow | null = null;
+
+  app.on('second-instance', () => {
+    if (control_window && !control_window.isDestroyed()) {
+      if (control_window.isMinimized()) {
+        control_window.restore();
+      }
+      if (!control_window.isVisible()) {
+        control_window.show();
+      }
+      control_window.focus();
+    }
+  });
+
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit();
+    }
+  });
+
+  void app.whenReady().then(async () => {
+    setupApplicationMenu();
+
+    const renderer_dev_url = process.env['ELECTRON_RENDERER_URL']?.trim();
+    const is_dev = Boolean(renderer_dev_url);
+    const csp_policy = is_dev
+      ? "default-src 'self' 'unsafe-inline' http: ws:; script-src 'self' 'unsafe-inline' 'unsafe-eval' http:; style-src 'self' 'unsafe-inline'; img-src 'self' data: media: http:; media-src 'self' media: http:; font-src 'self' data:; connect-src 'self' http: ws:"
+      : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: media:; media-src 'self' media:; font-src 'self' data:";
+
+    session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+      if (details.url.startsWith('media:')) {
+        callback({ responseHeaders: details.responseHeaders });
+        return;
+      }
+      const response_headers = { ...details.responseHeaders };
+      response_headers['Content-Security-Policy'] = [csp_policy];
+      callback({ responseHeaders: response_headers });
+    });
+
+    const app_data_dir = getAppDataDir(app.getPath('userData'));
+    const machine_settings = await loadMachineSettings(app_data_dir);
+    const data_paths = resolveDataPaths(app_data_dir, machine_settings.libraryFolder);
+    const library_settings = await loadLibrarySettings(data_paths);
+    const app_state = createAppState(data_paths, {
+      machine: machine_settings,
+      library: library_settings
+    });
+    const logger = createLogger(data_paths.logsDir);
+
+    registerMediaProtocol(() => [
+      data_paths.libraryDir,
+      ...(library_settings.mediaFolder ? [library_settings.mediaFolder] : [])
+    ]);
+
+    logger.info('Application started', {
+      name: app.getName(),
+      version: app.getVersion(),
+      platform: process.platform,
+      appDataDir: data_paths.appDataDir,
+      libraryDir: data_paths.libraryDir
+    });
+
+    const onIpcError = (err: AppError): void => {
+      logger.error(`IPC error [${err.code}]: ${err.message}`, err.detail);
+    };
+
+    registerOutputIpc(app_state, onIpcError);
+
+    ipcMain.handle(IPC_CHANNELS.APP_INFO, () =>
+      handleIpc<AppInfo>(
+        () => ({
+          name: app.getName(),
+          version: app.getVersion(),
+          platform: process.platform,
+          appDataDir: data_paths.appDataDir,
+          libraryDir: data_paths.libraryDir
+        }),
+        onIpcError
+      )
+    );
+
+    ipcMain.handle(IPC_CHANNELS.APP_LOG_ERROR, (_event, message: string, detail?: string) =>
+      handleIpc<void>(() => {
+        logger.error(String(message), detail);
+      }, onIpcError)
+    );
+
+    ipcMain.handle(IPC_CHANNELS.WINDOW_MINIMIZE, (event) =>
+      handleIpc<void>(() => {
+        const target_win = BrowserWindow.fromWebContents(event.sender) ?? control_window;
+        target_win?.minimize();
+      }, onIpcError)
+    );
+
+    ipcMain.handle(IPC_CHANNELS.WINDOW_MAXIMIZE, (event) =>
+      handleIpc<void>(() => {
+        const target_win = BrowserWindow.fromWebContents(event.sender) ?? control_window;
+        if (!target_win) {
+          return;
+        }
+        if (target_win.isMaximized()) {
+          target_win.unmaximize();
+        } else {
+          target_win.maximize();
+        }
+      }, onIpcError)
+    );
+
+    ipcMain.handle(IPC_CHANNELS.WINDOW_CLOSE, (event) =>
+      handleIpc<void>(() => {
+        const target_win = BrowserWindow.fromWebContents(event.sender) ?? control_window;
+        target_win?.close();
+      }, onIpcError)
+    );
+
+    const preload_path = path.join(__dirname, '../preload/index.js');
+    const html_path = path.join(__dirname, '../renderer/index.html');
+
+    const openControlWindow = (): BrowserWindow => {
+      const win = createControlWindow(preload_path, {
+        devUrl: renderer_dev_url,
+        htmlPath: html_path
+      });
+      win.on('closed', () => {
+        if (control_window === win) {
+          control_window = null;
+        }
+      });
+      return win;
+    };
+
+    control_window = openControlWindow();
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        control_window = openControlWindow();
+      }
+    });
+  });
+}

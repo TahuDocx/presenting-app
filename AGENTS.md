@@ -41,6 +41,7 @@ Open-source (`GPL-3.0`), offline-first, cross-platform (**Windows, macOS, Linux*
 
 Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause before writing code and run a **Phase Gate Review**:
 
+0. **Manual Check Gatekeep (hard stop before Phase *N+1* review)**: Before opening a Phase *N+1* Gate Review, inspect [TEST_CASES.md](docs/tracking/TEST_CASES.md) for any unchecked (`- [ ]`) `[manual]` item from Phase *N*. If any remain unchecked, **stop**: list every remaining `[manual]` item by ID and ask the user to run and verify each one. Mark `- [x]` only after the user explicitly confirms each item (or explicitly waives/defers it).
 1. **Review the current phase against what was decided**: Audit completed milestones against [PHASES.md](docs/specs/PHASES.md), [PLAN.md](docs/specs/PLAN.md), [STATUS.md](docs/tracking/STATUS.md), and [TEST_CASES.md](docs/tracking/TEST_CASES.md) — confirm all agreed deliverables, `[auto]`/`[auto-e2e]` suites, and `[manual]` operator checklists are accounted for, and explicitly surface any gaps, deviations, or deferred decisions.
 2. **Review the next phase**: Present and confirm four items with the user:
    - **Goal**: What completing the phase unlocks.
@@ -72,7 +73,7 @@ Before ending any task or turn that makes a **decision**, **adds** or **edits** 
 
 1. **Design check first**: For any milestone with a UI surface, verify & sync its frame/components from the existing `design/presenting-app.figcraft` (the single source; never re-create it) via FigCraft (`figcraft-cli` / `figcraft-cli mcp`) before writing React views. Sync tokens to `src/renderer/tokens.css` if variables changed.
 2. **TDD first (`[auto]` / `[auto-e2e]`)**: Write failing Vitest / Playwright tests for every `[auto]` and `[auto-e2e]` Verify item in [PLAN.md](docs/specs/PLAN.md) before implementing the production code.
-3. **Update trackers continuously**: Update [TEST_CASES.md](docs/tracking/TEST_CASES.md), [STATUS.md](docs/tracking/STATUS.md), and [WORKLOG.md](docs/tracking/WORKLOG.md) after every unit of progress. Never pre-check `[manual]` checkboxes (`- [ ]`) — only the human operator checks `[x]` after running and observing the app.
+3. **Update trackers continuously**: Update [TEST_CASES.md](docs/tracking/TEST_CASES.md), [STATUS.md](docs/tracking/STATUS.md), and [WORKLOG.md](docs/tracking/WORKLOG.md) after every unit of progress. Never pre-check `[manual]` checkboxes (`- [ ]`) — mark `[x]` only after the human operator explicitly confirms each item during manual check gatekeeping.
 4. **Verify cleanly**: Run `typecheck`, `lint`, `check:deps`, and `test` (plus `test:e2e` when the milestone has `[auto-e2e]` items or touches windows/IPC, and always at Phase Gates) before handing off for manual verification. Commit only when instructed, using Conventional Commits (`feat(M3): ...`).
 
 ---

@@ -11,6 +11,9 @@ Authoritative phase-level contract and **Phase Gate Review** log for `presenting
 
 Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause before writing any code and complete this review with the user:
 
+0. **Manual Check Gatekeep (hard stop before Phase *N+1* review)**:
+   - Inspect [TEST_CASES.md](../tracking/TEST_CASES.md) for any unchecked (`- [ ]`) `[manual]` items from Phase *N*.
+   - If any remain unchecked, **stop before reviewing Phase *N+1***: list every unchecked `[manual]` item by ID and prompt the user to test and confirm each one. Mark `- [x]` only after the user explicitly confirms each item (unless the user explicitly waives/defers it).
 1. **Review the current phase against what was decided**:
    - Audit completed milestones against [PLAN.md](PLAN.md), [STATUS.md](../tracking/STATUS.md), and this document.
    - Verify `[auto]` and `[auto-e2e]` suites in [TEST_CASES.md](../tracking/TEST_CASES.md) are green (`typecheck`, `lint`, `check:deps`, `test`, `test:e2e`).
@@ -38,7 +41,7 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
   - **`M0.1` — Present-Loop Primitives & IPC Mirror:** `OutputState` & `SlideContent` in `src/shared/types.ts` + typed `preload` bridge (`window.presenter`); `output-store.ts` → Main `infra/state.ts` mirror & secondary-window fan-out; prop-driven 1920×1080 `<OutputView />` with per-layer CSS fades keyed on `output-diff.ts`.
   - **`M0.2` — FigCraft Design Tokens, Offline Fonts & React/Radix UI Library:** Sync `design/presenting-app.figcraft` semantic tokens to `src/renderer/tokens.css`, bundle offline fonts in `resources/fonts/` (Inter, Noto Sans, Lora, Playfair Display, Montserrat, Bebas Neue, JetBrains Mono), build & TDD-test all 22 `views/ui/` Radix primitives (including dark portaled `ContextMenu` on inputs and `Menubar`), publish `figcraft.connect.json`, and build dev `#ui` gallery.
 - **What needs checking:**
-  - `[auto]` JSON migrators + two-phase `DataPaths`; `output-diff` per-layer slice comparison + D21/D22 background default/clear/priority + IPC mirror tests; Vitest + Testing Library suite for all 22 `views/ui/` primitives (states, ARIA roles, keyboard nav, portaled context menu on inputs).
+  - `[auto]` JSON migrators + two-phase `DataPaths`; `output-diff` per-layer slice comparison + D21/D22/D23 background default/clear/priority/fallback + IPC mirror tests; Vitest + Testing Library suite for all 22 `views/ui/` primitives (states, ARIA roles, keyboard nav, portaled context menu on inputs).
   - `[auto-e2e]` Electron launches cleanly, second instance focuses first, `F5` and right-click never trigger browser reload or native Chromium menu.
   - `[manual]` Custom dark frame + startup log (`M0-1`..`M0-4`); dev harness updates inline `<OutputView />` with independent bg/text fades; `#ui` gallery passes dark/light toggle, focus rings, reduced-motion, and right-click checks.
 - **Not the main focus:**
@@ -186,8 +189,8 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
 
 | Phase | Status | Decisions / Notes |
 |---|---|---|
-| Phase 0 (`M0`–`M0.2`) | Pending start review | Pre-implementation; complete Phase Gate Review with user before starting `M0`. |
-| Phase 1 (`M1`–`M6.1`) | Not started | — |
+| Phase 0 (`M0`–`M0.2`) | Complete (2026-12-06) | All automated (`48` renderer + `26` main + `6` E2E) and manual (`M0-1`..`M0-4`, `M0.1-1`, `M0.2-1`..`M0.2-3`) gates verified and signed off. |
+| Phase 1 (`M1`–`M6.1`) | Pending start review | Manual gatekeep passed for Phase 0; ready for Phase 1 Gate Review. |
 | Phase 2 (`M7`–`M11`, `M23`, `M23.2`, `M33`) | Not started | — |
 | Phase 3 (`M12`–`M15`, `M18`–`M19`, `M42`) | Not started | — |
 | Phase 4 (`M16`–`M17.2`) | Not started | — |

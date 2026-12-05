@@ -5,15 +5,20 @@ Milestone progress log for `presenting-app`. Append a done-summary per landed mi
 - Design system (FigCraft): [DESIGN.md](../specs/DESIGN.md)
 - Test tracker: [TEST_CASES.md](TEST_CASES.md)
 
-## Next: M0
+## Next: M1
 
-**Electron + React + TypeScript Scaffold & Native Desktop Lockdown**:
-- Initialize `electron-vite` + React 19 + TypeScript + Zustand + Radix UI + Vitest + Playwright `_electron`.
-- Verify & sync from the existing `design/presenting-app.figcraft` (single source) via FigCraft CLI/MCP: base token collections (`Primitives`, `Scale`, `Theme` Dark/Light, `Typography`).
-- Implement `src/shared/` (`types.ts`, `ipc.ts`, `migrate.ts`) and `src/main/infra/` (`error.ts`, `paths.ts` two-phase resolve, `json.ts` atomic IO + `schemaVersion` migrators, `config.ts`, `logging.ts` rotating file logs).
-- Wire single-instance lock (`app.requestSingleInstanceLock()`) and **anti-website desktop hardening** in `infra/windows.ts` (custom dark titlebar frame, default Electron menu removed, global Chromium `context-menu` suppression, `before-input-event` blocking only unused browser keys (`Ctrl/Cmd+R`, `Ctrl/Cmd+Shift+R`, `Ctrl/Cmd+P`, zoom; never `F5` or `Ctrl/Cmd+F`), `user-select: none` on UI chrome).
+**Studio Shell, Integrated Titlebar/Menubar & Panel Architecture**:
+- Verify & sync Control Studio frames from `design/presenting-app.figcraft`.
+- Build integrated dark `TitleBar.tsx` + `Menubar`, ProPresenter 7 `WorkspaceLayout.tsx` (Left `LibraryPanel` + `ServicePanel`, Center `SlidesGrid`, Right `PreviewPanel` + Inspector, collapsible `BottomBin` composing `Media · Bible · Audio · Templates · Timers` as tabs) with persisted drag-resizable splitters and leaf `PanelRegistry`.
+- Wire `settings-store`, `toasts-store` (`ToastHost` + error log), and `control-store`.
 
 ## Done
+
+- **M0.2 — FigCraft Design Tokens, Offline Fonts & React/Radix UI Library** — Synced all 152 variables from `design/presenting-app.figcraft` into `src/renderer/tokens.css` (Dark default, Light parity, theme-independent `display/*`, scales, typography, `prefers-reduced-motion`). Bundled 25 `.woff2` files across 7 offline font families (`Inter`, `Noto Sans`, `Lora`, `Playfair Display`, `Montserrat`, `Bebas Neue`, `JetBrains Mono`) into `resources/fonts/` (`scripts/sync-fonts.mjs`, `src/renderer/fonts.css`). Built & TDD-tested all 22 Rank 1 `src/renderer/views/ui/` primitives (`atoms.css` + `overlays.css`, neutral `select/*` tabs/selection, dark portaled `<ContextMenu>` on `TextInput`/`Textarea`), built `#ui` gallery (`UiGalleryRoot.tsx`), published all 22 mappings via `figcraft-cli connect publish` (4,309 nodes, 152 variables verified), and verified `typecheck`, `lint`, `check:deps` (47 files, 0 cycles), `test:renderer` (`42/42`), `test:main` (`25/25`), `build`, and `test:e2e` (`6/6`).
+
+- **M0.1 — Present-Loop Primitives & IPC Mirror** — Added `OutputState`, `SlideContent`, `BackgroundSpec`, `TimerState`, `LayerClearedFlags`, and `createInitialOutputState` in `src/shared/types.ts`, plus `output:broadcast` / `output:get` / `output:state` IPC in `src/shared/ipc.ts` and `src/preload/index.ts`. Implemented `src/main/infra/state.ts` (`AppState` mirror + sink fan-out), `src/main/ipc/output.ts`, `src/renderer/render/output-diff.ts` (per-layer diff + D21 same-`src` background stability), prop-driven 1920×1080 `<OutputView muteMedia? isThumbnail? />` (`D21`/`D22`), `useOutputStore`, and `DevHarnessRoot.tsx`. Verified `typecheck`, `lint`, `check:deps` (19 files, 0 cycles), `test:renderer` (`13/13`), `test:main` (`25/25`), `build`, and `test:e2e` (`5/5`).
+
+- **M0 — Electron + React + TypeScript Scaffold & Native Desktop Lockdown** — Scaffolded `electron-vite` + React 19 + TypeScript + Zustand + Radix UI + ESLint (`import-x/no-cycle`, process/rank boundaries, `snake_case` naming) + Vitest (`renderer` + `main` under `ELECTRON_RUN_AS_NODE=1` via `scripts/test-main.mjs`) + Playwright `_electron`. Implemented `src/shared/{types,ipc,migrate}.ts`, `src/main/infra/{error,paths,json,logging,config,windows}.ts`, `src/main/index.ts`, `src/preload/index.ts`, and `src/renderer/{index.html,app.css,main.tsx}` with single-instance lock, `media://` HTTP `206` Range protocol, strict security baseline, and anti-website lockdown. Verified `typecheck`, `lint`, `check:deps` (13 files, 0 cycles), `test:main` (21/21 incl. D4 `better-sqlite3` FTS5 smoke test), `build`, and `test:e2e` (5/5).
 
 - **FigCraft Offline Design System (`design/presenting-app.figcraft` + `figcraft.connect.json`)** — Built and visually verified across all 4 pages (**4,309 nodes**, **152 variables**, **22 linked React component sets**):
   - `01 Tokens & Typography`: `Primitives`, `Theme` (Dark default + Light mode parity with `display/*` isolation), `Scale`, and `Typography` variable collections + visual swatch/font boards.

@@ -231,3 +231,188 @@ Append new entries chronologically at the bottom under `## Entries`:
 - **Why the Gap:** Reorganizing docs was requested right before running the Phase 0 Gate Review.
 - **Positives / What Went Well:** Mechanical link validation verified zero broken relative links across all 17 Markdown files.
 - **Next Steps:** Run the Phase 0 Gate Review with the user before starting `M0`.
+
+
+### 2026-12-05 20:42 +07:00 — Approve Phase 0 Gate Review
+- **Date & Time:** 2026-12-05 20:42 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** Phase 0 Gate Review (`M0`–`M0.2`)
+- **Problem / Request:** User aligned with the Phase 0 Gate Review (goals, deliverables `M0`–`M0.2`, `[auto]`/`[auto-e2e]`/`[manual]` verification gates, and out-of-scope boundaries) and instructed to proceed with subagents.
+- **Goal:** Formally log Phase 0 sign-off before scaffolding `M0`.
+- **Details:**
+  - Updated `Phase 0` status in `docs/specs/PHASES.md` to `Approved (2026-12-05)`.
+  - Confirmed `git log` starts from commit `72a9ff3` (`chore: initialize repository`).
+  - **Files touched:** `docs/specs/PHASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `M0`–`M0.2` implementation and automated/manual verification remain to be completed.
+- **Why the Gap:** Gate sign-off precedes implementation.
+- **Positives / What Went Well:** All spec contradictions and doc links were resolved prior to Phase 0 start.
+- **Next Steps:** Scaffold `M0`, verify `better-sqlite3` under `ELECTRON_RUN_AS_NODE=1`, and implement `M0`, `M0.1`, and `M0.2` in strict milestone order.
+
+
+### 2026-12-05 21:05 +07:00 — Complete Milestone M0 (Scaffold, Infra, Lockdown & D4 Smoke Test)
+- **Date & Time:** 2026-12-05 21:05 +07:00
+- **Category:** Feature, Test, Chore
+- **Feature / Function:** `M0` Electron + React + TypeScript Scaffold & Native Desktop Lockdown
+- **Problem / Request:** Implement `M0` per Phase 0 Gate approval.
+- **Goal:** Establish a verified, hardened Electron + React 19 + TypeScript workspace with two-phase config/paths, atomic JSON + schema migrations, rotating logs, `better-sqlite3` Electron-ABI support, `media://` HTTP 206 Range protocol, and Playwright lockdown tests.
+- **Details:**
+  - Scaffolded `package.json` (updated to `better-sqlite3@^13.2.0`, `electron@^45.6.1`, `electron-builder@^26.18.0`, `@playwright/test@^1.65.2` for Node 26 / N-API prebuilt compatibility), `electron.vite.config.ts`, `electron-builder.yml` (`asarUnpack` for `ffmpeg-static`/`ffprobe-static`), `tsconfig*.json`, `eslint.config.mjs` (added `projectService: true` for `@typescript-eslint/naming-convention` function-type selector), `.prettierrc`, `vitest.config.ts`, `playwright.config.ts`, `scripts/test-main.mjs`, and `tests/renderer/setup.ts`.
+  - Proved D4 on Windows: `tests/main/infra/sqlite-smoke.test.ts` passed under `ELECTRON_RUN_AS_NODE=1` (`pool: 'forks'`).
+  - Implemented `src/shared/{types,ipc,migrate}.ts`, `src/main/infra/{error,paths,json,logging,config,windows}.ts`, `src/main/index.ts`, `src/preload/index.ts`, and `src/renderer/{index.html,app.css,main.tsx}`.
+  - Verified `typecheck`, `lint`, `check:deps` (13 files, 0 cycles), `test:main` (`21/21`), `build`, and `test:e2e` (`5/5` outside Windows tool sandbox).
+  - **Files touched:** `package.json`, `electron.vite.config.ts`, `electron-builder.yml`, `tsconfig*.json`, `eslint.config.mjs`, `.prettierrc`, `.gitignore`, `vitest.config.ts`, `playwright.config.ts`, `scripts/test-main.mjs`, `src/shared/*`, `src/main/**`, `src/preload/index.ts`, `src/renderer/*`, `tests/main/infra/*`, `tests/e2e/m0-lockdown.spec.ts`, `tests/renderer/setup.ts`, `docs/tracking/STATUS.md`, `docs/tracking/TEST_CASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Manual checks `M0-1`..`M0-4` remain unchecked for the human operator; `npm run test:e2e` requires running outside a nested OS sandbox because Chromium's nested sandbox exits `0x80000003` inside the tool sandbox.
+- **Why the Gap:** Manual checks require human visual inspection per `AGENTS.md`; nested Chromium sandboxing is a Windows AppContainer constraint.
+- **Positives / What Went Well:** Upgrading to `better-sqlite3@13.2.0` + `electron@45.6.1` eliminated `node-gyp` / `ClangCL` build failures cleanly and `scripts/test-main.mjs` worked on the first try.
+- **Next Steps:** Execute `M0.1` (Present-Loop Primitives & IPC Mirror).
+
+
+### 2026-12-05 21:11 +07:00 — Complete Milestone M0.1 (Present-Loop Primitives & IPC Mirror)
+- **Date & Time:** 2026-12-05 21:11 +07:00
+- **Category:** Feature, Test
+- **Feature / Function:** `M0.1` Present-Loop Primitives, `<OutputView />`, `output-diff`, `output-store`, Main `AppState` mirror
+- **Problem / Request:** Implement `M0.1` per Phase 0 Gate approval.
+- **Goal:** Establish one-way `OutputState` broadcasting from Control store through Main mirror (`infra/state.ts`) and prop-driven 1920×1080 `<OutputView />` rendering with D6, D21, and D22 invariants.
+- **Details:**
+  - Extended `src/shared/types.ts` (`OutputState`, `SlideContent`, `BackgroundSpec`, `TimerState`, `LayerClearedFlags`, `ScreenOverride`, `createInitialOutputState`), `src/shared/ipc.ts`, and `src/preload/index.ts`.
+  - Implemented `src/main/infra/state.ts` (mirror + sink fan-out + destroyed-sink pruning), `src/main/ipc/output.ts`, and wired them into `src/main/index.ts`.
+  - Implemented `src/renderer/render/output-diff.ts` (per-layer diffing + D21 same-`src` background element stability), `src/renderer/render/OutputView.tsx` (fixed 1920×1080 fractional stage, D21/D22 layer rendering, D6 `muteMedia`/`isThumbnail`), `src/renderer/model/stores/output-store.ts`, and `src/renderer/views/control/DevHarnessRoot.tsx`.
+  - Verified `typecheck`, `lint`, `check:deps` (19 files, 0 cycles), `test:renderer` (`13/13`), `test:main` (`25/25`), `build`, and `test:e2e` (`5/5`).
+  - **Files touched:** `package.json`, `scripts/sync-fonts.mjs`, `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/{index.ts,infra/state.ts,ipc/output.ts}`, `src/renderer/{tokens.css,fonts.css,main.tsx,render/output-diff.ts,render/OutputView.tsx,model/stores/output-store.ts,views/control/DevHarnessRoot.tsx}`, `resources/fonts/**`, `tests/main/infra/state.test.ts`, `tests/renderer/**`, `docs/tracking/STATUS.md`, `docs/tracking/TEST_CASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Manual check `M0.1-1` remains unchecked for the human operator; `M0.2` UI primitives remain to be built.
+- **Why the Gap:** Manual verification waits for human review; `M0.2` follows `M0.1` strictly.
+- **Positives / What Went Well:** `D21`/`D22`/`D6` invariants were TDD-verified on the first run with zero dependency-rank violations.
+- **Next Steps:** Execute `M0.2` (22 `views/ui/` Radix primitives, `#ui` gallery, `figcraft-cli connect publish`).
+
+
+### 2026-12-05 21:20 +07:00 — Complete Milestone M0.2 & Phase 0 Automated Gates
+- **Date & Time:** 2026-12-05 21:20 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M0.2` FigCraft Tokens, Offline Fonts, 22 `views/ui/` Primitives, `#ui` Gallery, and Code Connect Publish
+- **Problem / Request:** Implement `M0.2` to complete all Phase 0 deliverables (`M0`–`M0.2`).
+- **Goal:** Provide a 1:1 FigCraft token stylesheet, bundled offline font suite, 22 TDD-verified Rank 1 UI primitives, `#ui` kitchen-sink gallery, and published Code Connect mappings before transitioning to Phase 1.
+- **Details:**
+  - Synced all 152 variables from `design/presenting-app.figcraft` into `src/renderer/tokens.css` (Dark default, Light parity, theme-independent `display/*`, scale/typography variables, `prefers-reduced-motion`).
+  - Copied 25 `.woff2` font files across 7 offline font families (`Inter`, `Noto Sans`, `Lora`, `Playfair Display`, `Montserrat`, `Bebas Neue`, `JetBrains Mono`) into `resources/fonts/` via `scripts/sync-fonts.mjs` and wired `src/renderer/fonts.css`.
+  - Implemented and TDD-tested all 22 Rank 1 `src/renderer/views/ui/` primitives (`atoms.css`, `overlays.css`, `index.ts`, `tests/renderer/ui/atoms.test.tsx`, `tests/renderer/ui/overlays.test.tsx`), including neutral `select/*` active tabs/selection and the 7-item dark portaled `<ContextMenu>` on `TextInput` and `Textarea`.
+  - Built `src/renderer/views/gallery/UiGalleryRoot.tsx` (`#ui` route in `src/renderer/main.tsx`) and `tests/e2e/m02-ui-gallery.spec.ts`.
+  - Published all 22 mappings to `design/presenting-app.figcraft` via `figcraft-cli connect publish` (verified `4,309` nodes, `152` variables).
+  - Verified `npm run typecheck`, `npm run lint`, `npm run check:deps` (47 files, 0 cycles), `npm run test` (`42` renderer + `25` main = `67` Vitest), `npm run build`, and `npm run test:e2e` (`6` Playwright Electron E2E).
+  - Updated `docs/tracking/STATUS.md` (`Next: M1`), `docs/tracking/TEST_CASES.md`, `docs/specs/PHASES.md`, and `docs/tracking/WORKLOG.md`.
+  - **Files touched:** `src/renderer/tokens.css`, `src/renderer/fonts.css`, `src/renderer/main.tsx`, `src/renderer/views/ui/**`, `src/renderer/views/gallery/UiGalleryRoot.tsx`, `resources/fonts/**`, `tests/renderer/ui/{atoms,overlays}.test.tsx`, `tests/e2e/m02-ui-gallery.spec.ts`, `design/presenting-app.figcraft`, `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`, `docs/specs/PHASES.md`
+- **Gaps Still Existing:** Manual operator checklist items `M0-1`..`M0-4`, `M0.1-1`, and `M0.2-1`..`M0.2-3` in `docs/tracking/TEST_CASES.md` await human verification; Phase 1 Gate Review is required before starting `M1`.
+- **Why the Gap:** Manual checks cannot be checked off by an agent, and Phase 1 requires an explicit Phase Gate Review per `AGENTS.md`.
+- **Positives / What Went Well:** Parallel subagent decomposition on disjoint files kept `M0`, `M0.1`, and `M0.2` clean with zero dependency cycles and zero lint/typecheck errors.
+- **Next Steps:** Human operator verifies `[manual]` Phase 0 checks (`npm run dev` & `#ui`), confirms git commit if desired, and runs the Phase 1 Gate Review before `M1`.
+
+
+### 2026-12-05 21:30 +07:00 — D23 Empty / Cleared Background Fallback (Blank Black, Logo, or Custom File)
+- **Date & Time:** 2026-12-05 21:30 +07:00
+- **Category:** Decision, Feature, Test, Docs
+- **Feature / Function:** `D23` `emptyBackground` portable setting (`settings.library.json`), `OutputState.emptyBackground`, `<OutputView />`, `output-diff`, `useOutputStore`
+- **Problem / Request:** User clarified that when the background is cleared or no background is played, the background layer defaults to blank black, or can be customized in settings to show the church logo or a different media file.
+- **Goal:** Keep `OutputState.background === null` as the empty/cleared background state while supporting a configurable render-sink fallback (`emptyBackground`) that defaults to blank black (`null`) and never breaks D21/D22 rules.
+- **Details:**
+  - Documented `D23` in `docs/history/PLAN-pre-m0-decisions.md`, `docs/specs/PLAN.md` (`settings.library.json`, §M Show Control, `OutputState`, `M0.1` Verify, `M11` Settings), and `docs/specs/PHASES.md`.
+  - Added `EmptyBackgroundSpec` (`{ mode: 'black' } | { mode: 'logo' } | { mode: 'media', media: BackgroundSpec }`) and `resolveEmptyBackground()` in `src/shared/types.ts`, added `emptyBackground` to `LibrarySettings` (default `{ mode: 'black' }`) and `OutputState` (resolved `BackgroundSpec | null`).
+  - Wired defaults/cloning in `src/main/infra/config.ts`, startup resolution in `src/main/infra/state.ts`, effective-background diffing in `src/renderer/render/output-diff.ts`, fallback rendering (`state.background ?? state.emptyBackground`, `data-bg-source="played" | "empty-fallback"`) in `src/renderer/render/OutputView.tsx`, `setEmptyBackground` in `src/renderer/model/stores/output-store.ts`, and a cycle button in `src/renderer/views/control/DevHarnessRoot.tsx`.
+  - Added D23 TDD tests across `config.test.ts`, `state.test.ts`, `output-diff.test.ts`, `OutputView.test.tsx`, and `output-store.test.ts`.
+  - Verified `npm run typecheck`, `npm run lint`, `npm run check:deps` (47 files, 0 cycles), `npm run test` (`45` renderer + `26` main = `71` Vitest), `npm run build`, and `npm run test:e2e` (`6` Playwright Electron E2E).
+  - **Files touched:** `docs/history/PLAN-pre-m0-decisions.md`, `docs/specs/{PLAN,PHASES}.md`, `docs/tracking/{TEST_CASES,WORKLOG}.md`, `src/shared/types.ts`, `src/main/infra/{config,state}.ts`, `src/renderer/render/{output-diff.ts,OutputView.tsx}`, `src/renderer/model/stores/output-store.ts`, `src/renderer/views/control/DevHarnessRoot.tsx`, `tests/main/infra/{config,state}.test.ts`, `tests/renderer/render/{output-diff.test.ts,OutputView.test.tsx}`, `tests/renderer/stores/output-store.test.ts`
+- **Gaps Still Existing:** Settings UI controls for `emptyBackground` belong to `M11` (Settings Modal); manual operator checks (`M0-1`..`M0-4`, `M0.1-1`, `M0.2-1`..`M0.2-3`) remain unchecked for human review.
+- **Why the Gap:** Settings Modal UI is scheduled in `M11`; manual verification waits for operator review.
+- **Positives / What Went Well:** Resolving `emptyBackground` into `OutputState.emptyBackground` keeps secondary windows as pure render sinks while preserving D21 (`clearLayer('bg')` -> `background: null`) and D22 (`backgroundPriority: 'media'` checks `background !== null` only).
+- **Next Steps:** Human operator verifies Phase 0 `[manual]` items and confirms transition to Phase 1 (`M1`).
+
+
+### 2026-12-05 21:34 +07:00 — Separate Standard vs Own-BG Slides in DevHarnessRoot
+- **Date & Time:** 2026-12-05 21:34 +07:00
+- **Category:** Fix
+- **Feature / Function:** `DevHarnessRoot` (`src/renderer/views/control/DevHarnessRoot.tsx`)
+- **Problem / Request:** Clicking `Sample Slide 1` and then `Clear Background` left an opaque blue gradient visible even when `emptyBackground` was `black`, because `SAMPLE_SLIDE_1` and `SAMPLE_SLIDE_2` carried an embedded `isBackground` element (`SHARED_SLIDE_ELEMENTS`) that stays in the `content` layer per D21.
+- **Goal:** Make `Sample Slide 1` / `Sample Slide 2` standard template-driven slides (no slide-owned background) so `Clear Background` visibly clears to `emptyBackground` (`black` / `logo` / `custom`), while exposing explicit `Own-BG Slide A` / `Own-BG Slide B` buttons for testing D21/D22 slide-owned backgrounds.
+- **Details:**
+  - Removed `elements: SHARED_SLIDE_ELEMENTS` from `SAMPLE_SLIDE_1` and `SAMPLE_SLIDE_2`.
+  - Added `OWN_BG_SLIDE_A` and `OWN_BG_SLIDE_B` buttons using `SHARED_SLIDE_ELEMENTS`.
+  - Updated toolbar telemetry text to `rev=N · bg=played|empty(...) · slideBg=yes|no`.
+  - **Files touched:** `src/renderer/views/control/DevHarnessRoot.tsx`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Manual operator checks (`M0-1`..`M0-4`, `M0.1-1`, `M0.2-1`..`M0.2-3`) remain for human verification.
+- **Why the Gap:** Manual QA awaits human confirmation.
+- **Positives / What Went Well:** Operator testing caught a subtle dev-harness demo setup flaw immediately without needing to alter D21/D22/D23 semantics.
+- **Next Steps:** Re-verify `M0.1-1` in `npm run dev` and confirm Phase 1 Gate Review when ready.
+
+
+### 2026-12-05 21:38 +07:00 — Amend D21: Clear Background Clears Both Played & Slide-Owned Backgrounds
+- **Date & Time:** 2026-12-05 21:38 +07:00
+- **Category:** Decision, Fix, Test, Docs
+- **Feature / Function:** `D21` (`LayerClearedFlags.bg`, `clearLayer('bg')`, `presentSlide`, `OutputView`, `output-diff`)
+- **Problem / Request:** User requested that clicking `Clear Background` clears a slide's own background as well (not only a played background), leaving foreground lyrics visible over blank black (or `emptyBackground`).
+- **Goal:** Ensure `Clear Background` reliably removes any visible background (played or slide-owned) while preserving slide text until the next slide is presented.
+- **Details:**
+  - Amended `D21` in `docs/history/PLAN-pre-m0-decisions.md` and `docs/specs/PLAN.md`.
+  - Added `bg: boolean` to `LayerClearedFlags` in `src/shared/types.ts` (default `false`).
+  - Updated `clearLayer('bg')` in `src/renderer/model/stores/output-store.ts` to set `background: null` and `cleared.bg = true`, `clearLayer('all')` to set `cleared.bg = true`, and `presentSlide(...)` to reset `cleared.bg = false`.
+  - Updated `getSlideBackgroundSrcs()` in `src/renderer/render/output-diff.ts` (returns `[]` when `cleared.bg === true`), `OutputView.tsx` (skips `el.isBackground === true` when `state.cleared.bg` is true), and `DevHarnessRoot.tsx` status readout (`slideBg=yes|no|cleared`).
+  - Updated/added tests in `tests/main/infra/state.test.ts`, `tests/renderer/stores/output-store.test.ts`, `tests/renderer/render/output-diff.test.ts`, and `tests/renderer/render/OutputView.test.tsx`.
+  - Verified `npm run typecheck`, `npm run lint`, `npm run check:deps` (47 files, 0 cycles), `npm run test` (`46` renderer + `26` main = `72` Vitest), `npm run build`, and `npm run test:e2e` (`6` Playwright Electron E2E).
+  - **Files touched:** `docs/history/PLAN-pre-m0-decisions.md`, `docs/specs/{PLAN,PHASES}.md`, `docs/tracking/{TEST_CASES,WORKLOG}.md`, `src/shared/types.ts`, `src/renderer/model/stores/output-store.ts`, `src/renderer/render/{output-diff.ts,OutputView.tsx}`, `src/renderer/views/control/DevHarnessRoot.tsx`, `tests/main/infra/state.test.ts`, `tests/renderer/stores/output-store.test.ts`, `tests/renderer/render/{output-diff.test.ts,OutputView.test.tsx}`
+- **Gaps Still Existing:** Manual operator checks (`M0-1`..`M0-4`, `M0.1-1`, `M0.2-1`..`M0.2-3`) remain unchecked for human review.
+- **Why the Gap:** Manual verification requires operator sign-off.
+- **Positives / What Went Well:** Single `cleared.bg` flag handles both played and slide-owned backgrounds cleanly without losing slide text or `emptyBackground` fallback.
+- **Next Steps:** Operator verifies `Own-BG Slide A` → `Clear Background` in `npm run dev` and confirms when ready for Phase 1 Gate Review.
+
+
+### 2026-12-05 21:45 +07:00 — Persistent Slide-Triggered Backgrounds (ProPresenter Model)
+- **Date & Time:** 2026-12-05 21:45 +07:00
+- **Category:** Decision, Feature, Test, Docs
+- **Feature / Function:** `D21` / `D22` (`OutputState.backgroundSource`, `extractSlideBackground`, `presentSlide`, `clearLayer('bg')`, `OutputView`)
+- **Problem / Request:** User specified that opening an own-background slide and then opening a text-only slide (`Sample Slide 1`) should keep the own-background slide's background active, whereas clearing background (`Clear Background`) and then opening a text-only slide should keep the screen without a background.
+- **Goal:** Promote slide-owned backgrounds onto `OutputState.background` (`backgroundSource: 'slide'`) on presentation while preserving whatever background state (`slide`, `media`, or `null`) is active across subsequent slides that have no background of their own.
+- **Details:**
+  - Updated `D21` in `docs/history/PLAN-pre-m0-decisions.md` and `docs/specs/PLAN.md`.
+  - Added `BackgroundSource = 'slide' | 'media'`, `OutputState.backgroundSource`, and pure `extractSlideBackground(content, template)` in `src/shared/types.ts`.
+  - Updated `presentSlide` in `src/renderer/model/stores/output-store.ts` to promote `extractSlideBackground(...)` (`backgroundSource: 'slide'`) unless `backgroundPriority === 'media'` and a Media Bin background (`backgroundSource === 'media'`) is active, and to preserve `prev.background` / `prev.backgroundSource` when presenting a slide with no own background.
+  - Updated `setBackground` (`backgroundSource: 'media' | null`) and `clearLayer('bg' | 'all')` (`background: null`, `backgroundSource: null`, `cleared.bg: true`).
+  - Updated `OutputView.tsx` to skip `isBackground` elements in the `content` layer when `state.background !== null && state.background.src === el.src` (preventing duplicate `<video>`/`<img>` rendering).
+  - Updated `DevHarnessRoot.tsx` (`has_media_background`, `bg=media|slide|empty(...)`).
+  - Updated/added tests in `tests/main/infra/state.test.ts`, `tests/renderer/stores/output-store.test.ts`, and `tests/renderer/render/OutputView.test.tsx`.
+  - Verified `npm run typecheck`, `npm run lint`, `npm run check:deps` (47 files, 0 cycles), `npm run test` (`48` renderer + `26` main = `74` Vitest), `npm run build`, and `npm run test:e2e` (`6` Playwright Electron E2E).
+  - **Files touched:** `docs/history/PLAN-pre-m0-decisions.md`, `docs/specs/{PLAN,PHASES}.md`, `docs/tracking/{TEST_CASES,WORKLOG}.md`, `src/shared/types.ts`, `src/renderer/model/stores/output-store.ts`, `src/renderer/render/OutputView.tsx`, `src/renderer/views/control/DevHarnessRoot.tsx`, `tests/main/infra/state.test.ts`, `tests/renderer/stores/output-store.test.ts`, `tests/renderer/render/OutputView.test.tsx`
+- **Gaps Still Existing:** Manual operator checks (`M0-1`..`M0-4`, `M0.1-1`, `M0.2-1`..`M0.2-3`) remain unchecked for human review.
+- **Why the Gap:** Manual verification requires operator sign-off.
+- **Positives / What Went Well:** Promoting slide backgrounds onto `OutputState.background` with `backgroundSource` cleanly unifies ProPresenter-style persistent backgrounds, `Clear Background`, `D22`, and `D23` in one place.
+- **Next Steps:** Operator verifies `Own-BG Slide A` → `Sample Slide 1` → `Clear Background` → `Sample Slide 2` in `npm run dev`.
+
+
+### 2026-12-06 01:36 +07:00 — Add Mandatory Manual Check Gatekeep Before Phase Gate Reviews
+- **Date & Time:** 2026-12-06 01:36 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** Phase Gate Rule (`AGENTS.md`, `docs/specs/PHASES.md`, `docs/tracking/TEST_CASES.md`)
+- **Problem / Request:** User requested a hard gatekeep rule before transitioning to any next Phase Gate Review: agents must require the user to verify every `[manual]` checklist item, actively ask the user about each item, and only mark checkboxes (`- [x]`) upon explicit user confirmation.
+- **Goal:** Prevent advancing to Phase *N+1* without explicit human verification and sign-off on Phase *N* `[manual]` checks.
+- **Details:**
+  - Added Step `0. Manual Check Gatekeep` under `Phase Gate Rule` and updated `Milestone Ritual` step 3 in `AGENTS.md`.
+  - Added Step `0. Manual Check Gatekeep` under `Phase Transition Review Checklist` in `docs/specs/PHASES.md`.
+  - Updated `How to Maintain This File` item 2 in `docs/tracking/TEST_CASES.md`.
+  - **Files touched:** `AGENTS.md`, `docs/specs/PHASES.md`, `docs/tracking/TEST_CASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** All 8 Phase 0 `[manual]` items (`M0-1`..`M0-4`, `M0.1-1`, `M0.2-1`..`M0.2-3`) await explicit per-item confirmation from the user.
+- **Why the Gap:** Gatekeep rule is now active and blocks Phase 1 Gate Review until confirmed.
+- **Positives / What Went Well:** Clear separation between automated CI verification and explicit operator sign-off before opening the next phase.
+- **Next Steps:** Present the 8 Phase 0 `[manual]` items to the user for explicit confirmation, mark confirmed items `- [x]`, then proceed when user is ready.
+
+
+### 2026-12-06 01:45 +07:00 — Close & Commit Phase 0; Open Phase 1 Gate Review
+- **Date & Time:** 2026-12-06 01:45 +07:00
+- **Category:** Decision, Docs, Chore
+- **Feature / Function:** Phase 0 (`M0`–`M0.2`) closure & Phase 1 Gate Review (`M1`–`M6.1`)
+- **Problem / Request:** User fixed `M0.2-3` `[x]` in `TEST_CASES.md`, approved committing Phase 0, and requested moving to the Phase 1 Gate Review.
+- **Goal:** Record Phase 0 completion, commit Phase 0 cleanly, and present the Phase 1 Gate Review before writing any Phase 1 code.
+- **Details:**
+  - Confirmed all 8 Phase 0 `[manual]` items (`M0-1`..`M0-4`, `M0.1-1`, `M0.2-1`..`M0.2-3`) marked `[x]` in `docs/tracking/TEST_CASES.md`.
+  - Updated `Phase 0` status in `docs/specs/PHASES.md` to `Complete (2026-12-06)` and `Phase 1` to `Pending start review`.
+  - Staged and committed Phase 0 baseline (`feat(M0): scaffold Electron studio, present loop, tokens, and 22 UI primitives`).
+  - **Files touched:** `docs/specs/PHASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Phase 1 Gate Review confirmation and deferred `M1`/`M2` FigCraft polish choices (section strips, duplicate controls, mono labels) await user decision.
+- **Why the Gap:** Phase Gate Rule requires explicit user sign-off before coding `M1`.
+- **Positives / What Went Well:** Manual Check Gatekeep caught the `M0.2-3` typo cleanly and all 80 automated + 8 manual checks are green at commit time.
+- **Next Steps:** User confirms Phase 1 Gate Review (`M1`–`M6.1`) and preferences on deferred design choices, then start `M1`.

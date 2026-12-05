@@ -4,3 +4,8 @@ design/previews/
 node_modules/
 dist/
 out/
+release/
+test-results/
+playwright-report/
+coverage/
+*.tsbuildinfo

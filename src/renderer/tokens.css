@@ -1,0 +1,186 @@
+/* FigCraft Design Tokens -- 1:1 synced with design/presenting-app.figcraft (152 variables) */
+
+:root {
+  color-scheme: dark;
+
+  /* Semantic Theme -- Dark (default) */
+  --bg-titlebar: #0D0B08;
+  --bg-canvas: #0D0B08;
+  --bg-base: #1E1B15;
+  --bg-surface: #2B2622;
+  --bg-elevated: #474339;
+  --bg-hover: #474339;
+  --bg-active: #5B574A;
+
+  --text-primary: #FAFAF9;
+  --text-secondary: #D8D5CF;
+  --text-muted: #ACA59A;
+  --text-on-accent: #0D0B08;
+
+  --border-subtle: #2B2622;
+  --border-default: #474339;
+  --border-strong: #5B574A;
+
+  --accent-default: #EC9C14;
+  --accent-hover: #F2BB2D;
+  --accent-active: #D1760E;
+  --accent-subtle: #421B06;
+  --accent-text: #EC9C14;
+
+  --select-bg: #474339;
+  --select-border: #D8D5CF;
+  --ring-focus: #F2BB2D;
+
+  --success-fg: #50D882;
+  --success-bg: #072C16;
+  --danger-fg: #F37676;
+  --danger-bg: #430C0C;
+  --danger-hover: #E84B4B;
+  --warning-fg: #F2BB2D;
+  --warning-bg: #421B06;
+  --info-fg: #66A6F4;
+  --info-bg: #192652;
+  --overlay-scrim: rgba(0, 0, 0, 0.6);
+
+  /* Theme-independent Display Output tokens */
+  --display-bg: #000000;
+  --display-text: #FFFFFF;
+  --display-text-muted: rgba(255, 255, 255, 0.6);
+  --display-accent: #F2BB2D;
+
+  /* Section-type Registry */
+  --section-verse: #3B82F6;
+  --section-chorus: #E11D48;
+  --section-bridge: #A855F7;
+  --section-pre-chorus: #06B6D4;
+  --section-tag: #EC4899;
+  --section-intro: #22C55E;
+  --section-outro: #64748B;
+  --section-other: #71717A;
+
+  /* Scale -- Spacing */
+  --spacing-0: 0px;
+  --spacing-2: 2px;
+  --spacing-4: 4px;
+  --spacing-6: 6px;
+  --spacing-8: 8px;
+  --spacing-10: 10px;
+  --spacing-12: 12px;
+  --spacing-16: 16px;
+  --spacing-20: 20px;
+  --spacing-24: 24px;
+  --spacing-32: 32px;
+  --spacing-40: 40px;
+  --spacing-48: 48px;
+  --spacing-64: 64px;
+
+  /* Scale -- Radius */
+  --radius-none: 0px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-full: 9999px;
+
+  /* Scale -- Icons */
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+
+  /* Scale -- Z-Index */
+  --z-base: 0;
+  --z-dropdown: 10;
+  --z-sticky: 20;
+  --z-titlebar: 30;
+  --z-overlay: 40;
+  --z-modal: 100;
+  --z-popover: 500;
+  --z-toast: 1000;
+
+  /* Scale -- Motion */
+  --motion-instant: 0ms;
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 300ms;
+  --motion-slower: 400ms;
+
+  /* Scale -- Shadows */
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.55);
+
+  /* Typography */
+  --family-ui: 'Inter', 'Noto Sans', system-ui, -apple-system, sans-serif;
+  --family-sans-alt: 'Noto Sans', 'Inter', sans-serif;
+  --family-serif: 'Lora', Georgia, serif;
+  --family-serif-display: 'Playfair Display', Georgia, serif;
+  --family-display: 'Montserrat', 'Inter', sans-serif;
+  --family-condensed: 'Bebas Neue', 'Inter', sans-serif;
+  --family-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --font-size-11: 11px;
+  --font-size-12: 12px;
+  --font-size-13: 13px;
+  --font-size-14: 14px;
+  --font-size-16: 16px;
+  --font-size-18: 18px;
+  --font-size-24: 24px;
+  --font-size-32: 32px;
+  --font-size-48: 48px;
+  --font-size-64: 64px;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-titlebar: #E8E6E3;
+  --bg-canvas: #F5F5F4;
+  --bg-base: #FFFFFF;
+  --bg-surface: #FAFAF9;
+  --bg-elevated: #FFFFFF;
+  --bg-hover: #F5F5F4;
+  --bg-active: #E8E6E3;
+
+  --text-primary: #1E1B15;
+  --text-secondary: #5B574A;
+  --text-muted: #81796A;
+  --text-on-accent: #0D0B08;
+
+  --border-subtle: #E8E6E3;
+  --border-default: #D8D5CF;
+  --border-strong: #ACA59A;
+
+  --accent-default: #D97706;
+  --accent-hover: #F59E0B;
+  --accent-active: #B45309;
+  --accent-subtle: #FEF3C7;
+  --accent-text: #B45309;
+
+  --select-bg: #E8E6E3;
+  --select-border: #ACA59A;
+  --ring-focus: #B45309;
+
+  --success-fg: #16A34A;
+  --success-bg: #DCFCE7;
+  --danger-fg: #DC2626;
+  --danger-bg: #FEE2E2;
+  --danger-hover: #B91C1C;
+  --warning-fg: #D97706;
+  --warning-bg: #FEF3C7;
+  --info-fg: #2563EB;
+  --info-bg: #DBEAFE;
+  --overlay-scrim: rgba(0, 0, 0, 0.5);
+
+  --shadow-sm: 0 2px 6px rgba(13, 11, 8, 0.08);
+  --shadow-md: 0 6px 16px rgba(13, 11, 8, 0.12);
+  --shadow-lg: 0 12px 28px rgba(13, 11, 8, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-slower: 0ms;
+  }
+}
