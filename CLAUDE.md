@@ -23,3 +23,10 @@ Departures from the maintainer's default coding conventions (C-oriented), decide
   stroke). Why: a longer credit truncated to `CCLI #22`, and a stroke-only selection layer was missed.
 - 2026-12-05: Check frames with MCP `screenshot` by id, not `figcraft-cli export --node <name>`. Why: `--node` took
   a same-named text layer and exported the label instead of the Remote frame.
+- 2026-12-06: Always serialize concurrent writes per target path and add a monotonic sequence counter to temp
+  filenames in atomic file helpers (`writeJsonAtomic`). Why: rapid consecutive settings updates within the same
+  millisecond (`Date.now()`) shared one `.tmp.<pid>.<ts>` name and failed `fs.rename` with `ENOENT` in E2E.
+- 2026-12-06: Enforce vertical min pixel bounds in splitter math (`computeVerticalSplitPct`), CSS `min-height`, and
+  `container-type: size` 16:9 framing for panels holding fixed transport rows (`PreviewPanel`); check `PLAN.md` keymaps
+  before binding studio shortcuts (`Ctrl/Cmd+B` belongs to Black in M6, so Bottom Bin uses `Ctrl/Cmd+J`). Why: pure %
+  clamping let Preview shrink over `Prev`/`Next`, and menu-displayed `F2–F4` lacked key handlers.

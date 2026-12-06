@@ -31,6 +31,43 @@ export interface SchemaVersioned {
 
 export type WindowKind = 'control' | 'output' | 'stage' | 'confidence';
 
+export type StudioMode = 'show' | 'edit' | 'stage';
+
+export type BottomBinTabId = 'media' | 'bible' | 'audio' | 'templates' | 'timers';
+
+export type InspectorTabId = 'groups' | 'metadata' | 'overlays';
+
+export type LibraryFilterKind = 'all' | 'song' | 'presentation';
+
+export type ToastTone = 'info' | 'success' | 'warning' | 'error';
+
+export interface ToastItem {
+  id: string;
+  tone: ToastTone;
+  title: string;
+  detail?: string;
+}
+
+export interface WorkspaceLayoutState {
+  leftColumnWidthPx: number;
+  rightColumnWidthPx: number;
+  libraryTopPct: number;
+  previewTopPct: number;
+  bottomBinHeightPx: number;
+  bottomBinCollapsed: boolean;
+  activeBottomTab: BottomBinTabId;
+}
+
+export const DEFAULT_WORKSPACE_LAYOUT: WorkspaceLayoutState = {
+  leftColumnWidthPx: 260,
+  rightColumnWidthPx: 340,
+  libraryTopPct: 50,
+  previewTopPct: 52,
+  bottomBinHeightPx: 220,
+  bottomBinCollapsed: false,
+  activeBottomTab: 'media'
+};
+
 export type MediaClickBehavior = 'singlePreviewDoubleShow' | 'singleClickShow';
 
 export type BackgroundPriority = 'slide' | 'media';
@@ -57,6 +94,7 @@ export interface MachineSettings extends SchemaVersioned {
     height: number;
     isMaximized?: boolean;
   };
+  workspaceLayout: WorkspaceLayoutState;
 }
 
 export interface LibrarySettings extends SchemaVersioned {

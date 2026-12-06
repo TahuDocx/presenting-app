@@ -11,7 +11,7 @@ Legend:
 - 🔲 **Manual — operator runs & checks** (never pre-checked by an agent!)
 - ⬜ **Not built yet**
 
-Last run: *2026-12-05 — `typecheck`, `lint`, `check:deps`, `build` green; `48` renderer Vitest + `26` main Vitest + `6` Electron E2E passing (`M0`–`M0.2` + persistent slide-bg `D21`/`D22`/`D23` automated gates green).*
+Last run: *2026-12-06 — `typecheck`, `lint`, `check:deps`, `build` green; `82` renderer Vitest + `32` main Vitest + `10` Electron E2E passing (`M0`–`M1` automated gates green).*
 
 ---
 
@@ -42,13 +42,19 @@ Last run: *2026-12-05 — `typecheck`, `lint`, `check:deps`, `build` green; `48`
 |---|---|---|---|
 | A1 | `sqlite-smoke` (1) | [sqlite-smoke.test.ts](../../tests/main/infra/sqlite-smoke.test.ts) | `better-sqlite3` loads under Electron ABI (`ELECTRON_RUN_AS_NODE=1`) + FTS5 `unicode61 remove_diacritics 2` folds diacritics |
 | A2 | `paths` & `error` (5) | [paths.test.ts](../../tests/main/infra/paths.test.ts) | Two-phase `DataPaths` resolution (default vs custom `libraryFolder`) + `handleIpc` `IpcResult<T>` error wrapping |
-| A3 | `json` & `migrate` (8) | [json.test.ts](../../tests/main/infra/json.test.ts) | Atomic JSON writes, `schemaVersion` migrators, `SCHEMA_TOO_NEW` / `CORRUPT_DATA`, self-write TTL map |
+| A3 | `json` & `migrate` (9) | [json.test.ts](../../tests/main/infra/json.test.ts) | Atomic JSON writes, concurrent same-path write serialization without temp collision, `schemaVersion` migrators, `SCHEMA_TOO_NEW` / `CORRUPT_DATA`, self-write TTL map |
 | A4 | `logging` (2) | [logging.test.ts](../../tests/main/infra/logging.test.ts) | Timestamped file logging under `logs/` + size-based rotation keeping bounded backups |
 | A5 | `config` (5) | [config.test.ts](../../tests/main/infra/config.test.ts) | Machine vs portable library settings defaults, persistence, and `schemaVersion` migration |
 | A6 | `state` (5) | [state.test.ts](../../tests/main/infra/state.test.ts) | `AppState` mirror, D21/D22/D23 defaults & `emptyBackground` resolution, multi-sink fan-out, destroyed sink pruning |
+| A7 | `settings` service (5) | [settings.test.ts](../../tests/main/services/settings.test.ts) | Machine/library validation ranges, deep-merge `remote`/`workspaceLayout`, `libraryFolder` path updates, atomic disk persistence |
 | C1 | `output-diff` (7) | [output-diff.test.ts](../../tests/renderer/render/output-diff.test.ts) | Per-layer slice diffing, D21 same-`src` & `cleared.bg` stability, D23 `emptyBackground` effective diffing |
 | C2 | `OutputView` (7) | [OutputView.test.tsx](../../tests/renderer/render/OutputView.test.tsx) | D21 null default & `cleared.bg` hides slide-owned bg, no duplicate video on promoted bg, D22 `backgroundPriority`, D23 `emptyBackground` fallback, D6 `muteMedia` & `isThumbnail` |
 | C3 | `output-store` (5) | [output-store.test.ts](../../tests/renderer/stores/output-store.test.ts) | Persistent slide-triggered backgrounds, `clearLayer('bg')` keeps following plain slides empty, D22 `backgroundPriority='media'`, `rev` & IPC broadcast |
+| C4 | `resize` math (10) | [resize.test.ts](../../tests/renderer/lib/resize.test.ts) | Horizontal column (incl. dynamic `min_override_px` lock), vertical split percentage with min top/bottom px bounds, BottomBin height bounds, NaN safety, and center/top workspace protection |
+| C5 | `toasts-store` (4) | [toasts-store.test.ts](../../tests/renderer/stores/toasts-store.test.ts) | Visible toast cap, dismiss/clear, error log history, and non-blocking `reportError` bridge forwarding |
+| C6 | `settings-store` (5) | [settings-store.test.ts](../../tests/renderer/stores/settings-store.test.ts) | Settings hydration, workspace layout clamping/saving, Dark/Light `data-theme` sync, IPC error preservation |
+| C7 | `control-store` (5) | [control-store.test.ts](../../tests/renderer/stores/control-store.test.ts) | Studio initialization, output/mode/inspector switches, BottomBin toggle, forced IPC error toast reporting |
+| C8 | `workspace-shell` (10) | [workspace-shell.test.tsx](../../tests/renderer/views/workspace-shell.test.tsx) | 10-panel `PanelRegistry`, integrated 6-menu `TitleBar`, macOS vs Win/Linux controls, switched Inspector tabs, BottomBin collapse, `F2–F4`/`Ctrl+J` shortcuts + input suppression, forced error toast |
 | B1 | `ui/atoms` (18) | [atoms.test.tsx](../../tests/renderer/ui/atoms.test.tsx) | All 12 Atom & Control primitives (`Button`, `IconButton`, `Toggle`, `Checkbox`, `Radio`, `Spinner`, `Divider`, `Badge`, `Chip`, `Card`, `NumberInput`, `Slider`) |
 | B2 | `ui/overlays` (11) | [overlays.test.tsx](../../tests/renderer/ui/overlays.test.tsx) | All 10 Overlay, Menu & Input primitives + 7-item dark portaled `<ContextMenu>` on `TextInput` & `Textarea` |
 | E1 | `launches_with_presenter_bridge_sandboxed_and_writes_startup_log` | [m0-lockdown.spec.ts](../../tests/e2e/m0-lockdown.spec.ts) | Control window launches sandboxed (`contextIsolation`), exposes `window.presenter`, writes startup log |
@@ -57,6 +63,10 @@ Last run: *2026-12-05 — `typecheck`, `lint`, `check:deps`, `build` green; `48`
 | E4 | `ctrl_r_and_ctrl_shift_r_do_not_reload_window` | [m0-lockdown.spec.ts](../../tests/e2e/m0-lockdown.spec.ts) | `Ctrl/Cmd+R` and `Ctrl/Cmd+Shift+R` do not reload the renderer |
 | E5 | `f5_and_ctrl_f_reach_renderer_without_reloading` | [m0-lockdown.spec.ts](../../tests/e2e/m0-lockdown.spec.ts) | `F5` and `Ctrl/Cmd+F` reach renderer shortcut listener without page reload |
 | E6 | `opens_ui_gallery_toggles_theme_and_opens_dark_context_menu_on_text_input` | [m02-ui-gallery.spec.ts](../../tests/e2e/m02-ui-gallery.spec.ts) | `#ui` gallery mounts, Dark/Light theme toggles, right-clicking `TextInput` opens dark portaled `ContextMenu` with `Paste as Plain Text` |
+| E7 | `renders_workspace_6_menubar_items_and_dark_textinput_context_menu` | [m1-studio-shell.spec.ts](../../tests/e2e/m1-studio-shell.spec.ts) | Control studio mounts all 6 Menubar items and opens 7-item dark `ContextMenu` on Library search `TextInput` |
+| E8 | `persists_bottom_bin_tab_collapse_and_theme_across_app_restart` | [m1-studio-shell.spec.ts](../../tests/e2e/m1-studio-shell.spec.ts) | BottomBin active tab, collapsed state, and Dark/Light theme persist across Electron app restart |
+| E9 | `help_force_ipc_error_test_shows_alert_toast_and_writes_disk_log` | [m1-studio-shell.spec.ts](../../tests/e2e/m1-studio-shell.spec.ts) | `Help -> Force IPC Error Test` renders non-blocking alert toast and writes entry to disk log |
+| E10 | `clamps_preview_splitter_above_transport_and_triggers_F2_F4_Ctrl_J_shortcuts` | [m1-studio-shell.spec.ts](../../tests/e2e/m1-studio-shell.spec.ts) | `F2–F4` toggle Output/Stage/Confidence, `Ctrl+J` toggles Bottom Bin, dynamic right-column shrink locks when `Next Group` meets Preview edge, `Lock` aligns in state column, Preview/Inspector splitter stops above `Prev` |
 
 ---
 
@@ -76,11 +86,17 @@ Last run: *2026-12-05 — `typecheck`, `lint`, `check:deps`, `build` green; `48`
 - [x] **M0.2-2** Toggling Dark / Light mode in `#ui` updates UI surfaces while preserving clear contrast and visible 2px focus rings on keyboard navigation (`Tab`).
 - [x] **M0.2-3** Right-clicking `TextInput`, `Textarea`, and the sample Slide `Card` in `#ui` opens dark portaled `<ContextMenu>` overlays with zero native Chromium popup.
 
+### M1 — Studio Shell, Integrated Titlebar/Menubar & Panel Architecture `[manual]`
+- [x] **M1-1** Launching `npm run dev` renders the ProPresenter 7 studio layout cleanly (36px integrated dark TitleBar with 6-menu Menubar, Show/Edit/Stage switcher, Output/Stage/Confidence toggles, theme toggle, Left Library/Service column, Center Slides panel, Right Preview + switched `Groups | Metadata | Overlays` Inspector, and Collapsible Bottom Bin).
+- [x] **M1-2** Dragging horizontal/vertical workspace splitters smoothly resizes panes without overflowing or trapping focus, and splitter sizes, theme choice, active bottom tab, and bottom-bin collapse state persist across restart.
+- [x] **M1-3** Opening menus (`File · Edit · View · Presentation · Window · Help`), pressing `Ctrl/Cmd+J` to collapse/expand the Bottom Bin, pressing `F2`–`F4` to toggle Output/Stage/Confidence, and clicking window controls behave cleanly with dark portaled menus/context menus and no native Chromium chrome.
+- [x] **M1-4** Clicking `Help → Force IPC Error Test` displays a non-blocking bottom-right error toast, updates the TitleBar error log badge (`Error Log` modal opens cleanly), and appends the error to `appData/logs/`.
+
 ---
 
 ## ⬜ Not Built Yet
 
-- **Phase 1**: `M1` (ProPresenter-style studio shell + integrated titlebar/menubar + collapsible bottom bin), `M2` (SlidesGrid + PreviewPanel + context menus), `M3` (Songs + lyrics parser), `M3.1` (New song + Song Properties), `M4` (Pre-built SQLite Bibles), `M5` (Media + bundled FFmpeg transcode + Service Playlists), `M6` (Show states + shortcuts), `M6.1` (Tags/smart filters + folder watcher).
+- **Phase 1**: `M2` (SlidesGrid + PreviewPanel + context menus), `M3` (Songs + lyrics parser), `M3.1` (New song + Song Properties), `M4` (Pre-built SQLite Bibles), `M5` (Media + bundled FFmpeg transcode + Service Playlists), `M6` (Show states + shortcuts), `M6.1` (Tags/smart filters + folder watcher).
 - **Phase 2 (MVP)**: `M7` (Output window), `M8` (Stage window), `M8.1` (Confidence window), `M9` (Template Edit mode + auto-shrink), `M23` (Rich Slide Editor), `M23.2` (Generic Presentations + Quick Text Slide), `M10` (Stage editor + countdown), `M11` (Quick-edit + arrangements + Settings modal + `library.lock`), `M33` (Undo/Redo + Autosave + Backup/Restore + Crash Recovery).
 - **Phase 3 (MVP)**: `M12` (Multi-screen output), `M13` (Countdown overlay), `M14` (Running-message ticker), `M15` (SQLite FTS5 Search), `M18–M19` (LAN Wireless Phone Remote), `M42` (Windows + macOS + Linux packaging & verification).
 - **Post-MVP (Phases 4–10)**: `M16–M17.2`, `M20–M22`, `M23.1`, `M24–M32.1`, `M33.1–M41`, `M43–M44` (including `M38.2` OBS/Adobe-style dockable & floating workspace panels).

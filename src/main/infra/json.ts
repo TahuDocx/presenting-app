@@ -1,7 +1,7 @@
 /**
  * main/infra/json -- Atomic JSON file persistence, schema-migrating reads, and watcher self-write tracking.
  * Layer: main/infra  Rank: 2  (imports error, shared/migrate, shared/types, node:fs/promises, node:path)
- * Invariant: Writes always stage to <file>.tmp.<pid>.<ts> and rename atomically; self-writes expire via TTL.
+ * Invariant: Writes serialize per path, stage to <file>.tmp.<pid>.<ts>.<seq>, and rename atomically; self-writes expire via TTL.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -12,6 +12,8 @@ import { AppFailure, createAppError } from './error';
 
 const DEFAULT_SELF_WRITE_TTL_MS = 2000;
 const self_write_expirations = new Map<string, number>();
+const write_queues = new Map<string, Promise<void>>();
+let temp_file_seq = 0;
 
 /**
  * Record `file_path` as recently written by this process so external file watchers can ignore the echo.
@@ -44,17 +46,14 @@ export function clearSelfWrites(): void {
   self_write_expirations.clear();
 }
 
-/**
- * Serialize `value` to formatted JSON and write it atomically via a temporary file rename.
- * Side effect: creates parent directories, writes/renames on disk, and records a self-write TTL entry.
- */
-export async function writeJsonAtomic(
+async function performAtomicJsonWrite(
   file_path: string,
   value: unknown,
-  self_write_ttl_ms: number = DEFAULT_SELF_WRITE_TTL_MS
+  self_write_ttl_ms: number
 ): Promise<void> {
   const parent_dir = path.dirname(file_path);
-  const temp_path = `${file_path}.tmp.${process.pid}.${Date.now()}`;
+  temp_file_seq += 1;
+  const temp_path = `${file_path}.tmp.${process.pid}.${Date.now()}.${temp_file_seq}`;
   const serialized = `${JSON.stringify(value, null, 2)}\n`;
 
   try {
@@ -75,6 +74,30 @@ export async function writeJsonAtomic(
       err
     );
   }
+}
+
+/**
+ * Serialize `value` to formatted JSON and write it atomically via per-path queueing and temporary file rename.
+ * Side effect: creates parent directories, writes/renames on disk, and records a self-write TTL entry.
+ */
+export function writeJsonAtomic(
+  file_path: string,
+  value: unknown,
+  self_write_ttl_ms: number = DEFAULT_SELF_WRITE_TTL_MS
+): Promise<void> {
+  const normalized = path.resolve(file_path);
+  const prev_tail = write_queues.get(normalized) ?? Promise.resolve();
+  const run_write = prev_tail.then(() =>
+    performAtomicJsonWrite(file_path, value, self_write_ttl_ms)
+  );
+  const queue_tail = run_write.catch(() => undefined);
+  write_queues.set(normalized, queue_tail);
+  void queue_tail.finally(() => {
+    if (write_queues.get(normalized) === queue_tail) {
+      write_queues.delete(normalized);
+    }
+  });
+  return run_write;
 }
 
 /**

@@ -9,16 +9,10 @@ import IconCircleCheck from '@tabler/icons-react/icons/IconCircleCheck';
 import IconInfoCircle from '@tabler/icons-react/icons/IconInfoCircle';
 import IconX from '@tabler/icons-react/icons/IconX';
 import type { ReactNode } from 'react';
+import type { ToastItem, ToastTone } from '../../../shared/types';
 import './overlays.css';
 
-export type ToastTone = 'info' | 'success' | 'warning' | 'error';
-
-export interface ToastItem {
-  id: string;
-  tone: ToastTone;
-  title: string;
-  detail?: string;
-}
+export type { ToastItem, ToastTone };
 
 export interface ToastHostProps {
   toasts: ToastItem[];

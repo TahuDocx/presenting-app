@@ -8,7 +8,7 @@ import { app, BrowserWindow, ipcMain, protocol, session } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 import type { AppError, AppInfo } from '../shared/types';
 import { loadLibrarySettings, loadMachineSettings } from './infra/config';
-import { handleIpc } from './infra/error';
+import { AppFailure, createAppError, handleIpc } from './infra/error';
 import { createLogger } from './infra/logging';
 import { getAppDataDir, resolveDataPaths } from './infra/paths';
 import { createAppState } from './infra/state';
@@ -18,6 +18,7 @@ import {
   setupApplicationMenu
 } from './infra/windows';
 import { registerOutputIpc } from './ipc/output';
+import { registerSettingsIpc } from './ipc/settings';
 
 const custom_user_data = process.env.PRESENTING_APP_USER_DATA?.trim();
 if (custom_user_data) {
@@ -109,6 +110,7 @@ if (!has_single_instance_lock) {
     };
 
     registerOutputIpc(app_state, onIpcError);
+    registerSettingsIpc(app_state, onIpcError);
 
     ipcMain.handle(IPC_CHANNELS.APP_INFO, () =>
       handleIpc<AppInfo>(
@@ -126,6 +128,18 @@ if (!has_single_instance_lock) {
     ipcMain.handle(IPC_CHANNELS.APP_LOG_ERROR, (_event, message: string, detail?: string) =>
       handleIpc<void>(() => {
         logger.error(String(message), detail);
+      }, onIpcError)
+    );
+
+    ipcMain.handle(IPC_CHANNELS.APP_FORCE_ERROR_TEST, () =>
+      handleIpc<void>(() => {
+        throw new AppFailure(
+          createAppError(
+            'INTERNAL',
+            'Intentional IPC error test',
+            'Triggered via Studio menu/shortcut to verify non-blocking error toast and logging.'
+          )
+        );
       }, onIpcError)
     );
 

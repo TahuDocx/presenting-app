@@ -6,15 +6,25 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 import type { PresenterBridge } from '../shared/ipc';
-import type { OutputState } from '../shared/types';
+import type {
+  LibrarySettings,
+  MachineSettings,
+  OutputState
+} from '../shared/types';
 
 const bridge: PresenterBridge = {
   getAppInfo: () => ipcRenderer.invoke(IPC_CHANNELS.APP_INFO),
   logError: (message: string, detail?: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.APP_LOG_ERROR, message, detail),
+  forceTestError: () => ipcRenderer.invoke(IPC_CHANNELS.APP_FORCE_ERROR_TEST),
   minimizeWindow: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MINIMIZE),
   maximizeWindow: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MAXIMIZE),
   closeWindow: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_CLOSE),
+  getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET),
+  saveMachineSettings: (patch: Partial<MachineSettings>) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_SAVE_MACHINE, patch),
+  saveLibrarySettings: (patch: Partial<LibrarySettings>) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_SAVE_LIBRARY, patch),
   broadcastOutput: (state: OutputState) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_BROADCAST, state),
   getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET),
   onOutputState: (listener: (state: OutputState) => void) => {

@@ -190,7 +190,7 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
 | Phase | Status | Decisions / Notes |
 |---|---|---|
 | Phase 0 (`M0`–`M0.2`) | Complete (2026-12-06) | All automated (`48` renderer + `26` main + `6` E2E) and manual (`M0-1`..`M0-4`, `M0.1-1`, `M0.2-1`..`M0.2-3`) gates verified and signed off. |
-| Phase 1 (`M1`–`M6.1`) | Pending start review | Manual gatekeep passed for Phase 0; ready for Phase 1 Gate Review. |
+| Phase 1 (`M1`–`M6.1`) | Approved (2026-12-06) | User confirmed Phase 1 scope, visual polish decisions (`A1`–`A3`), and boundaries; `M1` started. |
 | Phase 2 (`M7`–`M11`, `M23`, `M23.2`, `M33`) | Not started | — |
 | Phase 3 (`M12`–`M15`, `M18`–`M19`, `M42`) | Not started | — |
 | Phase 4 (`M16`–`M17.2`) | Not started | — |

@@ -416,3 +416,187 @@ Append new entries chronologically at the bottom under `## Entries`:
 - **Why the Gap:** Phase Gate Rule requires explicit user sign-off before coding `M1`.
 - **Positives / What Went Well:** Manual Check Gatekeep caught the `M0.2-3` typo cleanly and all 80 automated + 8 manual checks are green at commit time.
 - **Next Steps:** User confirms Phase 1 Gate Review (`M1`–`M6.1`) and preferences on deferred design choices, then start `M1`.
+
+
+### 2026-12-06 03:00 +07:00 — Record M1/M2 Visual Polish Decisions (Section Strips, Inspector Tabs, Mono Scope)
+- **Date & Time:** 2026-12-06 03:00 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** `M1`/`M2` Studio Visual Spec (`docs/specs/DESIGN.md`)
+- **Problem / Request:** Reviewed `Control — Show Mode (Dark)` and `Control — Show Mode (List View)` from `design/presenting-app.figcraft` during the Phase 1 Gate Review to resolve the 3 deferred visual polish items from `AAR-design-fixes.md`.
+- **Goal:** Lock down clean hierarchy and eliminate redundant controls and mono-font overuse before building `M1` and `M2`.
+- **Details:**
+  - **Section headers (`SlidesGrid`)**: Use a thin 3–4px top `--section-*` strip + dark neutral `--bg-surface` header instead of full-height saturated color blocks, letting the amber `LIVE` ring stand out cleanly.
+  - **Control deduplication**: Keep compact arrangement/section-jump pills in the `SlidesGrid` header; make Right Inspector tabs (`Groups | Metadata | Overlays`) real switched single-panel tabs (`Groups` edits section types/arrangement rather than duplicating jumps); distinguish Show-State `Clear` vs layer-clear `Clear All`.
+  - **Monospace scope**: Restrict `JetBrains Mono` strictly to numeric/code values (timers, clocks, indices `01`/`02`, shortcuts, CCLI `#`, durations, resolutions, chords); use `Inter` (`family/ui`) for prose/metadata labels (`Key: G`, `Song`, `Deck`, `Ch 1`, `v. 16`, status footers).
+  - **Files touched:** `docs/specs/DESIGN.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `design/presenting-app.figcraft` frames will be synced to reflect these 3 polish updates during `M1`/`M2` per Milestone Ritual step 1; Phase 1 Gate Review still awaits user confirmation.
+- **Why the Gap:** Gate Review prohibits starting `M1` design/code changes before user sign-off.
+- **Positives / What Went Well:** Rendering the actual `.figcraft` PNGs surfaced exact visual differences so all 3 decisions resolved cleanly in one pass.
+- **Next Steps:** Confirm Phase 1 Gate Review (`M1`–`M6.1`), then sync `.figcraft` and start `M1`.
+
+
+### 2026-12-06 03:17 +07:00 — Approve Phase 1 Gate Review & Start M1
+- **Date & Time:** 2026-12-06 03:17 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** Phase 1 Gate Review (`M1`–`M6.1`) & `M1` Kickoff
+- **Problem / Request:** User confirmed Phase 1 scope, visual polish decisions (`A1`–`A3`), verification gates, and out-of-scope boundaries (`"confirm, begin M1"`).
+- **Goal:** Formally record Phase 1 sign-off and begin `M1` (Studio Shell, Integrated Titlebar/Menubar & Panel Architecture) in strict milestone order.
+- **Details:**
+  - Updated `Phase 1 (M1–M6.1)` status in `docs/specs/PHASES.md` to `Approved (2026-12-06)`.
+  - Appended this sign-off entry to `docs/tracking/WORKLOG.md`.
+  - **Files touched:** `docs/specs/PHASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `M1` implementation and automated/manual verification remain to be completed.
+- **Why the Gap:** Gate approval precedes `M1` code edits.
+- **Positives / What Went Well:** Clear Phase 1 boundaries and locked `A1`–`A3` visual rules eliminate layout ambiguity heading into `M1`.
+- **Next Steps:** Implement `M1` shared contracts, settings service/IPC, renderer stores, and Studio Shell, then verify all automated suites before manual check handoff.
+
+
+### 2026-12-06 11:25 +07:00 — Implement & Verify M1 Studio Shell, TitleBar/Menubar, Settings IPC & Concurrent Atomic Write Fix
+- **Date & Time:** 2026-12-06 11:25 +07:00
+- **Category:** Feature, Fix, Test, Docs
+- **Feature / Function:** `M1` Studio Shell, `PanelRegistry`, `TitleBar`, `WorkspaceLayout`, Settings IPC/Stores & `writeJsonAtomic`
+- **Problem / Request:** Implement `M1` after Phase 1 Gate approval, plus resolve two issues surfaced during `M1` Electron E2E runs (`writeJsonAtomic` same-millisecond `.tmp` `ENOENT` rename collision on rapid settings saves, and Playwright strict `'Paste'` vs `'Paste as Plain Text'` menuitem locator).
+- **Goal:** Deliver the complete ProPresenter 7 studio shell, persistent splitters and settings pipeline, non-blocking error toast/log path, and full green automated verification across unit, component, and E2E suites.
+- **Details:**
+  - Shared/Preload/Config contracts: added `StudioMode`, `BottomBinTabId`, `InspectorTabId`, `LibraryFilterKind`, `ToastTone`, `ToastItem`, `WorkspaceLayoutState`, `DEFAULT_WORKSPACE_LAYOUT` to `src/shared/types.ts` and `MachineSettings`; added `SETTINGS_GET`, `SETTINGS_SAVE_MACHINE`, `SETTINGS_SAVE_LIBRARY`, `APP_FORCE_ERROR_TEST` in `src/shared/ipc.ts` & `src/preload/index.ts`; updated `src/main/infra/config.ts` and shared `ToastHost` types in `src/renderer/views/ui/ToastHost.tsx`.
+  - Main-process Settings & JSON reliability: implemented validated `src/main/services/settings.ts` and `src/main/ipc/settings.ts`, wired `registerSettingsIpc` and `app:forceErrorTest` in `src/main/index.ts`; fixed `src/main/infra/json.ts` with a monotonic temp-file sequence counter and per-path async write serialization queue (reproduced first in `tests/main/infra/json.test.ts`).
+  - Renderer helpers, stores & Studio Shell: added `src/renderer/lib/{platform,resize}.ts`, `src/renderer/model/data/errors.ts`, `src/renderer/model/stores/{toasts,settings,control}-store.ts`, `src/renderer/views/control/{panel-registry.ts,studio.css,TitleBar.tsx,LibraryPanel.tsx,ServicePanel.tsx,SlidesPanel.tsx,PreviewPanel.tsx,InspectorPanel.tsx,BottomBin.tsx,WorkspaceLayout.tsx,ControlRoot.tsx}`, updated `src/renderer/app.css` and `src/renderer/main.tsx` (default `#` -> `ControlRoot`, `#ui` -> `UiGalleryRoot`, `#harness` -> `DevHarnessRoot`).
+  - Verification after final edits: `npm run typecheck` (0 errors), `npm run lint` (0 errors/warnings), `npm run check:deps` (66 files, 0 cycles), `npm run test` (`79` renderer + `32` main = `111` Vitest passed), `npm run build` (0 errors), and `npm run test:e2e` (`9/9` Playwright Electron passed with `BypassSandbox: true`).
+  - Recorded `writeJsonAtomic` concurrency lesson in `CLAUDE.md`, updated `docs/tracking/STATUS.md` (`Next: M2`), `docs/tracking/TEST_CASES.md` (`A3`/`A7`, `C4`–`C8`, `E7`–`E9`, and unchecked `[manual]` `M1-1`..`M1-4`).
+  - **Files touched:** `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/index.ts`, `src/main/infra/{config,json}.ts`, `src/main/services/settings.ts`, `src/main/ipc/settings.ts`, `src/renderer/{app.css,main.tsx}`, `src/renderer/lib/{platform,resize}.ts`, `src/renderer/model/data/errors.ts`, `src/renderer/model/stores/{toasts,settings,control}-store.ts`, `src/renderer/views/ui/ToastHost.tsx`, `src/renderer/views/control/{panel-registry.ts,studio.css,TitleBar.tsx,LibraryPanel.tsx,ServicePanel.tsx,SlidesPanel.tsx,PreviewPanel.tsx,InspectorPanel.tsx,BottomBin.tsx,WorkspaceLayout.tsx,ControlRoot.tsx}`, `tests/main/{infra/json,services/settings}.test.ts`, `tests/renderer/{lib/resize.test.ts,stores/{toasts,settings,control}-store.test.ts,views/workspace-shell.test.tsx}`, `tests/e2e/m1-studio-shell.spec.ts`, `CLAUDE.md`, `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` operator checks `M1-1`..`M1-4` remain in `docs/tracking/TEST_CASES.md`.
+- **Why the Gap:** Operator must visually inspect the running `npm run dev` studio shell, splitters, shortcuts, and forced error toast before `[manual]` boxes are marked `[x]`.
+- **Positives / What Went Well:** Electron E2E caught a real same-millisecond atomic JSON write race early in `M1`; fixing it at `main/infra/json.ts` protects all future config/song/service JSON writers.
+- **Next Steps:** User runs `npm run dev` and confirms `[manual]` checks `M1-1`..`M1-4`, then decide commit / start `M2`.
+
+
+### 2026-12-06 11:56 +07:00 — Clamp Preview Splitter Min-Height & Wire M1 Menu Accelerators (`F2–F4`, `Ctrl/Cmd+J`)
+- **Date & Time:** 2026-12-06 11:56 +07:00
+- **Category:** Fix, Test, Docs
+- **Feature / Function:** `WorkspaceLayout` vertical splitter clamping, `PreviewPanel` 16:9 sizing, `ControlRoot`/`TitleBar` accelerators (`F2–F4`, `Ctrl/Cmd+J`)
+- **Problem / Request:** During manual verification (`M1-2`/`M1-3`), the user observed two issues: (1) dragging the Preview/Inspector splitter upward allowed the Preview panel to shrink until `Groups | Metadata | Overlays` covered `Prev / Next`; (2) `F2–F4` displayed in the `Window` menu did not trigger shortcuts yet (and asked when full shortcuts land).
+- **Goal:** Guarantee Preview transport controls can never be covered by Inspector at any splitter drag or window size, activate the M1 menu accelerators (`F2–F4` and `Ctrl/Cmd+J` without colliding with `M6` `Ctrl/Cmd+B` Black), and verify all suites end-to-end.
+- **Details:**
+  - Vertical splitter & Preview layout: added `libraryMinHeightPx` (160), `serviceMinHeightPx` (140), `previewMinHeightPx` (248), `inspectorMinHeightPx` (140) to `WORKSPACE_LIMITS` and `min_top_px`/`min_bottom_px` bounds to `computeVerticalSplitPct` in `src/renderer/lib/resize.ts`; wired bounds in `WorkspaceLayout.tsx`; updated `PreviewPanel.tsx` and `studio.css` with `.studio-pane-slot--preview` (`min-height: 248px`), `.studio-preview-stage-wrap` (`container-type: size`), `width: min(100cqw, calc(100cqh * 16 / 9))`, and `flex-shrink: 0` on `.studio-transport-bar`.
+  - Accelerators: wired `F2`, `F3`, `F4` (Output/Stage/Confidence toggles) and `Ctrl/Cmd+J` (Bottom Bin toggle, replacing `Ctrl/Cmd+B` so it does not collide with `M6` Black) in `ControlRoot.tsx` (suppressed inside editable inputs) and updated `TitleBar.tsx` label (`${mod_key}+J`); documented `M6` as the full rebindable shortcut engine (`shortcuts.json` + recorder + slide/show shortcuts).
+  - Tests & trackers: added TDD unit/component/E2E assertions in `tests/renderer/lib/resize.test.ts`, `tests/renderer/views/workspace-shell.test.tsx`, and `tests/e2e/m1-studio-shell.spec.ts`; updated `docs/tracking/TEST_CASES.md` and `CLAUDE.md`.
+  - Verification after final edits: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (66 files, 0 cycles), `npm run test` (`81` renderer + `32` main = `113` passing), `npm run build` (0), and `npm run test:e2e` (`10/10` passing with `BypassSandbox: true`).
+  - **Files touched:** `src/renderer/lib/resize.ts`, `src/renderer/views/control/{WorkspaceLayout,PreviewPanel,TitleBar,ControlRoot}.tsx`, `src/renderer/views/control/studio.css`, `tests/renderer/lib/resize.test.ts`, `tests/renderer/views/workspace-shell.test.tsx`, `tests/e2e/m1-studio-shell.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`, `CLAUDE.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M1-2` and `M1-3` (`Ctrl/Cmd+J`, `F2–F4`, splitter floor/persistence) await operator re-verification in `npm run dev`.
+- **Why the Gap:** Operator verification required after UI/shortcut fixes.
+- **Positives / What Went Well:** `container-type: size` inside `.studio-preview-stage-wrap` keeps the 16:9 `<OutputView />` stage mathematically bounded in both axes while guaranteeing `Prev / Next` stays above Inspector.
+- **Next Steps:** User verifies `M1-2` and `M1-3` in `npm run dev`, confirms, and signals commit + `M2`.
+
+
+### 2026-12-06 11:59 +07:00 — Pin Preview Stage & Transport Together at Top of PreviewPanel
+- **Date & Time:** 2026-12-06 11:59 +07:00
+- **Category:** Fix, Test, Docs
+- **Feature / Function:** `PreviewPanel` top alignment & attached transport bar (`PreviewPanel.tsx`, `studio.css`)
+- **Problem / Request:** User requested keeping the `Prev / Next` transport row attached directly underneath the preview stage and keeping both pinned at the top of `PreviewPanel` instead of detaching/floating when Preview grows taller.
+- **Goal:** Eliminate empty vertical dead space above the preview stage and keep `Prev / Next` anchored directly beneath the preview/state-button block across all vertical splitter heights.
+- **Details:**
+  - Wrapped `.studio-preview-layout` + `.studio-transport-bar` in `.studio-preview-content` (`container-type: size; justify-content: flex-start;`) with `flex: 0 0 auto` on `.studio-preview-layout`, `align-items: flex-start` on `.studio-preview-stage-wrap`, `width: min(100%, calc((100cqh - 44px) * 16 / 9))` on `.studio-preview-stage`, and `data-testid` attributes (`preview-stage`, `preview-transport`).
+  - Extended `tests/e2e/m1-studio-shell.spec.ts` test 10 to drag the Preview/Inspector splitter down first and verify `stage_box.y - preview_panel_box.y <= 56` and `tall_prev_box.y - preview_block_bottom <= 20`, before dragging far up and checking `prev_box.y + prev_box.height <= inspector_box.y + 1`.
+  - Verified `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (66 files, 0 cycles), `npm run test` (`81` renderer + `32` main = `113` passing), `npm run build` (0), and `npm run test:e2e` (`10/10` passing with `BypassSandbox: true`).
+  - **Files touched:** `src/renderer/views/control/PreviewPanel.tsx`, `src/renderer/views/control/studio.css`, `tests/e2e/m1-studio-shell.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M1-2` and `M1-3` in `docs/tracking/TEST_CASES.md` await operator re-check in `npm run dev`.
+- **Why the Gap:** Operator verification confirms manual checklist items before `M1` commit.
+- **Positives / What Went Well:** Top-aligned `flex-start` + outer `.studio-preview-content` size container preserves clean 16:9 sizing without floating gaps at any height.
+- **Next Steps:** User runs `npm run dev`, checks `M1-2` / `M1-3`, and signals commit + `M2`.
+
+
+### 2026-12-06 12:05 +07:00 — Center Preview Layout Horizontally, Clamp & Left-Align Transport Under Preview Stage
+- **Date & Time:** 2026-12-06 12:05 +07:00
+- **Category:** Fix, Test, Docs
+- **Feature / Function:** `PreviewPanel` column layout & transport width clamping (`PreviewPanel.tsx`, `studio.css`, `resize.ts`)
+- **Problem / Request:** User requested centering the Preview block horizontally, keeping `Prev / Next` aligned flush-left with the Preview stage, and clamping the transport row strictly to the Preview's right edge so it never extends underneath `Clear / Black / Logo / Clear All`.
+- **Goal:** Guarantee `Prev / Next` shares exact width and left edge with the 16:9 Preview stage while remaining vertically bounded at minimum splitter height.
+- **Details:**
+  - Moved `.studio-transport-bar` inside `.studio-preview-stage-col` directly under `.studio-preview-stage`, with `.studio-preview-states` alongside in a horizontally centered `.studio-preview-layout` (`justify-content: center; align-items: flex-start`).
+  - Set `WORKSPACE_LIMITS.previewMinHeightPx = 260` in `src/renderer/lib/resize.ts` and `.studio-pane-slot--preview { min-height: 260px }`, `width: calc((100cqh - 86px) * 16 / 9)` in `src/renderer/views/control/studio.css` (86px clearance handles 2-row wrapped transport at narrow widths without bottom overflow).
+  - Updated `tests/e2e/m1-studio-shell.spec.ts` to assert left-alignment (`|prev.x - stage.x| <= 2`), right-edge clamp (`transport.right <= stage.right + 1 && <= clearAll.x`), top attachment when tall, and zero bottom overflow when shrunk to min height.
+  - Verified `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (66 files, 0 cycles), `npm run test` (`81` renderer + `32` main = `113` passing), `npm run build` (0), and `npm run test:e2e` (`10/10` passing in 8.7s with `BypassSandbox: true`).
+  - **Files touched:** `src/renderer/lib/resize.ts`, `src/renderer/views/control/PreviewPanel.tsx`, `src/renderer/views/control/studio.css`, `tests/e2e/m1-studio-shell.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M1-2` and `M1-3` in `docs/tracking/TEST_CASES.md` await operator confirmation in `npm run dev`.
+- **Why the Gap:** Operator verification confirms manual checks before `M1` commit.
+- **Positives / What Went Well:** Strict E2E bounding-box assertions caught a 3px wrapped-transport clearance issue before manual handoff.
+- **Next Steps:** User verifies `M1-2` and `M1-3` in `npm run dev`, confirms, and signals commit + `M2`.
+
+
+### 2026-12-06 12:12 +07:00 — Restore Lock Position Under State Column & Lock Right-Column Shrink at Next Group Edge
+- **Date & Time:** 2026-12-06 12:12 +07:00
+- **Category:** Feature, Fix, Test, Docs
+- **Feature / Function:** `PreviewPanel` 2×2 grid (`Lock` in right column) & dynamic right-column shrink lock (`WorkspaceLayout`, `resize.ts`)
+- **Problem / Request:** User requested moving the `Lock` button back to its previous position under the `Clear / Black / Logo / Clear All` column while dynamically locking right-column shrinking as soon as `Next Group`'s right edge reaches the right edge of the Preview stage.
+- **Goal:** Keep `Prev | Next | Next Group` flush-left on one row under a centered Preview stage, align `Lock` in the state column on the same transport row, and stop right-column shrinking dynamically before `Next Group` can pass the stage right edge.
+- **Details:**
+  - `src/renderer/lib/resize.ts`: added optional `min_override_px` to `computeHorizontalColumnWidth` and set `WORKSPACE_LIMITS.previewMinHeightPx = 236` (TDD test added in `tests/renderer/lib/resize.test.ts`).
+  - `src/renderer/views/control/PreviewPanel.tsx` & `src/renderer/views/control/studio.css`: converted preview content to a centered 2×2 CSS grid (`.studio-preview-grid`) with Row 1 (`preview-stage`, `preview-states`), Row 2 (`preview-transport-group` with `flex-wrap: nowrap`, `preview-lock` aligned `justify-content: flex-end`), and `minmax(max-content, 1fr) auto`.
+  - `src/renderer/views/control/WorkspaceLayout.tsx`: added `measureRightColumnMinimums()` measuring rendered `[data-testid="preview-transport-group"]` and `[data-testid="preview-states"]` widths to lock both `'right-col'` shrink width and `'right-split'` vertical preview height dynamically.
+  - `tests/e2e/m1-studio-shell.spec.ts`: extended E2E test 10 to drag the Right sidebar splitter 220px right and verify `Next Group` stays within `preview-stage` right edge, `Prev` stays left-aligned with `preview-stage`, and `Lock` aligns cleanly on Row 2 under `Clear All`.
+  - Verified `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (66 files, 0 cycles), `npm run test` (`82` renderer + `32` main = `114` passing), `npm run build` (0), and `npm run test:e2e` (`10/10` passing in 9.7s with `BypassSandbox: true`).
+  - **Files touched:** `src/renderer/lib/resize.ts`, `src/renderer/views/control/{PreviewPanel,WorkspaceLayout}.tsx`, `src/renderer/views/control/studio.css`, `tests/renderer/lib/resize.test.ts`, `tests/e2e/m1-studio-shell.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M1-2` and `M1-3` in `docs/tracking/TEST_CASES.md` await operator confirmation in `npm run dev`.
+- **Why the Gap:** Operator verification confirms manual checks before `M1` commit.
+- **Positives / What Went Well:** Measuring actual DOM transport/state widths at resize start makes the horizontal and vertical locks immune to platform font metrics and zoom/DPI differences.
+- **Next Steps:** User runs `npm run dev`, checks `M1-2` and `M1-3`, confirms, and signals commit + `M2`.
+
+
+### 2026-12-06 12:18 +07:00 — Align Output Lock Width & Surface Directly Under Clear All
+- **Date & Time:** 2026-12-06 12:18 +07:00
+- **Category:** Edit, Test, Docs
+- **Feature / Function:** `PreviewPanel` `Lock` button alignment (`PreviewPanel.tsx`, `studio.css`)
+- **Problem / Request:** User asked to keep the `Lock` button aligned directly underneath the `Clear All` button (`"keep it exactly under clear all button then"`).
+- **Goal:** Match the `Lock` button's left edge, width, height (`26px`), and surface styling to `Clear All` on Row 2 Col 2 of the preview grid.
+- **Details:**
+  - Added `className="studio-preview-lock-btn"` on the `Output Lock (M2)` `IconButton` in `src/renderer/views/control/PreviewPanel.tsx`.
+  - Updated `.studio-preview-lock` (`justify-content: center`) and added `.studio-preview-lock .studio-preview-lock-btn.ui-icon-btn` (`width: 100%; height: 26px; background: var(--bg-surface); border-color: var(--border-default);`) in `src/renderer/views/control/studio.css`.
+  - Tightened `tests/e2e/m1-studio-shell.spec.ts` assertions to verify `|lock.x - clearAll.x| <= 2` and `|lock.width - clearAll.width| <= 2` in both narrowed and tall states.
+  - Verified `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (66 files, 0 cycles), `npm run test` (`82` renderer + `32` main = `114` passing), `npm run build` (0), and `npm run test:e2e` (`10/10` passing in 11.7s with `BypassSandbox: true`).
+  - **Files touched:** `src/renderer/views/control/PreviewPanel.tsx`, `src/renderer/views/control/studio.css`, `tests/e2e/m1-studio-shell.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M1-2` and `M1-3` in `docs/tracking/TEST_CASES.md` await operator confirmation in `npm run dev`.
+- **Why the Gap:** Operator verification confirms manual checks before `M1` commit.
+- **Positives / What Went Well:** Specificity `.studio-preview-lock-btn.ui-icon-btn` cleanly overrides `IconButton`'s default `min-width: 26px` / transparent ghost surface without altering the primitive.
+- **Next Steps:** User checks `M1-2` and `M1-3` in `npm run dev`, confirms, and signals commit + `M2`.
+
+
+### 2026-12-06 12:22 +07:00 — Anchor Output Lock Inside Clear/Black/Logo/Clear All Button Group
+- **Date & Time:** 2026-12-06 12:22 +07:00
+- **Category:** Edit, Test, Docs
+- **Feature / Function:** `PreviewPanel` state stack (`PreviewPanel.tsx`, `studio.css`)
+- **Problem / Request:** User noticed `Lock` shifted vertically when the Preview resized while sitting in Row 2 Col 2 and asked to place it inside the `Clear / Black / Logo / Clear All` button stack (`"don't make it move when resizing, put it in clear black etc button group"`).
+- **Goal:** Keep `Lock` permanently anchored 6px below `Clear All` inside `.studio-preview-states` with zero vertical movement across Preview resizes.
+- **Details:**
+  - Moved `Output Lock (M2)` `IconButton` into `.studio-preview-states` right after `Clear All` in `src/renderer/views/control/PreviewPanel.tsx`.
+  - Updated `src/renderer/views/control/studio.css`: gave `.studio-preview-states` `grid-column: 2; grid-row: 1 / -1; align-self: start;` and styled `.studio-preview-states .studio-preview-lock-btn.ui-icon-btn`.
+  - Updated `tests/e2e/m1-studio-shell.spec.ts` assertions to verify `Lock` stays 4–10px directly below `Clear All` (`|x| <= 2`, `|width| <= 2`) in both narrowed and tall states without pushing `Prev | Next | Next Group` downward.
+  - Verified `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (66 files, 0 cycles), `npm run test` (`82` renderer + `32` main = `114` passing), `npm run build` (0), and `npm run test:e2e` (`10/10` passing in 12.5s with `BypassSandbox: true`).
+  - **Files touched:** `src/renderer/views/control/PreviewPanel.tsx`, `src/renderer/views/control/studio.css`, `tests/e2e/m1-studio-shell.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M1-2` and `M1-3` in `docs/tracking/TEST_CASES.md` await operator confirmation in `npm run dev`.
+- **Why the Gap:** Operator verification confirms manual checks before `M1` commit.
+- **Positives / What Went Well:** Spanning `.studio-preview-states` across `grid-row: 1 / -1` with `align-self: start` anchors all 5 buttons cleanly while keeping `Prev | Next | Next Group` flush underneath Preview.
+- **Next Steps:** User checks `M1-2` and `M1-3` in `npm run dev`, confirms, and signals commit + `M2`.
+
+
+### 2026-12-06 21:14 +07:00 — Close Manual Gates & Commit M1 Studio Shell
+- **Date & Time:** 2026-12-06 21:14 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M1` Studio Shell closure & commit (`TEST_CASES.md`, `WORKLOG.md`)
+- **Problem / Request:** User verified remaining `M1` manual checks (`"checked, commit, and go to m2"`).
+- **Goal:** Record all `M1-1`..`M1-4` `[manual]` checkoffs, commit the complete `M1` Studio Shell milestone cleanly, and start `M2`.
+- **Details:**
+  - Marked `M1-2` and `M1-3` as `[x]` in `docs/tracking/TEST_CASES.md` alongside `M1-1` and `M1-4`.
+  - Appended this closure entry and committed `M1` cleanly under Conventional Commits (`feat(M1): build studio shell, titlebar/menubar, settings IPC, and splitters`).
+  - **Files touched:** `docs/tracking/TEST_CASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** None for `M1`; `M2` (Slides Grid, Live Preview, Transport & Context Menus) now starts.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** Every `M1` automated (`82` renderer + `32` main + `10` E2E) and manual (`M1-1`..`M1-4`) gate passed prior to commit.
+- **Next Steps:** Implement `M2` shared types, `sectiontypes.json` service/IPC, `group-colors` + transport logic, `SlidesGrid`, `PreviewPanel` transport/layer-clear/context menus, and `InspectorPanel` tabs.
+
+
+
+
+
+
+
+

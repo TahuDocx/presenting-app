@@ -1,0 +1,124 @@
+/**
+ * main/services/settings -- Machine and portable library settings validation, merging, and persistence.
+ * Layer: main/services  Rank: 4  (imports shared/types, infra/config, infra/paths, infra/error)
+ * Invariant: Invalid setting patches fail with AppFailure('INVALID_INPUT') before any disk write occurs.
+ */
+import type { LibrarySettings, MachineSettings } from '../../shared/types';
+import { saveLibrarySettings, saveMachineSettings } from '../infra/config';
+import { AppFailure, createAppError } from '../infra/error';
+import { resolveDataPaths } from '../infra/paths';
+import type { DataPaths } from '../infra/paths';
+
+export interface MachinePatchResult {
+  machine: MachineSettings;
+  paths: DataPaths;
+}
+
+/**
+ * Assert that `value` is an integer within `[min, max]`.
+ * Side effect: throws `AppFailure('INVALID_INPUT')` if validation fails.
+ */
+function assertIntegerRange(value: number, min: number, max: number, message: string): void {
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new AppFailure(createAppError('INVALID_INPUT', message));
+  }
+}
+
+/**
+ * Assert that `value` is a finite number within `[min, max]`.
+ * Side effect: throws `AppFailure('INVALID_INPUT')` if validation fails.
+ */
+function assertFiniteRange(value: number, min: number, max: number, message: string): void {
+  if (!Number.isFinite(value) || value < min || value > max) {
+    throw new AppFailure(createAppError('INVALID_INPUT', message));
+  }
+}
+
+/**
+ * Validate, deep-merge, and persist a partial machine settings update, returning updated settings and paths.
+ * Side effect: writes `settings.machine.json` on disk and throws `AppFailure('INVALID_INPUT')` on invalid values.
+ */
+export async function updateMachineSettings(
+  app_data_dir: string,
+  current_machine: MachineSettings,
+  patch: Partial<MachineSettings>
+): Promise<MachinePatchResult> {
+  if (patch.remote?.port !== undefined) {
+    assertIntegerRange(patch.remote.port, 1, 65535, 'Remote port must be between 1 and 65535.');
+  }
+  if (patch.pinLength !== undefined) {
+    assertIntegerRange(patch.pinLength, 4, 8, 'PIN length must be between 4 and 8.');
+  }
+  if (patch.safeAreaPct !== undefined) {
+    assertFiniteRange(patch.safeAreaPct, 0, 15, 'Safe area must be between 0% and 15%.');
+  }
+
+  const next_machine: MachineSettings = {
+    ...current_machine,
+    ...patch,
+    remote: {
+      ...current_machine.remote,
+      ...patch.remote
+    },
+    workspaceLayout: {
+      ...current_machine.workspaceLayout,
+      ...patch.workspaceLayout
+    },
+    schemaVersion: current_machine.schemaVersion
+  };
+
+  const next_paths = resolveDataPaths(app_data_dir, next_machine.libraryFolder);
+  await saveMachineSettings(app_data_dir, next_machine);
+
+  return {
+    machine: next_machine,
+    paths: next_paths
+  };
+}
+
+/**
+ * Validate, merge, and persist a partial portable library settings update.
+ * Side effect: writes `settings.library.json` on disk and throws `AppFailure('INVALID_INPUT')` on invalid values.
+ */
+export async function updateLibrarySettings(
+  data_paths: DataPaths,
+  current_library: LibrarySettings,
+  patch: Partial<LibrarySettings>
+): Promise<LibrarySettings> {
+  if (patch.maxLinesPerSlide !== undefined) {
+    assertIntegerRange(
+      patch.maxLinesPerSlide,
+      1,
+      16,
+      'Max lines per slide must be between 1 and 16.'
+    );
+  }
+  if (patch.versesPerSlide !== undefined) {
+    assertIntegerRange(patch.versesPerSlide, 1, 10, 'Verses per slide must be between 1 and 10.');
+  }
+  if (patch.autoShrinkMinPt !== undefined) {
+    assertFiniteRange(
+      patch.autoShrinkMinPt,
+      8,
+      72,
+      'Auto-shrink minimum size must be between 8 and 72 pt.'
+    );
+  }
+  if (patch.autosaveIntervalMs !== undefined) {
+    assertIntegerRange(
+      patch.autosaveIntervalMs,
+      250,
+      60000,
+      'Autosave interval must be between 250 ms and 60000 ms.'
+    );
+  }
+
+  const next_library: LibrarySettings = {
+    ...current_library,
+    ...patch,
+    schemaVersion: current_library.schemaVersion
+  };
+
+  await saveLibrarySettings(data_paths, next_library);
+  return next_library;
+}

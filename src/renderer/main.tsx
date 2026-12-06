@@ -1,5 +1,5 @@
 /**
- * renderer/main -- M0/M0.1 renderer entrypoint mounting the hardened studio dev-harness root.
+ * renderer/main -- Renderer entrypoint mounting ControlRoot by default and preserving #ui and #harness dev routes.
  * Layer: renderer  Rank: 7  (mounts root window shell)
  * Invariant: Never accesses Node/Electron APIs directly; communicates strictly through window.presenter.
  */
@@ -10,6 +10,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { PresenterBridge } from '../shared/ipc';
 import type { AppInfo } from '../shared/types';
+import { ControlRoot } from './views/control/ControlRoot';
 import { DevHarnessRoot } from './views/control/DevHarnessRoot';
 import { UiGalleryRoot } from './views/gallery/UiGalleryRoot';
 
@@ -49,7 +50,7 @@ function formatShortcutEvent(event: KeyboardEvent): string | null {
 }
 
 /**
- * Mount the root studio harness with M0 contextmenu suppression, shortcut diagnostics, and app info lookup.
+ * Mount the root window shell with M0 contextmenu suppression, shortcut diagnostics, and app info lookup.
  * Side effect: binds document contextmenu suppression and global keydown capture, and invokes IPC via window.presenter.
  */
 function RendererBootstrap() {
@@ -96,7 +97,11 @@ function RendererBootstrap() {
     return <UiGalleryRoot />;
   }
 
-  return <DevHarnessRoot lastShortcut={last_shortcut} appInfo={app_info} />;
+  if (route_hash === '#harness') {
+    return <DevHarnessRoot lastShortcut={last_shortcut} appInfo={app_info} />;
+  }
+
+  return <ControlRoot lastShortcut={last_shortcut} appInfo={app_info} />;
 }
 
 const root_element = document.getElementById('root');

@@ -157,4 +157,23 @@ describe('main/infra/json', () => {
       (err: unknown) => err instanceof AppFailure && err.appError.code === 'SCHEMA_TOO_NEW'
     );
   });
+
+  it('serializes_concurrent_atomic_writes_to_same_path_without_temp_collision', async () => {
+    const file_path = path.join(temp_dir, 'concurrent.json');
+    const payloads: TestDoc[] = [1, 2, 3, 4, 5].map((n) => ({
+      schemaVersion: 1,
+      title: `Write ${n}`,
+      count: n
+    }));
+
+    const now_spy = vi.spyOn(Date, 'now').mockReturnValue(1796502928139);
+    try {
+      await Promise.all(payloads.map((payload) => writeJsonAtomic(file_path, payload)));
+    } finally {
+      now_spy.mockRestore();
+    }
+
+    const loaded = await readJsonFile<TestDoc>(file_path, 1, {});
+    expect(loaded.data).toEqual(payloads[payloads.length - 1]);
+  });
 });

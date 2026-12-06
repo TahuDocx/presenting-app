@@ -4,7 +4,11 @@
  * Invariant: Missing settings files materialize defaults atomically; corrupt or future schemas fail explicitly.
  */
 import type { MigrationStep } from '../../shared/migrate';
-import type { LibrarySettings, MachineSettings } from '../../shared/types';
+import {
+  DEFAULT_WORKSPACE_LAYOUT,
+  type LibrarySettings,
+  type MachineSettings
+} from '../../shared/types';
 import { AppFailure } from './error';
 import { readJsonFile, writeJsonAtomic } from './json';
 import type { DataPaths } from './paths';
@@ -24,7 +28,8 @@ export const DEFAULT_MACHINE_SETTINGS: MachineSettings = {
     port: 7777
   },
   pinLength: 4,
-  safeAreaPct: 0
+  safeAreaPct: 0,
+  workspaceLayout: { ...DEFAULT_WORKSPACE_LAYOUT }
 };
 
 export const DEFAULT_LIBRARY_SETTINGS: LibrarySettings = {
@@ -59,6 +64,12 @@ const MACHINE_SETTINGS_MIGRATORS: Record<number, MigrationStep> = {
         ? (data.remote as Partial<MachineSettings['remote']>)
         : {})
     },
+    workspaceLayout: {
+      ...DEFAULT_WORKSPACE_LAYOUT,
+      ...(typeof data.workspaceLayout === 'object' && data.workspaceLayout !== null
+        ? (data.workspaceLayout as Partial<MachineSettings['workspaceLayout']>)
+        : {})
+    },
     schemaVersion: 1
   })
 };
@@ -77,7 +88,8 @@ const LIBRARY_SETTINGS_MIGRATORS: Record<number, MigrationStep> = {
 function cloneDefaultMachineSettings(): MachineSettings {
   return {
     ...DEFAULT_MACHINE_SETTINGS,
-    remote: { ...DEFAULT_MACHINE_SETTINGS.remote }
+    remote: { ...DEFAULT_MACHINE_SETTINGS.remote },
+    workspaceLayout: { ...DEFAULT_MACHINE_SETTINGS.workspaceLayout }
   };
 }
 
@@ -108,6 +120,10 @@ function mergeMachineSettings(loaded: MachineSettings): MachineSettings {
     remote: {
       ...DEFAULT_MACHINE_SETTINGS.remote,
       ...loaded.remote
+    },
+    workspaceLayout: {
+      ...DEFAULT_MACHINE_SETTINGS.workspaceLayout,
+      ...loaded.workspaceLayout
     }
   };
 }
