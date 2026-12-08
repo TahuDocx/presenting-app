@@ -178,6 +178,7 @@ Tags: **[Core / MVP]** (included in the first release cut), **[Deferred]** (post
 - **[Core / MVP — Pulled Forward (`M33`)]** **Reliability**: **Undo/Redo** (`history-store` command stack for slide/template editor + library actions), debounced **Autosave**, automatic **Backup on app close** (text/JSON-only `.zip`, `backupKeepN` rotation) + manual **Backup / Restore**, and **Crash Recovery** (snapshot of `OutputState` + active playlist restored cleanly after an unclean exit).
 - **[Core / MVP — Pulled Forward (`M42`)]** **Cross-Platform Parity**: single codebase running natively on **Windows, macOS, and Linux** in MVP.
 - **[Deferred — Phase 8]** **NDI Output** (`M34`), **OBS Virtual Cam & Recording workflow + audio `setSinkId` routing** (`M34.1`), **MIDI & OSC** (`M35`), **Presentation HTTP/WS API + Stream Deck** (`M36`/`M36.1`), **Profiles & CCLI log** (`M38`), **Dockable Workspace Panels** (`M38.2`).
+- **[Deferred — Decision Open]** **Pointer Rejection** (toggleable in Settings): prevent a connected wireless presenter pointer / clicker from affecting Presenting App. **Open question before implementation:** choose between (a) two-tier: MVP key-level toggle in `M6`/`M11` (ignore clicker-only keys like `PageUp`/`PageDown`/media keys, pure TS) + Phase 8 per-device HID rejection via `napi-rs`; (b) Phase 8 per-device HID rejection only (Windows `WM_INPUT` Raw Input without admin, macOS `IOHIDManager` requiring Input Monitoring permission, Linux Wayland `evdev`/group opt-in — required because pure Electron/Chromium `keydown` cannot separate physical USB HID keyboard devices sending `ArrowLeft`/`ArrowRight`/`Space`); (c) key-level clicker rejection only; or (d) clarify if mouse/touch pointer rejection is also needed.
 
 ---
 
@@ -339,7 +340,7 @@ presenting-app/
   - Verify: **[auto]** path/codec detection + FFmpeg command builder + playlist CRUD; **[manual]** import `.mov`/HEVC → transcodes & plays smoothly behind lyrics; build/save/reopen service playlist; right-click menus work on media & playlist rows.
 
 - **M6 — Show States & Rebindable Keyboard Shortcuts**
-  - Instant `program / logo / black / clear` states (`settings.logoMedia`), `shortcuts.json` + Shortcut Recorder UI, automatic suppression when focus is inside inputs/editors. Default keymap (`Space`/`→`, `←`, `↓`/`↑`, `Ctrl/Cmd+B` Black, `Ctrl/Cmd+L` Logo, `Ctrl/Cmd+K` Clear All, `1–9` sections, `F1` Countdown overlay, `F2–F4` Output/Stage/Confidence, `F5` Countdown Start/Pause toggle, `Shift+F5` Countdown Reset, Quick Text Slide `Ctrl/Cmd+Shift+T`).
+  - Instant `program / logo / black / clear` states (`settings.logoMedia`), `shortcuts.json` + Shortcut Recorder UI supporting **multiple shortcuts per action** (`Record<ActionId, string[]>`, e.g., `nextSlide: ['Space', 'ArrowRight']`) plus a **quick Prev/Next arrow-direction preset** (`Left / Right (← / →)` vs `Up / Down (↑ / ↓)`), with automatic suppression when focus is inside inputs/editors or arrow-navigable widgets (tabs, menus, splitters, sliders). Default keymap (`Space`/`→`, `←`, `↓`/`↑` configurable via quick preset, `Ctrl/Cmd+B` Black, `Ctrl/Cmd+L` Logo, `Ctrl/Cmd+K` Clear All, `Ctrl/Cmd+J` Bottom Bin, `1–9` sections, `F1` Countdown overlay, `F2–F4` Output/Stage/Confidence, `F5` Countdown Start/Pause toggle, `Shift+F5` Countdown Reset, Quick Text Slide `Ctrl/Cmd+Shift+T`).
   - Verify: **[auto]** keymap parser + input-focus guard + action dispatch; **[manual]** show states switch & restore cleanly; shortcuts never hijack typing in text fields.
 
 - **M6.1 — Library Organization & Folder Watcher**
@@ -382,7 +383,7 @@ presenting-app/
   - Verify: **[auto]** countdown/timer state machine & zero-hold math; **[manual]** rearrange Stage layout + run target-time & duration countdowns.
 
 - **M11 — Quick-Edit, Song Arrangements, Settings Modal & Library Lock**
-  - `serializeLyrics` round-trip; right-click `QuickEditModal`; visual Song Arrangement chip editor; `copyright` layout element; full offline + system **Font Picker**; tabbed **Settings Modal** (`General · Display/Output · Bible · Media · Audio · Remote · Reliability · Shortcuts`; `Display/Output` holds `backgroundPriority` and `emptyBackground`, `Media` holds `mediaClickBehavior`, `General` holds `autoShrinkMinPt`) writing machine vs portable JSON; advisory `library.lock` (read-only fallback + stale-lock override).
+  - `serializeLyrics` round-trip; right-click `QuickEditModal`; visual Song Arrangement chip editor; `copyright` layout element; full offline + system **Font Picker**; tabbed **Settings Modal** (`General · Display/Output · Bible · Media · Audio · Remote · Reliability · Shortcuts`; `Display/Output` holds `backgroundPriority` and `emptyBackground`, `Media` holds `mediaClickBehavior`, `General` holds `autoShrinkMinPt`, `Shortcuts` exposes the Prev/Next `Left/Right` vs `Up/Down` arrow quick setting and multi-binding shortcut recorder) writing machine vs portable JSON; advisory `library.lock` (read-only fallback + stale-lock override).
   - Verify: **[auto]** `parse → serialize → parse` lyrics round-trip + arrangement deck expansion + lockfile state machine; **[manual]** quick-edit, arrangement reorder, relocate `libraryFolder`, read-only prompt when locked.
 
 - **M33 — Reliability: Undo/Redo, Autosave, Backup/Restore & Crash Recovery** *(Pulled into MVP)*
@@ -466,6 +467,7 @@ presenting-app/
 - **M34 — NDI Output** (expose each Output screen as an NDI network video source; virtual camera achieved cleanly via OBS NDI → OBS Virtual Camera with zero kernel drivers).
 - **M34.1 — OBS Recording Workflow & Audio Device Routing** (Web Audio `setSinkId` output-device selector + documented zero-overhead OBS recording workflow, or optional `MediaRecorder`/FFmpeg capture).
 - **M35 — MIDI & OSC Triggers** (bi-directional MIDI note/CC and OSC message mapping).
+- **M35.1 *(Deferred — Decision Open)* — Hardware Presenter Pointer Rejection** (toggleable in Settings; see Section N and `PHASES.md` Deferred Decisions for the open scope question: pure-TS key-level clicker filter vs OS HID/Raw Input per-device rejection via `napi-rs`).
 - **M36 / M36.1 — Local Presentation HTTP/WS API + Stream Deck / Companion** (works plugin-free via HTTP/Hotkey in `M36`; dedicated Stream Deck plugin in `M36.1`).
 - **M37 — Desktop/Window Capture & Web/URL Backgrounds** (Electron `desktopCapturer` picker + sandboxed live URL layer).
 - **M38 — Operator Profiles & CCLI Reporting** (per-venue/operator settings profiles + exportable CCLI song usage logs).

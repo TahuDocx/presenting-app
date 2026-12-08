@@ -9,6 +9,7 @@ import type {
   LibrarySettings,
   MachineSettings,
   OutputState,
+  SectionTypeDef,
   Settings
 } from './types';
 
@@ -22,6 +23,8 @@ export const IPC_CHANNELS = {
   SETTINGS_GET: 'settings:get',
   SETTINGS_SAVE_MACHINE: 'settings:saveMachine',
   SETTINGS_SAVE_LIBRARY: 'settings:saveLibrary',
+  SECTION_TYPES_GET: 'sectionTypes:get',
+  SECTION_TYPES_SAVE: 'sectionTypes:save',
   OUTPUT_BROADCAST: 'output:broadcast',
   OUTPUT_GET: 'output:get',
   OUTPUT_STATE: 'output:state'
@@ -37,6 +40,8 @@ export interface PresenterBridge {
   getSettings(): Promise<IpcResult<Settings>>;
   saveMachineSettings(patch: Partial<MachineSettings>): Promise<IpcResult<MachineSettings>>;
   saveLibrarySettings(patch: Partial<LibrarySettings>): Promise<IpcResult<LibrarySettings>>;
+  getSectionTypes(): Promise<IpcResult<SectionTypeDef[]>>;
+  saveSectionTypes(types: SectionTypeDef[]): Promise<IpcResult<SectionTypeDef[]>>;
   broadcastOutput(state: OutputState): Promise<IpcResult<OutputState>>;
   getOutputState(): Promise<IpcResult<OutputState>>;
   onOutputState(listener: (state: OutputState) => void): () => void;

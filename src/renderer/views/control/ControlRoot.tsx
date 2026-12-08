@@ -8,6 +8,7 @@ import IconClock from '@tabler/icons-react/icons/IconClock';
 import IconPhoto from '@tabler/icons-react/icons/IconPhoto';
 import IconTemplate from '@tabler/icons-react/icons/IconTemplate';
 import IconVolume from '@tabler/icons-react/icons/IconVolume';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import type { AppInfo } from '../../../shared/types';
 import { useControlStore } from '../../model/stores/control-store';
@@ -40,6 +41,47 @@ function isEditableTarget(target: EventTarget | null): boolean {
     tag_name === 'select' ||
     target.isContentEditable
   );
+}
+
+function isArrowNavigationTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  return Boolean(
+    target.closest(
+      '[role="tablist"], [role="menubar"], [role="menu"], [role="listbox"], [role="radiogroup"], [role="separator"], [role="slider"]'
+    )
+  );
+}
+
+function isSpaceActivationTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  return Boolean(
+    target.closest(
+      'button, a[href], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="checkbox"], [role="switch"], [role="radio"], [role="option"], [role="combobox"], [role="tab"]'
+    )
+  );
+}
+
+function handleRootMouseClick(event: ReactMouseEvent<HTMLDivElement>): void {
+  // Pointer clicks (detail > 0) blur action buttons/tabs so Space advances slides instead of re-clicking them.
+  if (event.detail <= 0 || !(event.target instanceof HTMLElement)) {
+    return;
+  }
+  const interactive = event.target.closest('button, [role="tab"]');
+  if (!(interactive instanceof HTMLElement)) {
+    return;
+  }
+  if (
+    interactive.hasAttribute('aria-haspopup') ||
+    interactive.getAttribute('role') === 'combobox' ||
+    interactive.closest('[role="menu"], [role="listbox"], [role="menubar"]')
+  ) {
+    return;
+  }
+  interactive.blur();
 }
 
 function buildStudioPanelRegistry(): PanelRegistry {
@@ -171,7 +213,7 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (isEditableTarget(event.target)) {
+      if (event.repeat || isEditableTarget(event.target)) {
         return;
       }
       if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
@@ -191,6 +233,27 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
         } else if (event.key === 'F4') {
           event.preventDefault();
           useControlStore.getState().toggleOutputWindow('confidence');
+        } else if (
+          event.key === 'ArrowLeft' &&
+          !event.defaultPrevented &&
+          !isArrowNavigationTarget(event.target)
+        ) {
+          event.preventDefault();
+          useControlStore.getState().stepSlide('prev');
+        } else if (
+          event.key === 'ArrowRight' &&
+          !event.defaultPrevented &&
+          !isArrowNavigationTarget(event.target)
+        ) {
+          event.preventDefault();
+          useControlStore.getState().stepSlide('next');
+        } else if (
+          (event.key === ' ' || event.code === 'Space') &&
+          !event.defaultPrevented &&
+          !isSpaceActivationTarget(event.target)
+        ) {
+          event.preventDefault();
+          useControlStore.getState().stepSlide('next');
         }
       }
     };
@@ -205,6 +268,7 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
     <div
       className="studio-root"
       data-testid="studio-root"
+      onClick={handleRootMouseClick}
       onContextMenu={(event) => event.preventDefault()}
     >
       <TitleBar appInfo={appInfo} onOpenErrorLog={() => setErrorLogOpen(true)} />

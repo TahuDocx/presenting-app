@@ -23,6 +23,7 @@ export interface DataPaths {
   confidenceLayoutsDir: string;
   libraryDb: string;
   libraryLock: string;
+  sectionTypesFile: string;
   recoveryFile: string;
 }
 
@@ -63,6 +64,7 @@ export function resolveDataPaths(app_data_dir: string, library_folder?: string |
     confidenceLayoutsDir: path.join(library_dir, 'confidencelayouts'),
     libraryDb: path.join(library_dir, 'library.sqlite'),
     libraryLock: path.join(library_dir, 'library.lock'),
+    sectionTypesFile: path.join(library_dir, 'sectiontypes.json'),
     recoveryFile: path.join(normalized_app_data, 'session.recovery.json')
   };
 }

@@ -1,19 +1,72 @@
 /**
  * renderer/views/control/InspectorPanel -- Right-bottom switched single-panel Inspector (Groups | Metadata | Overlays).
- * Layer: renderer/views/control  Rank: 5  (composes views/ui/* and control-store)
- * Invariant: Single-panel switched Radix Tabs with no duplicate jump list; monospace restricted to numeric values.
+ * Layer: renderer/views/control  Rank: 5  (composes views/ui/*, group-colors, control/output/settings stores)
+ * Invariant: Single-panel switched Radix Tabs with no duplicate jump list; monospace restricted to numeric/code values.
  */
-import type { InspectorTabId } from '../../../shared/types';
+import type { EndOfDeckAction, InspectorTabId, TimerState } from '../../../shared/types';
 import { useControlStore } from '../../model/stores/control-store';
-import { Badge, Tabs } from '../ui';
-import type { TabItem } from '../ui';
+import { useOutputStore } from '../../model/stores/output-store';
+import { useSettingsStore } from '../../model/stores/settings-store';
+import { getSectionColorVar } from '../../render/group-colors';
+import { Badge, Button, EmptyState, Select, Tabs } from '../ui';
+import type { SelectOption, TabItem } from '../ui';
+
+const END_OF_DECK_OPTIONS: SelectOption[] = [
+  { value: 'stop', label: 'Stop at last slide' },
+  { value: 'clear', label: 'Clear lyrics' },
+  { value: 'advance', label: 'Advance to next item' }
+];
+
+function formatCountdownDisplay(timers: readonly TimerState[]): string {
+  const active_timer = timers.find((timer) => timer.kind === 'countdown' || timer.showOnOutput);
+  if (!active_timer) {
+    return '05:00';
+  }
+  if (active_timer.endMessage) {
+    return active_timer.endMessage;
+  }
+  const ms = active_timer.pausedRemainingMs ?? active_timer.durationMs ?? 300000;
+  const total_seconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(total_seconds / 60);
+  const seconds = total_seconds % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
 
 /**
- * Render the Right Inspector with single-panel switched Tabs for Groups, Metadata, and Overlays.
+ * Render the Right Inspector with single-panel switched Tabs for Groups (section-type editor),
+ * Metadata (deck info + End of Deck policy), and Overlays (live layer status + quick Clear).
+ * Side effect: updates section types, library settings, and cleared output layers via stores.
  */
 export function InspectorPanel() {
   const inspector_tab = useControlStore((s) => s.inspectorTab);
+  const active_deck = useControlStore((s) => s.activeDeck);
+  const section_types = useControlStore((s) => s.sectionTypes);
+  const output_locked = useControlStore((s) => s.outputLocked);
   const setInspectorTab = useControlStore((s) => s.setInspectorTab);
+  const setSectionType = useControlStore((s) => s.setSectionType);
+
+  const end_of_deck_action = useSettingsStore((s) => s.library.endOfDeckAction);
+  const updateLibrarySettings = useSettingsStore((s) => s.updateLibrarySettings);
+
+  const output_state = useOutputStore((s) => s.outputState);
+  const clearLayer = useOutputStore((s) => s.clearLayer);
+
+  const section_type_options: SelectOption[] = section_types.map((st) => ({
+    value: st.id,
+    label: st.label
+  }));
+
+  const content_live =
+    !output_state.cleared.content &&
+    (output_state.content.lines.length > 0 || (output_state.content.elements?.length ?? 0) > 0);
+  const bg_live =
+    !output_state.cleared.bg &&
+    (output_state.background !== null || output_state.emptyBackground !== null);
+  const message_live = !output_state.cleared.message && Boolean(output_state.message?.visible);
+  const ticker_live =
+    message_live && output_state.message?.mode === 'scroll';
+  const countdown_live =
+    !output_state.cleared.overlay && output_state.timers.some((timer) => timer.showOnOutput);
 
   const tabs: TabItem[] = [
     {
@@ -21,20 +74,33 @@ export function InspectorPanel() {
       label: 'Groups',
       content: (
         <div data-testid="inspector-panel-groups">
-          <div className="studio-section-tags">
-            <div className="studio-section-pill">
-              <span className="studio-section-swatch studio-section-swatch--verse" />
-              <span>Verse</span>
+          {!active_deck || active_deck.sections.length === 0 ? (
+            <EmptyState
+              title="No sections"
+              description="Select an item to assign section group types."
+            />
+          ) : (
+            <div className="studio-group-list">
+              {active_deck.sections.map((section) => (
+                <div key={section.id} className="studio-group-row">
+                  <div className="studio-group-row-label">
+                    <span
+                      className="studio-section-swatch"
+                      style={{ backgroundColor: getSectionColorVar(section.type, section_types) }}
+                      aria-hidden="true"
+                    />
+                    <span>{section.label}</span>
+                  </div>
+                  <Select
+                    ariaLabel={`Section type for ${section.label}`}
+                    value={section.type}
+                    options={section_type_options}
+                    onValueChange={(next_type) => setSectionType(section.id, next_type)}
+                  />
+                </div>
+              ))}
             </div>
-            <div className="studio-section-pill">
-              <span className="studio-section-swatch studio-section-swatch--chorus" />
-              <span>Chorus</span>
-            </div>
-            <div className="studio-section-pill">
-              <span className="studio-section-swatch studio-section-swatch--bridge" />
-              <span>Bridge</span>
-            </div>
-          </div>
+          )}
         </div>
       )
     },
@@ -44,15 +110,26 @@ export function InspectorPanel() {
       content: (
         <div className="studio-meta-grid" data-testid="inspector-panel-metadata">
           <span className="studio-meta-label">Title</span>
-          <span className="studio-meta-value">No item selected</span>
+          <span className="studio-meta-value">{active_deck?.title ?? 'No item selected'}</span>
           <span className="studio-meta-label">Author</span>
-          <span className="studio-meta-value">--</span>
+          <span className="studio-meta-value">{active_deck?.author ?? '--'}</span>
           <span className="studio-meta-label">Key</span>
-          <span className="studio-meta-value">Key: G</span>
+          <span className="studio-meta-value">
+            {active_deck?.key ? `Key: ${active_deck.key}` : '--'}
+          </span>
           <span className="studio-meta-label">CCLI</span>
-          <span className="studio-meta-value studio-mono">--</span>
+          <span className="studio-meta-value studio-mono">{active_deck?.ccli ?? '--'}</span>
           <span className="studio-meta-label">Copyright</span>
-          <span className="studio-meta-value">--</span>
+          <span className="studio-meta-value">{active_deck?.copyright ?? '--'}</span>
+          <span className="studio-meta-label">End of Deck</span>
+          <Select
+            ariaLabel="End of Deck"
+            value={end_of_deck_action}
+            options={END_OF_DECK_OPTIONS}
+            onValueChange={(next_action) => {
+              void updateLibrarySettings({ endOfDeckAction: next_action as EndOfDeckAction });
+            }}
+          />
         </div>
       )
     },
@@ -62,16 +139,61 @@ export function InspectorPanel() {
       content: (
         <div data-testid="inspector-panel-overlays">
           <div className="studio-overlay-row">
-            <span>Lower-third message</span>
-            <Badge tone="neutral">Off</Badge>
+            <span>Content</span>
+            <div className="studio-overlay-actions">
+              <Badge tone={content_live ? 'accent' : 'neutral'}>
+                {content_live ? 'Live' : output_state.cleared.content ? 'Cleared' : 'Empty'}
+              </Badge>
+              <Button size="sm" variant="ghost" onClick={() => clearLayer('content')}>
+                Clear
+              </Button>
+            </div>
           </div>
           <div className="studio-overlay-row">
-            <span>Countdown timer</span>
-            <span className="studio-mono">05:00</span>
+            <span>Background</span>
+            <div className="studio-overlay-actions">
+              <Badge tone={bg_live ? 'accent' : 'neutral'}>
+                {bg_live ? 'Live' : output_state.cleared.bg ? 'Cleared' : 'None'}
+              </Badge>
+              <Button size="sm" variant="ghost" onClick={() => clearLayer('bg')}>
+                Clear
+              </Button>
+            </div>
+          </div>
+          <div className="studio-overlay-row">
+            <span>Lower-third message</span>
+            <div className="studio-overlay-actions">
+              <Badge tone={message_live ? 'accent' : 'neutral'}>
+                {message_live ? 'Live' : 'Off'}
+              </Badge>
+              <Button size="sm" variant="ghost" onClick={() => clearLayer('message')}>
+                Clear
+              </Button>
+            </div>
+          </div>
+          <div className="studio-overlay-row">
+            <span>Countdown</span>
+            <div className="studio-overlay-actions">
+              <span className="studio-mono">{formatCountdownDisplay(output_state.timers)}</span>
+              <Badge tone={countdown_live ? 'accent' : 'neutral'}>
+                {countdown_live ? 'Live' : 'Idle'}
+              </Badge>
+              <Button size="sm" variant="ghost" onClick={() => clearLayer('overlay')}>
+                Clear
+              </Button>
+            </div>
           </div>
           <div className="studio-overlay-row">
             <span>Ticker</span>
-            <Badge tone="neutral">Idle</Badge>
+            <Badge tone={ticker_live ? 'accent' : 'neutral'}>
+              {ticker_live ? 'Active' : 'Idle'}
+            </Badge>
+          </div>
+          <div className="studio-overlay-row">
+            <span>Output Lock</span>
+            <Badge tone={output_locked ? 'warning' : 'neutral'}>
+              {output_locked ? 'Locked' : 'Unlocked'}
+            </Badge>
           </div>
         </div>
       )

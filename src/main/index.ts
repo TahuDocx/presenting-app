@@ -18,6 +18,7 @@ import {
   setupApplicationMenu
 } from './infra/windows';
 import { registerOutputIpc } from './ipc/output';
+import { registerSectionTypesIpc } from './ipc/section-types';
 import { registerSettingsIpc } from './ipc/settings';
 
 const custom_user_data = process.env.PRESENTING_APP_USER_DATA?.trim();
@@ -111,6 +112,7 @@ if (!has_single_instance_lock) {
 
     registerOutputIpc(app_state, onIpcError);
     registerSettingsIpc(app_state, onIpcError);
+    registerSectionTypesIpc(app_state, onIpcError);
 
     ipcMain.handle(IPC_CHANNELS.APP_INFO, () =>
       handleIpc<AppInfo>(

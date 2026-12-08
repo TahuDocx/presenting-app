@@ -239,77 +239,83 @@ test.describe('M1 Studio Shell, Persistence & Error Toast', () => {
       expect(Math.abs(lock_box.width - narrowed_clear_all_box.width)).toBeLessThanOrEqual(2);
     }
 
-    // Drag Preview/Inspector splitter DOWN (make Preview tall) and confirm stage stays pinned to top and Prev stays attached directly below Preview
-    const splitter = page.getByRole('separator', { name: 'Resize Preview and Inspector panels' });
-    const down_splitter_box = await splitter.boundingBox();
-    expect(down_splitter_box).not.toBeNull();
-    if (down_splitter_box) {
-      await page.mouse.move(
-        down_splitter_box.x + down_splitter_box.width / 2,
-        down_splitter_box.y + down_splitter_box.height / 2
-      );
-      await page.mouse.down();
-      await page.mouse.move(
-        down_splitter_box.x + down_splitter_box.width / 2,
-        down_splitter_box.y + 120,
-        { steps: 6 }
-      );
-      await page.mouse.up();
+    // Confirm Preview panel hugs its items tightly right above Inspector (no vertical dead space)
+    const narrowed_preview_box = await page.getByTestId('panel-preview').boundingBox();
+    const narrowed_layer_row_box = await page.getByTestId('preview-layer-clear-row').boundingBox();
+    const narrowed_inspector_box = await page.getByTestId('panel-inspector').boundingBox();
+    expect(narrowed_preview_box).not.toBeNull();
+    expect(narrowed_layer_row_box).not.toBeNull();
+    expect(narrowed_inspector_box).not.toBeNull();
+    if (
+      narrowed_preview_box &&
+      narrowed_stage_box &&
+      narrowed_layer_row_box &&
+      narrowed_inspector_box
+    ) {
+      expect(narrowed_stage_box.y - narrowed_preview_box.y).toBeLessThanOrEqual(56);
+      expect(
+        narrowed_inspector_box.y - (narrowed_layer_row_box.y + narrowed_layer_row_box.height)
+      ).toBeLessThanOrEqual(20);
+    }
+
+    // Drag Right sidebar splitter LEFT (-140px) to widen column -> Preview grows and still hugs tightly above Inspector
+    if (right_splitter_box) {
+      const widened_start = await right_col_splitter.boundingBox();
+      expect(widened_start).not.toBeNull();
+      if (widened_start) {
+        await page.mouse.move(
+          widened_start.x + widened_start.width / 2,
+          widened_start.y + widened_start.height / 2
+        );
+        await page.mouse.down();
+        await page.mouse.move(widened_start.x - 140, widened_start.y + widened_start.height / 2, {
+          steps: 6
+        });
+        await page.mouse.up();
+      }
     }
 
     const preview_panel_box = await page.getByTestId('panel-preview').boundingBox();
     const stage_box = await page.getByTestId('preview-stage').boundingBox();
     const clear_all_box = await page.getByRole('button', { name: 'Clear All' }).boundingBox();
-    const tall_prev_box = await page.getByRole('button', { name: 'Prev' }).boundingBox();
-    const tall_next_group_box = await page.getByRole('button', { name: 'Next Group' }).boundingBox();
-    const tall_lock_box = await page.getByRole('button', { name: 'Output Lock (M2)' }).boundingBox();
+    const wide_prev_box = await page.getByRole('button', { name: 'Prev' }).boundingBox();
+    const wide_next_group_box = await page.getByRole('button', { name: 'Next Group' }).boundingBox();
+    const wide_lock_box = await page.getByRole('button', { name: 'Output Lock (M2)' }).boundingBox();
+    const wide_layer_row_box = await page.getByTestId('preview-layer-clear-row').boundingBox();
+    const inspector_box = await page.getByTestId('panel-inspector').boundingBox();
     expect(preview_panel_box).not.toBeNull();
     expect(stage_box).not.toBeNull();
     expect(clear_all_box).not.toBeNull();
-    expect(tall_prev_box).not.toBeNull();
-    expect(tall_next_group_box).not.toBeNull();
-    expect(tall_lock_box).not.toBeNull();
+    expect(wide_prev_box).not.toBeNull();
+    expect(wide_next_group_box).not.toBeNull();
+    expect(wide_lock_box).not.toBeNull();
+    expect(wide_layer_row_box).not.toBeNull();
+    expect(inspector_box).not.toBeNull();
     if (
       preview_panel_box &&
+      narrowed_stage_box &&
       stage_box &&
       clear_all_box &&
-      tall_prev_box &&
-      tall_next_group_box &&
-      tall_lock_box
+      wide_prev_box &&
+      wide_next_group_box &&
+      wide_lock_box &&
+      wide_layer_row_box &&
+      inspector_box
     ) {
+      expect(stage_box.width).toBeGreaterThan(narrowed_stage_box.width);
       expect(stage_box.y - preview_panel_box.y).toBeLessThanOrEqual(56);
-      expect(tall_prev_box.y - (stage_box.y + stage_box.height)).toBeLessThanOrEqual(20);
-      expect(Math.abs(tall_prev_box.x - stage_box.x)).toBeLessThanOrEqual(2);
-      expect(tall_next_group_box.x + tall_next_group_box.width).toBeLessThanOrEqual(
+      expect(wide_prev_box.y - (stage_box.y + stage_box.height)).toBeLessThanOrEqual(20);
+      expect(Math.abs(wide_prev_box.x - stage_box.x)).toBeLessThanOrEqual(2);
+      expect(wide_next_group_box.x + wide_next_group_box.width).toBeLessThanOrEqual(
         stage_box.x + stage_box.width + 1
       );
-      expect(tall_lock_box.y - (clear_all_box.y + clear_all_box.height)).toBeGreaterThanOrEqual(4);
-      expect(tall_lock_box.y - (clear_all_box.y + clear_all_box.height)).toBeLessThanOrEqual(10);
-      expect(Math.abs(tall_lock_box.x - clear_all_box.x)).toBeLessThanOrEqual(2);
-      expect(Math.abs(tall_lock_box.width - clear_all_box.width)).toBeLessThanOrEqual(2);
-    }
-
-    // Drag Preview/Inspector splitter far UP and confirm transport grid stays completely above Inspector
-    const splitter_box = await splitter.boundingBox();
-    expect(splitter_box).not.toBeNull();
-    if (splitter_box) {
-      await page.mouse.move(
-        splitter_box.x + splitter_box.width / 2,
-        splitter_box.y + splitter_box.height / 2
-      );
-      await page.mouse.down();
-      await page.mouse.move(splitter_box.x + splitter_box.width / 2, splitter_box.y - 300, {
-        steps: 6
-      });
-      await page.mouse.up();
-    }
-
-    const up_prev_box = await page.getByRole('button', { name: 'Prev' }).boundingBox();
-    const inspector_box = await page.getByTestId('panel-inspector').boundingBox();
-    expect(up_prev_box).not.toBeNull();
-    expect(inspector_box).not.toBeNull();
-    if (up_prev_box && inspector_box) {
-      expect(up_prev_box.y + up_prev_box.height).toBeLessThanOrEqual(inspector_box.y + 1);
+      expect(wide_lock_box.y - (clear_all_box.y + clear_all_box.height)).toBeGreaterThanOrEqual(4);
+      expect(wide_lock_box.y - (clear_all_box.y + clear_all_box.height)).toBeLessThanOrEqual(10);
+      expect(Math.abs(wide_lock_box.x - clear_all_box.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(wide_lock_box.width - clear_all_box.width)).toBeLessThanOrEqual(2);
+      expect(
+        inspector_box.y - (wide_layer_row_box.y + wide_layer_row_box.height)
+      ).toBeLessThanOrEqual(20);
     }
   });
 });

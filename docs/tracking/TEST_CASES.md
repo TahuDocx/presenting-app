@@ -11,7 +11,7 @@ Legend:
 - 🔲 **Manual — operator runs & checks** (never pre-checked by an agent!)
 - ⬜ **Not built yet**
 
-Last run: *2026-12-06 — `typecheck`, `lint`, `check:deps`, `build` green; `82` renderer Vitest + `32` main Vitest + `10` Electron E2E passing (`M0`–`M1` automated gates green).*
+Last run: *2026-12-09 — `typecheck`, `lint`, `check:deps`, `build` green; `114` renderer Vitest + `37` main Vitest + `12` Electron E2E passing (`M0`–`M2` automated gates green).*
 
 ---
 
@@ -47,14 +47,17 @@ Last run: *2026-12-06 — `typecheck`, `lint`, `check:deps`, `build` green; `82`
 | A5 | `config` (5) | [config.test.ts](../../tests/main/infra/config.test.ts) | Machine vs portable library settings defaults, persistence, and `schemaVersion` migration |
 | A6 | `state` (5) | [state.test.ts](../../tests/main/infra/state.test.ts) | `AppState` mirror, D21/D22/D23 defaults & `emptyBackground` resolution, multi-sink fan-out, destroyed sink pruning |
 | A7 | `settings` service (5) | [settings.test.ts](../../tests/main/services/settings.test.ts) | Machine/library validation ranges, deep-merge `remote`/`workspaceLayout`, `libraryFolder` path updates, atomic disk persistence |
+| A8 | `section-types` service (5) | [section-types.test.ts](../../tests/main/services/section-types.test.ts) | `sectiontypes.json` default materialization, v0 migration, unique/token/hex validation, atomic persistence |
 | C1 | `output-diff` (7) | [output-diff.test.ts](../../tests/renderer/render/output-diff.test.ts) | Per-layer slice diffing, D21 same-`src` & `cleared.bg` stability, D23 `emptyBackground` effective diffing |
 | C2 | `OutputView` (7) | [OutputView.test.tsx](../../tests/renderer/render/OutputView.test.tsx) | D21 null default & `cleared.bg` hides slide-owned bg, no duplicate video on promoted bg, D22 `backgroundPriority`, D23 `emptyBackground` fallback, D6 `muteMedia` & `isThumbnail` |
-| C3 | `output-store` (5) | [output-store.test.ts](../../tests/renderer/stores/output-store.test.ts) | Persistent slide-triggered backgrounds, `clearLayer('bg')` keeps following plain slides empty, D22 `backgroundPriority='media'`, `rev` & IPC broadcast |
+| C3 | `output-store` (7) | [output-store.test.ts](../../tests/renderer/stores/output-store.test.ts) | Persistent slide-triggered backgrounds, `clearLayer('bg')` keeps following plain slides empty, D22 `backgroundPriority='media'`, `Black`/`Logo` mutually exclusive overrides, independent `Clear` hold (`clearHeld` + double-click release), `rev` & IPC broadcast |
 | C4 | `resize` math (10) | [resize.test.ts](../../tests/renderer/lib/resize.test.ts) | Horizontal column (incl. dynamic `min_override_px` lock), vertical split percentage with min top/bottom px bounds, BottomBin height bounds, NaN safety, and center/top workspace protection |
 | C5 | `toasts-store` (4) | [toasts-store.test.ts](../../tests/renderer/stores/toasts-store.test.ts) | Visible toast cap, dismiss/clear, error log history, and non-blocking `reportError` bridge forwarding |
 | C6 | `settings-store` (5) | [settings-store.test.ts](../../tests/renderer/stores/settings-store.test.ts) | Settings hydration, workspace layout clamping/saving, Dark/Light `data-theme` sync, IPC error preservation |
-| C7 | `control-store` (5) | [control-store.test.ts](../../tests/renderer/stores/control-store.test.ts) | Studio initialization, output/mode/inspector switches, BottomBin toggle, forced IPC error toast reporting |
-| C8 | `workspace-shell` (10) | [workspace-shell.test.tsx](../../tests/renderer/views/workspace-shell.test.tsx) | 10-panel `PanelRegistry`, integrated 6-menu `TitleBar`, macOS vs Win/Linux controls, switched Inspector tabs, BottomBin collapse, `F2–F4`/`Ctrl+J` shortcuts + input suppression, forced error toast |
+| C7 | `control-store` (13) | [control-store.test.ts](../../tests/renderer/stores/control-store.test.ts) | Studio initialization, output/mode/inspector switches, BottomBin toggle, forced IPC error toast, live deck transport, `presentSlideAt` hold/release rules, Output Lock, section recoloring, duplicate/delete slide |
+| C8 | `workspace-shell` (13) | [workspace-shell.test.tsx](../../tests/renderer/views/workspace-shell.test.tsx) | 10-panel `PanelRegistry`, integrated 6-menu `TitleBar`, macOS vs Win/Linux controls, switched Inspector tabs, BottomBin collapse, `F2–F4`/`Ctrl+J`/`ArrowLeft`/`ArrowRight`/`Space` shortcuts, key-repeat ignore, mouse-click button/tab blur, input/widget suppression, forced error toast |
+| C9 | `group-colors` (11) | [group-colors.test.ts](../../tests/renderer/render/group-colors.test.ts) | Built-in `--section-*` token resolution, arrangement flattening, `prev`/`next`/`next-group` transport & `endOfDeckAction` rules |
+| C10 | `slides-preview` (8) | [slides-preview.test.tsx](../../tests/renderer/views/slides-preview.test.tsx) | 16:9 `SlidesGrid` + FigCraft grouped `SlidesList`, slide click-to-live & double-click `Clear` release, independent `Clear` hold vs mutually exclusive `Black`/`Logo`, Slide Card & Preview canvas `<ContextMenu>`, transport & Output Lock, per-layer clear, Inspector section/metadata/overlays tabs |
 | B1 | `ui/atoms` (18) | [atoms.test.tsx](../../tests/renderer/ui/atoms.test.tsx) | All 12 Atom & Control primitives (`Button`, `IconButton`, `Toggle`, `Checkbox`, `Radio`, `Spinner`, `Divider`, `Badge`, `Chip`, `Card`, `NumberInput`, `Slider`) |
 | B2 | `ui/overlays` (11) | [overlays.test.tsx](../../tests/renderer/ui/overlays.test.tsx) | All 10 Overlay, Menu & Input primitives + 7-item dark portaled `<ContextMenu>` on `TextInput` & `Textarea` |
 | E1 | `launches_with_presenter_bridge_sandboxed_and_writes_startup_log` | [m0-lockdown.spec.ts](../../tests/e2e/m0-lockdown.spec.ts) | Control window launches sandboxed (`contextIsolation`), exposes `window.presenter`, writes startup log |
@@ -66,7 +69,9 @@ Last run: *2026-12-06 — `typecheck`, `lint`, `check:deps`, `build` green; `82`
 | E7 | `renders_workspace_6_menubar_items_and_dark_textinput_context_menu` | [m1-studio-shell.spec.ts](../../tests/e2e/m1-studio-shell.spec.ts) | Control studio mounts all 6 Menubar items and opens 7-item dark `ContextMenu` on Library search `TextInput` |
 | E8 | `persists_bottom_bin_tab_collapse_and_theme_across_app_restart` | [m1-studio-shell.spec.ts](../../tests/e2e/m1-studio-shell.spec.ts) | BottomBin active tab, collapsed state, and Dark/Light theme persist across Electron app restart |
 | E9 | `help_force_ipc_error_test_shows_alert_toast_and_writes_disk_log` | [m1-studio-shell.spec.ts](../../tests/e2e/m1-studio-shell.spec.ts) | `Help -> Force IPC Error Test` renders non-blocking alert toast and writes entry to disk log |
-| E10 | `clamps_preview_splitter_above_transport_and_triggers_F2_F4_Ctrl_J_shortcuts` | [m1-studio-shell.spec.ts](../../tests/e2e/m1-studio-shell.spec.ts) | `F2–F4` toggle Output/Stage/Confidence, `Ctrl+J` toggles Bottom Bin, dynamic right-column shrink locks when `Next Group` meets Preview edge, `Lock` aligns in state column, Preview/Inspector splitter stops above `Prev` |
+| E10 | `clamps_preview_splitter_above_transport_and_triggers_F2_F4_Ctrl_J_shortcuts` | [m1-studio-shell.spec.ts](../../tests/e2e/m1-studio-shell.spec.ts) | `F2–F4` toggle Output/Stage/Confidence, `Ctrl+J` toggles Bottom Bin, dynamic right-column shrink locks when `Next Group` meets Preview edge, `Lock` aligns under `Clear All`, auto-hugging Preview keeps zero dead vertical space at narrow/wide widths |
+| E11 | `presents_slide_on_click_drives_transport_and_enforces_Output_Lock` | [m2-slides-preview.spec.ts](../../tests/e2e/m2-slides-preview.spec.ts) | Clicking slide presents live with amber `LIVE` badge, `Next`/`Prev`/`Next Group` and `ArrowRight`/`ArrowLeft`/`Space` (incl. after mouse-clicking `Prev`) drive output, `Output Lock` blocks live changes while allowing slide selection |
+| E12 | `toggles_Grid_List_recolors_via_Slide_ContextMenu_and_controls_Preview_ContextMenu_and_Layer_Clear` | [m2-slides-preview.spec.ts](../../tests/e2e/m2-slides-preview.spec.ts) | FigCraft grouped `List ⇄ Grid` switch, Slide Card right-click `Section Type` submenu recolors section, `Black`/`Logo` mutual exclusion holding across clicks, independent `Clear` hold holding on single-click and releasing on slide double-click, Preview canvas `<ContextMenu>` & Row 3 `Content` clear |
 
 ---
 
@@ -92,11 +97,17 @@ Last run: *2026-12-06 — `typecheck`, `lint`, `check:deps`, `build` green; `82`
 - [x] **M1-3** Opening menus (`File · Edit · View · Presentation · Window · Help`), pressing `Ctrl/Cmd+J` to collapse/expand the Bottom Bin, pressing `F2`–`F4` to toggle Output/Stage/Confidence, and clicking window controls behave cleanly with dark portaled menus/context menus and no native Chromium chrome.
 - [x] **M1-4** Clicking `Help → Force IPC Error Test` displays a non-blocking bottom-right error toast, updates the TitleBar error log badge (`Error Log` modal opens cleanly), and appends the error to `appData/logs/`.
 
+### M2 — Slides Grid, Live Preview, Transport & Context Menus `[manual]`
+- [x] **M2-1** Clicking a slide card, pressing `Next ›` / `‹ Prev` / `Next Group »`, or pressing `←` / `→` / `Space` presents live into `PreviewPanel` with the amber `LIVE` ring (with Preview auto-hugging its controls cleanly above Inspector); `Output Lock (M2)` freezes live output while allowing slide browsing/selection until unlocked.
+- [x] **M2-2** Right-clicking any slide card opens the dark portaled `<ContextMenu>` with `Present Live`, `Duplicate Slide`, `Section Type ▸` submenu (recolors the thin top group bar live), and `Delete Slide`.
+- [x] **M2-3** Right-clicking the `PreviewPanel` stage opens the dark canvas `<ContextMenu>` (`Clear Content`, `Clear Background`, `Clear All`, `Program / Clear / Black / Logo`, `Lock Output`), and the per-layer clear row (`Content`, `Bg`, `Msg`, `Overlay`, `Audio`) clears individual layers cleanly.
+- [x] **M2-4** Switching `Grid ⇄ List` toggles card vs list layout cleanly, arrangement jump pills in `SlidesPanel` jump to sections, and switched Inspector tabs (`Groups | Metadata | Overlays`) edit section types, display deck metadata + `End of Deck` policy, and clear active overlays.
+
 ---
 
 ## ⬜ Not Built Yet
 
-- **Phase 1**: `M2` (SlidesGrid + PreviewPanel + context menus), `M3` (Songs + lyrics parser), `M3.1` (New song + Song Properties), `M4` (Pre-built SQLite Bibles), `M5` (Media + bundled FFmpeg transcode + Service Playlists), `M6` (Show states + shortcuts), `M6.1` (Tags/smart filters + folder watcher).
+- **Phase 1**: `M3` (Songs + lyrics parser), `M3.1` (New song + Song Properties), `M4` (Pre-built SQLite Bibles), `M5` (Media + bundled FFmpeg transcode + Service Playlists), `M6` (Show states + shortcuts), `M6.1` (Tags/smart filters + folder watcher).
 - **Phase 2 (MVP)**: `M7` (Output window), `M8` (Stage window), `M8.1` (Confidence window), `M9` (Template Edit mode + auto-shrink), `M23` (Rich Slide Editor), `M23.2` (Generic Presentations + Quick Text Slide), `M10` (Stage editor + countdown), `M11` (Quick-edit + arrangements + Settings modal + `library.lock`), `M33` (Undo/Redo + Autosave + Backup/Restore + Crash Recovery).
 - **Phase 3 (MVP)**: `M12` (Multi-screen output), `M13` (Countdown overlay), `M14` (Running-message ticker), `M15` (SQLite FTS5 Search), `M18–M19` (LAN Wireless Phone Remote), `M42` (Windows + macOS + Linux packaging & verification).
 - **Post-MVP (Phases 4–10)**: `M16–M17.2`, `M20–M22`, `M23.1`, `M24–M32.1`, `M33.1–M41`, `M43–M44` (including `M38.2` OBS/Adobe-style dockable & floating workspace panels).

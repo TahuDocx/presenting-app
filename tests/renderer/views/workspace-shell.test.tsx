@@ -319,4 +319,75 @@ describe('M1 Studio Shell & PanelRegistry', () => {
     expect(confidence_btn).toHaveAttribute('aria-pressed', 'true');
     expect(bottom_bin).toHaveAttribute('data-collapsed', 'true');
   });
+
+  it('steps_slides_with_ArrowRight_and_ArrowLeft_and_suppresses_in_inputs_and_splitters', () => {
+    render(<ControlRoot />);
+
+    const search_input = screen.getByTestId('library-search-input');
+    const left_splitter = screen.getByRole('separator', { name: 'Resize Left sidebar' });
+
+    // Arrow keys inside editable input or role="separator" must not step live slides
+    fireEvent.keyDown(search_input, { key: 'ArrowRight' });
+    fireEvent.keyDown(left_splitter, { key: 'ArrowRight' });
+    expect(useControlStore.getState().activeSlideIndex).toBeNull();
+
+    // Global ArrowRight presents first slide (0), next ArrowRight steps to (1), ArrowLeft steps back to (0)
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(useControlStore.getState().activeSlideIndex).toBe(1);
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+  });
+
+  it('advances_slide_with_Space_including_from_focused_slide_card_and_suppresses_in_inputs_and_buttons', () => {
+    render(<ControlRoot />);
+
+    const search_input = screen.getByTestId('library-search-input');
+    const output_btn = screen.getByRole('button', { name: 'Output' });
+    const slide_card_0 = screen.getByTestId('slide-card-0');
+
+    // Space inside search input or explicit button must not advance slides
+    fireEvent.keyDown(search_input, { key: ' ', code: 'Space' });
+    fireEvent.keyDown(output_btn, { key: ' ', code: 'Space' });
+    expect(useControlStore.getState().activeSlideIndex).toBeNull();
+
+    // Global Space advances from null -> 0
+    fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+
+    // Space from a focused slide card advances 0 -> 1 rather than re-presenting 0
+    slide_card_0.focus();
+    fireEvent.keyDown(slide_card_0, { key: ' ', code: 'Space' });
+    expect(useControlStore.getState().activeSlideIndex).toBe(1);
+  });
+
+  it('ignores_key_repeat_and_blurs_mouse_clicked_buttons_so_Space_advances_Next', async () => {
+    const user = userEvent.setup();
+    render(<ControlRoot />);
+
+    // Auto-repeat keydown events must be ignored
+    fireEvent.keyDown(window, { key: ' ', code: 'Space', repeat: true });
+    fireEvent.keyDown(window, { key: 'ArrowRight', repeat: true });
+    expect(useControlStore.getState().activeSlideIndex).toBeNull();
+
+    // Present slide 0, mouse-click Prev/Next/Clear/List tab, then press Space -> must step Next, not re-click button
+    useControlStore.getState().presentSlideAt(1);
+    const prev_btn = screen.getByRole('button', { name: 'Prev' });
+    await user.click(prev_btn);
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+    expect(document.activeElement).not.toBe(prev_btn);
+
+    await user.keyboard(' ');
+    expect(useControlStore.getState().activeSlideIndex).toBe(1);
+
+    const list_tab = screen.getByRole('tab', { name: 'List' });
+    await user.click(list_tab);
+    expect(document.activeElement).not.toBe(list_tab);
+
+    await user.keyboard(' ');
+    expect(useControlStore.getState().activeSlideIndex).toBe(2);
+  });
 });

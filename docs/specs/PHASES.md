@@ -59,7 +59,7 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
   - **`M3.1` — New Song + Song Properties Modal:** `New Song` flow + `SongPropertiesModal` (`title / author / ccli / key / tags`), immutable slug on title renames, `confirmOnDelete` guard.
   - **`M4` — Bible Bin (Pre-Built SQLite FTS5 Bibles):** Copy pre-built `kjv.sqlite` + `web.sqlite` (built by `scripts/build-bibles.ts` from public-domain sources) from `resources/bibles/` on first run, `services/bible.ts` (translation-driven book tables, `parseReference`), Bottom Bin `BibleTab.tsx` (translation selector, reference bar, Book → Chapter → Verse columns, `versesPerSlide`, superscript `showVerseNumbers`, verse `ContextMenu`).
   - **`M5` — Media Bin, Bundled FFmpeg Pipeline & Service Playlists:** `services/media.ts` + `infra/ffmpeg.ts` (`ffmpeg-static`/`ffprobe-static` codec probing & background transcode to H.264 MP4/WebM), `MediaTab.tsx` (playlists sidebar, 16:9 thumbnails, scrubbable preview strip, OS drop, `ContextMenu`, `mediaClickBehavior`), `services/playlists.ts` + `ServicePanel.tsx` (mixed items, reorder, notes, `reopenLastOnStartup`).
-  - **`M6` — Show States & Rebindable Keyboard Shortcuts:** `program / logo / black / clear` states (`settings.logoMedia`), `shortcuts.json` + Shortcut Recorder UI, automatic suppression inside inputs/editors.
+  - **`M6` — Show States & Rebindable Keyboard Shortcuts:** `program / logo / black / clear` states (`settings.logoMedia`), `shortcuts.json` (multiple bindings per action + Prev/Next `Left/Right` vs `Up/Down` arrow quick preset) + Shortcut Recorder UI, automatic suppression inside inputs/editors.
   - **`M6.1` — Library Organization & Folder Watcher:** Tags, collections/folders, smart filters (`All · Recent · By Tag · Flagged`), and `infra/watcher.ts` (`chokidar` debounced `library:changed` reload).
 - **What needs checking:**
   - `[auto]` Store tests + splitter math; group-color registry + clear/end-of-deck logic; lyrics parser + slugify + song storage round-trips + stable-slug rename; Bible reference parser + SQLite queries + `versesToSlides`; media path/codec detection + FFmpeg command builder + playlist CRUD; keymap parser + input-focus guard + action dispatch; smart-filter predicates + watcher debounce/dedup.
@@ -182,6 +182,23 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
 - Full timeline non-linear video editing (only in/out trim + transport in `M32`).
 - Independent per-screen slide content (all Audience Outputs share synchronized `SlideContent` via `OutputState`, differing only in template/background/geometry/translation).
 - Mandatory cloud accounts or telemetry — every core workflow works 100% offline forever.
+
+---
+
+## Deferred Decisions (Open Questions)
+
+### Presenter Pointer Rejection (Toggleable in Settings)
+
+- **Requested behavior:** When a wireless presenter pointer / clicker is connected, add a toggleable setting in **Settings** so the pointer cannot affect or accidentally advance/control Presenting App.
+- **Technical constraints (checked against Electron/Chromium & OS APIs):**
+  - Wireless presenter pointers (Logitech, Ugreen, Baseus, generic 2.4 GHz USB/BT clickers) enumerate as standard USB HID Keyboards (`PageUp`/`PageDown`, `ArrowLeft`/`ArrowRight`, `B`/`.`, `F5`/`Esc`, sometimes HID mouse).
+  - Pure Electron/Chromium keyboard listeners (`keydown` / `before-input-event`) cannot identify which physical USB/HID device sent a keystroke when clicker and main keyboard share keys (`ArrowLeft`/`ArrowRight`/`Space`).
+  - True per-device isolation (registering/blocking a specific pointer VID/PID/device handle while keeping the operator's keyboard working) requires OS Raw Input / HID capture via a native addon (`napi-rs`, aligned with Phase 8): **Windows** `WM_INPUT` (no admin), **macOS** `IOHIDManager` (requires Input Monitoring permission), **Linux** Wayland `evdev`/group access.
+- **Open question to resolve before scheduling (`PLAN.md` `M6`/`M11` vs `M35.1`):**
+  1. **Two-tier:** MVP (`M6`/`M11`) Settings toggle ignoring clicker-only keys (`PageUp`/`PageDown`/media keys, pure TS) + Phase 8 (`M35.1` `napi-rs`) true per-device HID pointer rejection toggle in Settings.
+  2. **Phase 8 only (`M35.1` `napi-rs`):** True per-device HID pointer rejection toggleable in Settings (skip key-level toggle in MVP).
+  3. **MVP only (`M6`/`M11`):** Key-level clicker rejection toggle in Settings (`PageUp`/`PageDown`/clicker keys only, no native addon).
+  4. **Mouse/touch pointer rejection:** Clarify if touch/mouse pointer suppression (rather than wireless presenter clicker hardware) is also part of the requirement.
 
 ---
 

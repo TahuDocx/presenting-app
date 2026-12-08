@@ -20,7 +20,7 @@ export interface WorkspaceLayoutProps {
   panelRegistry: PanelRegistry;
 }
 
-type SplitterKind = 'left-col' | 'right-col' | 'left-split' | 'right-split' | 'bottom-bin';
+type SplitterKind = 'left-col' | 'right-col' | 'left-split' | 'bottom-bin';
 
 interface ActiveDrag {
   kind: SplitterKind;
@@ -48,16 +48,10 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
   const left_col_ref = useRef<HTMLDivElement | null>(null);
   const right_col_ref = useRef<HTMLDivElement | null>(null);
 
-  const measureRightColumnMinimums = (): {
-    minRightWidthPx: number;
-    minPreviewHeightPx: number;
-  } => {
+  const measureRightColumnMinWidth = (): number => {
     const col = right_col_ref.current;
     if (!col) {
-      return {
-        minRightWidthPx: WORKSPACE_LIMITS.rightMinPx,
-        minPreviewHeightPx: WORKSPACE_LIMITS.previewMinHeightPx
-      };
+      return WORKSPACE_LIMITS.rightMinPx;
     }
 
     const transport_el = col.querySelector<HTMLElement>('[data-testid="preview-transport-group"]');
@@ -70,22 +64,10 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
       : 0;
 
     if (transport_w <= 0 || states_w <= 0) {
-      return {
-        minRightWidthPx: WORKSPACE_LIMITS.rightMinPx,
-        minPreviewHeightPx: WORKSPACE_LIMITS.previewMinHeightPx
-      };
+      return WORKSPACE_LIMITS.rightMinPx;
     }
 
-    return {
-      minRightWidthPx: Math.max(
-        WORKSPACE_LIMITS.rightMinPx,
-        Math.ceil(transport_w + states_w + 32)
-      ),
-      minPreviewHeightPx: Math.max(
-        WORKSPACE_LIMITS.previewMinHeightPx,
-        Math.ceil((transport_w * 9) / 16) + 96
-      )
-    };
+    return Math.max(WORKSPACE_LIMITS.rightMinPx, Math.ceil(transport_w + states_w + 32));
   };
 
   const layout = drag_layout ?? persisted_layout;
@@ -117,7 +99,7 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
             )
           };
         case 'right-col': {
-          const { minRightWidthPx } = measureRightColumnMinimums();
+          const min_right_width_px = measureRightColumnMinWidth();
           return {
             ...drag.startLayout,
             rightColumnWidthPx: computeHorizontalColumnWidth(
@@ -126,7 +108,7 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
               'right',
               container_width,
               drag.startLayout.leftColumnWidthPx,
-              minRightWidthPx
+              min_right_width_px
             )
           };
         }
@@ -141,21 +123,6 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
               col_height,
               WORKSPACE_LIMITS.libraryMinHeightPx,
               WORKSPACE_LIMITS.serviceMinHeightPx
-            )
-          };
-        }
-        case 'right-split': {
-          const right_rect = right_col_ref.current?.getBoundingClientRect();
-          const col_height = right_rect && right_rect.height > 0 ? right_rect.height : 500;
-          const { minPreviewHeightPx } = measureRightColumnMinimums();
-          return {
-            ...drag.startLayout,
-            previewTopPct: computeVerticalSplitPct(
-              drag.startLayout.previewTopPct,
-              delta_y,
-              col_height,
-              minPreviewHeightPx,
-              WORKSPACE_LIMITS.inspectorMinHeightPx
             )
           };
         }
@@ -246,7 +213,7 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
     if (kind === 'right-col' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       event.preventDefault();
       const delta = event.key === 'ArrowRight' ? KEYBOARD_STEP_PX : -KEYBOARD_STEP_PX;
-      const { minRightWidthPx } = measureRightColumnMinimums();
+      const min_right_width_px = measureRightColumnMinWidth();
       void updateWorkspaceLayout({
         rightColumnWidthPx: computeHorizontalColumnWidth(
           persisted_layout.rightColumnWidthPx,
@@ -254,7 +221,7 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
           'right',
           container_width,
           persisted_layout.leftColumnWidthPx,
-          minRightWidthPx
+          min_right_width_px
         )
       });
       return;
@@ -272,24 +239,6 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
           col_height,
           WORKSPACE_LIMITS.libraryMinHeightPx,
           WORKSPACE_LIMITS.serviceMinHeightPx
-        )
-      });
-      return;
-    }
-
-    if (kind === 'right-split' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-      event.preventDefault();
-      const right_rect = right_col_ref.current?.getBoundingClientRect();
-      const col_height = right_rect && right_rect.height > 0 ? right_rect.height : 500;
-      const { minPreviewHeightPx } = measureRightColumnMinimums();
-      const delta = event.key === 'ArrowDown' ? (KEYBOARD_STEP_PCT / 100) * col_height : -(KEYBOARD_STEP_PCT / 100) * col_height;
-      void updateWorkspaceLayout({
-        previewTopPct: computeVerticalSplitPct(
-          persisted_layout.previewTopPct,
-          delta,
-          col_height,
-          minPreviewHeightPx,
-          WORKSPACE_LIMITS.inspectorMinHeightPx
         )
       });
       return;
@@ -365,28 +314,15 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
           onKeyDown={(event) => handleSplitterKeyDown('right-col', event)}
         />
 
-        {/* Right Column: Live Preview + Inspector */}
+        {/* Right Column: Live Preview (auto-hug height) + Inspector */}
         <div
           ref={right_col_ref}
-          className="studio-column"
+          className="studio-column studio-right-column"
           style={{ width: layout.rightColumnWidthPx, minWidth: WORKSPACE_LIMITS.rightMinPx }}
         >
-          <div
-            className="studio-pane-slot studio-pane-slot--preview"
-            style={{ height: `${layout.previewTopPct}%` }}
-          >
+          <div className="studio-pane-slot studio-pane-slot--preview">
             {panelRegistry.get('preview')?.render()}
           </div>
-
-          <div
-            role="separator"
-            tabIndex={0}
-            aria-orientation="horizontal"
-            aria-label="Resize Preview and Inspector panels"
-            className="studio-splitter"
-            onPointerDown={(event) => startSplitterDrag('right-split', event)}
-            onKeyDown={(event) => handleSplitterKeyDown('right-split', event)}
-          />
 
           <div className="studio-pane-slot studio-pane-slot--fill studio-pane-slot--inspector">
             {panelRegistry.get('inspector')?.render()}

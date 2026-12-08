@@ -68,6 +68,7 @@ describe('main/infra/state', () => {
     expect(slide_state.sinks.size).toBe(0);
     expect(slide_state.outputState).toEqual({
       showState: 'program',
+      clearHeld: false,
       background: null,
       backgroundSource: null,
       emptyBackground: null,

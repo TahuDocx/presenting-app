@@ -204,6 +204,44 @@ export interface Template extends SchemaVersioned {
   elements: LayoutElement[];
 }
 
+export interface Slide {
+  id: string;
+  lines: string[];
+  notes?: string;
+  dwellMs?: number;
+  elements?: LayoutElement[];
+}
+
+export interface Section {
+  id: string;
+  label: string;
+  type: string;
+  slides: Slide[];
+}
+
+export interface DeckItem {
+  id: string;
+  kind: 'song' | 'presentation' | 'bible';
+  title: string;
+  author?: string;
+  key?: string;
+  ccli?: string;
+  copyright?: string;
+  sections: Section[];
+  arrangement?: string[];
+}
+
+export interface SectionTypeDef {
+  id: string;
+  label: string;
+  colorToken: string;
+  customColor?: string;
+}
+
+export interface SectionTypesFile extends SchemaVersioned {
+  types: SectionTypeDef[];
+}
+
 export interface SlideContent {
   id: string;
   title?: string;
@@ -277,6 +315,8 @@ export type BackgroundSource = 'slide' | 'media';
 
 export interface OutputState {
   showState: ShowState;
+  /** Independent Clear hold flag so Clear stays active underneath mutually exclusive Black/Logo overrides. */
+  clearHeld?: boolean;
   background: BackgroundSpec | null;
   backgroundSource: BackgroundSource | null;
   emptyBackground: BackgroundSpec | null;
@@ -416,6 +456,7 @@ export function createInitialOutputState(
 ): OutputState {
   return {
     showState: 'program',
+    clearHeld: false,
     background: null,
     backgroundSource: null,
     emptyBackground: empty_background,

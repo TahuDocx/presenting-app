@@ -1,18 +1,28 @@
 /**
  * renderer/model/stores/control-store -- Control studio workspace state and cross-store orchestrator.
  * Layer: renderer/model/stores  Rank: 4  (composes lower-rank output, settings, and toasts stores)
- * Invariant: Only Rank 4 store; orchestrates settings, output sync, and non-blocking error reporting.
+ * Invariant: Only Rank 4 store; orchestrates settings, output sync, deck transport, and non-blocking errors.
  */
 import { create } from 'zustand';
 import type { PresenterBridge } from '../../../shared/ipc';
 import type {
   BottomBinTabId,
+  DeckItem,
   InspectorTabId,
   LibraryFilterKind,
+  SectionTypeDef,
+  Slide,
   StudioMode
 } from '../../../shared/types';
 import { resolveEmptyBackground } from '../../../shared/types';
+import {
+  DEFAULT_SECTION_TYPES,
+  buildFlatDeckSlides,
+  computeNextSlideAction
+} from '../../render/group-colors';
+import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
 import { useOutputStore } from './output-store';
+import type { PresentSlideOptions } from './output-store';
 import { useSettingsStore } from './settings-store';
 import { useToastsStore } from './toasts-store';
 
@@ -21,6 +31,70 @@ export interface OutputsOpenState {
   stage: boolean;
   confidence: boolean;
 }
+
+export const DEFAULT_DEMO_DECK: DeckItem = {
+  id: 'demo-amazing-grace',
+  kind: 'song',
+  title: 'Amazing Grace',
+  author: 'John Newton',
+  key: 'G',
+  ccli: '22025',
+  copyright: 'Public Domain',
+  sections: [
+    {
+      id: 'sec-verse-1',
+      label: 'Verse 1',
+      type: 'verse',
+      slides: [
+        {
+          id: 'ag-v1-1',
+          lines: ['Amazing grace how sweet the sound', 'That saved a wretch like me']
+        },
+        {
+          id: 'ag-v1-2',
+          lines: ['I once was lost, but now am found', 'Was blind, but now I see']
+        }
+      ]
+    },
+    {
+      id: 'sec-chorus',
+      label: 'Chorus',
+      type: 'chorus',
+      slides: [
+        {
+          id: 'ag-c-1',
+          lines: ['My chains are gone, I’ve been set free', 'My God, my Savior has ransomed me']
+        }
+      ]
+    },
+    {
+      id: 'sec-verse-2',
+      label: 'Verse 2',
+      type: 'verse',
+      slides: [
+        {
+          id: 'ag-v2-1',
+          lines: ['Through many dangers, toils, and snares', 'I have already come']
+        },
+        {
+          id: 'ag-v2-2',
+          lines: ['’Tis grace has brought me safe thus far', 'And grace will lead me home']
+        }
+      ]
+    },
+    {
+      id: 'sec-bridge',
+      label: 'Bridge',
+      type: 'bridge',
+      slides: [
+        {
+          id: 'ag-b-1',
+          lines: ['When we’ve been there ten thousand years', 'Bright shining as the sun']
+        }
+      ]
+    }
+  ]
+};
 
 export interface ControlStoreState {
   mode: StudioMode;
@@ -31,7 +105,22 @@ export interface ControlStoreState {
   outputsOpen: OutputsOpenState;
   lastShortcut: string;
   statusMessage: string;
+  activeDeck: DeckItem | null;
+  activeSlideIndex: number | null;
+  selectedSlideIndex: number | null;
+  outputLocked: boolean;
+  sectionTypes: SectionTypeDef[];
   initializeStudio: () => Promise<void>;
+  loadSectionTypes: () => Promise<void>;
+  saveSectionTypes: (types: SectionTypeDef[]) => Promise<void>;
+  setActiveDeck: (deck: DeckItem | null) => void;
+  presentSlideAt: (index: number, options?: PresentSlideOptions) => void;
+  stepSlide: (direction: 'prev' | 'next' | 'next-group') => void;
+  jumpToSection: (section_id: string) => void;
+  setSectionType: (section_id: string, type_id: string) => void;
+  duplicateSlide: (slide_id: string) => void;
+  deleteSlide: (slide_id: string) => void;
+  toggleOutputLock: () => void;
   setMode: (mode: StudioMode) => void;
   setViewMode: (view_mode: 'grid' | 'list') => void;
   setInspectorTab: (tab: InspectorTabId) => void;
@@ -54,6 +143,50 @@ function getPresenterBridge(): PresenterBridge | undefined {
   return (window as unknown as { presenter?: PresenterBridge }).presenter;
 }
 
+function cloneSlide(slide: Slide, override_id?: string): Slide {
+  return {
+    ...slide,
+    id: override_id ?? slide.id,
+    lines: [...slide.lines],
+    elements: slide.elements
+      ? slide.elements.map((el) => ({ ...el, style: { ...el.style } }))
+      : undefined
+  };
+}
+
+function cloneDefaultDemoDeck(): DeckItem {
+  return {
+    ...DEFAULT_DEMO_DECK,
+    sections: DEFAULT_DEMO_DECK.sections.map((section) => ({
+      ...section,
+      slides: section.slides.map((slide) => cloneSlide(slide))
+    })),
+    arrangement: DEFAULT_DEMO_DECK.arrangement ? [...DEFAULT_DEMO_DECK.arrangement] : undefined
+  };
+}
+
+function cloneDefaultSectionTypes(): SectionTypeDef[] {
+  return DEFAULT_SECTION_TYPES.map((item) => ({ ...item }));
+}
+
+function collectSlideIds(deck: DeckItem): Set<string> {
+  const ids = new Set<string>();
+  for (const section of deck.sections) {
+    for (const slide of section.slides) {
+      ids.add(slide.id);
+    }
+  }
+  return ids;
+}
+
+function createUniqueCopyId(base_id: string, existing_ids: ReadonlySet<string>): string {
+  let suffix = 1;
+  while (existing_ids.has(`${base_id}-copy-${suffix}`)) {
+    suffix += 1;
+  }
+  return `${base_id}-copy-${suffix}`;
+}
+
 const INITIAL_OUTPUTS_OPEN: OutputsOpenState = {
   output: false,
   stage: false,
@@ -62,7 +195,7 @@ const INITIAL_OUTPUTS_OPEN: OutputsOpenState = {
 
 /**
  * Zustand store orchestrating Control Studio UI state across settings, output, and toast stores.
- * Side effect: initializes settings via IPC, broadcasts initial output preferences, and reports IPC errors.
+ * Side effect: initializes settings/section types via IPC, broadcasts output state, and reports IPC errors.
  */
 export const useControlStore = create<ControlStoreState>((set, get) => ({
   mode: 'show',
@@ -73,6 +206,11 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   outputsOpen: { ...INITIAL_OUTPUTS_OPEN },
   lastShortcut: 'None',
   statusMessage: 'Ready',
+  activeDeck: cloneDefaultDemoDeck(),
+  activeSlideIndex: null,
+  selectedSlideIndex: null,
+  outputLocked: false,
+  sectionTypes: cloneDefaultSectionTypes(),
 
   initializeStudio: async () => {
     const res = await useSettingsStore.getState().loadSettings();
@@ -86,6 +224,235 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       resolveEmptyBackground(library.emptyBackground, library.logoMedia)
     );
     output_store.setBackgroundPriority(library.backgroundPriority);
+
+    if (getPresenterBridge()?.getSectionTypes) {
+      await get().loadSectionTypes();
+    }
+  },
+
+  loadSectionTypes: async () => {
+    const res = await fetchSectionTypes();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to load section types');
+      return;
+    }
+    set({ sectionTypes: res.data });
+  },
+
+  saveSectionTypes: async (types) => {
+    const res = await persistSectionTypes(types);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save section types');
+      return;
+    }
+    set({ sectionTypes: res.data });
+  },
+
+  setActiveDeck: (deck) => {
+    set({
+      activeDeck: deck,
+      activeSlideIndex: null,
+      selectedSlideIndex: deck && deck.sections.length > 0 ? 0 : null
+    });
+  },
+
+  presentSlideAt: (index, options) => {
+    const slides = buildFlatDeckSlides(get().activeDeck);
+    if (!Number.isInteger(index) || index < 0 || index >= slides.length) {
+      return;
+    }
+
+    if (get().outputLocked) {
+      set({
+        selectedSlideIndex: index,
+        statusMessage: 'Output locked — unlock to change live slide'
+      });
+      return;
+    }
+
+    const target = slides[index];
+    const next = slides[index + 1];
+    set({
+      activeSlideIndex: index,
+      selectedSlideIndex: index,
+      statusMessage: `Live: Slide ${index + 1}/${slides.length}`
+    });
+    useOutputStore.getState().presentSlide(target.content, next?.content, options);
+  },
+
+  stepSlide: (direction) => {
+    if (get().outputLocked) {
+      set({ statusMessage: 'Output locked — unlock to advance' });
+      return;
+    }
+
+    const slides = buildFlatDeckSlides(get().activeDeck);
+    const end_of_deck_action = useSettingsStore.getState().library.endOfDeckAction;
+    const decision = computeNextSlideAction(
+      slides,
+      get().activeSlideIndex,
+      direction,
+      end_of_deck_action
+    );
+
+    switch (decision.action) {
+      case 'present':
+        get().presentSlideAt(decision.targetIndex);
+        break;
+      case 'clear':
+        useOutputStore.getState().clearLayer('content');
+        set({
+          activeSlideIndex: null,
+          statusMessage: 'End of deck (cleared)'
+        });
+        break;
+      case 'advance-item':
+        set({ statusMessage: 'End of deck (next service item in M5)' });
+        break;
+      case 'stop':
+        set({ statusMessage: direction === 'prev' ? 'At first slide' : 'End of deck' });
+        break;
+    }
+  },
+
+  jumpToSection: (section_id) => {
+    const slides = buildFlatDeckSlides(get().activeDeck);
+    const target = slides.find((item) => item.sectionId === section_id);
+    if (!target) {
+      return;
+    }
+    get().presentSlideAt(target.flatIndex);
+  },
+
+  setSectionType: (section_id, type_id) => {
+    const deck = get().activeDeck;
+    if (!deck) {
+      return;
+    }
+
+    const next_sections = deck.sections.map((section) =>
+      section.id === section_id ? { ...section, type: type_id } : section
+    );
+    set({ activeDeck: { ...deck, sections: next_sections } });
+  },
+
+  duplicateSlide: (slide_id) => {
+    const { activeDeck, activeSlideIndex, selectedSlideIndex } = get();
+    if (!activeDeck) {
+      return;
+    }
+
+    const prev_slides = buildFlatDeckSlides(activeDeck);
+    const existing_ids = collectSlideIds(activeDeck);
+    let inserted = false;
+
+    const next_sections = activeDeck.sections.map((section) => {
+      const idx = section.slides.findIndex((slide) => slide.id === slide_id);
+      if (idx === -1 || inserted) {
+        return section;
+      }
+      inserted = true;
+      const original = section.slides[idx];
+      const new_id = createUniqueCopyId(original.id, existing_ids);
+      const copy = cloneSlide(original, new_id);
+      const next_slides_in_section = [
+        ...section.slides.slice(0, idx + 1),
+        copy,
+        ...section.slides.slice(idx + 1)
+      ];
+      return { ...section, slides: next_slides_in_section };
+    });
+
+    if (!inserted) {
+      return;
+    }
+
+    const next_deck: DeckItem = { ...activeDeck, sections: next_sections };
+    const next_slides = buildFlatDeckSlides(next_deck);
+
+    let next_active_index = activeSlideIndex;
+    if (activeSlideIndex !== null && prev_slides[activeSlideIndex]) {
+      const active_slide_id = prev_slides[activeSlideIndex].slide.id;
+      const found_index = next_slides.findIndex((item) => item.slide.id === active_slide_id);
+      next_active_index = found_index >= 0 ? found_index : null;
+    }
+
+    let next_selected_index = selectedSlideIndex;
+    if (selectedSlideIndex !== null && prev_slides[selectedSlideIndex]) {
+      const selected_slide_id = prev_slides[selectedSlideIndex].slide.id;
+      const found_index = next_slides.findIndex((item) => item.slide.id === selected_slide_id);
+      next_selected_index = found_index >= 0 ? found_index : null;
+    }
+
+    set({
+      activeDeck: next_deck,
+      activeSlideIndex: next_active_index,
+      selectedSlideIndex: next_selected_index
+    });
+  },
+
+  deleteSlide: (slide_id) => {
+    const { activeDeck, activeSlideIndex, selectedSlideIndex } = get();
+    if (!activeDeck) {
+      return;
+    }
+
+    const prev_slides = buildFlatDeckSlides(activeDeck);
+    let removed = false;
+
+    const next_sections = activeDeck.sections.map((section) => {
+      if (!section.slides.some((slide) => slide.id === slide_id)) {
+        return section;
+      }
+      removed = true;
+      return {
+        ...section,
+        slides: section.slides.filter((slide) => slide.id !== slide_id)
+      };
+    });
+
+    if (!removed) {
+      return;
+    }
+
+    const next_deck: DeckItem = { ...activeDeck, sections: next_sections };
+    const next_slides = buildFlatDeckSlides(next_deck);
+
+    let next_active_index: number | null = null;
+    if (next_slides.length > 0 && activeSlideIndex !== null && prev_slides[activeSlideIndex]) {
+      const active_slide_id = prev_slides[activeSlideIndex].slide.id;
+      if (active_slide_id !== slide_id) {
+        const found_index = next_slides.findIndex((item) => item.slide.id === active_slide_id);
+        next_active_index = found_index >= 0 ? found_index : null;
+      }
+    }
+
+    let next_selected_index: number | null = null;
+    if (next_slides.length > 0 && selectedSlideIndex !== null && prev_slides[selectedSlideIndex]) {
+      const selected_slide_id = prev_slides[selectedSlideIndex].slide.id;
+      if (selected_slide_id === slide_id) {
+        next_selected_index = Math.min(selectedSlideIndex, next_slides.length - 1);
+      } else {
+        const found_index = next_slides.findIndex((item) => item.slide.id === selected_slide_id);
+        next_selected_index =
+          found_index >= 0 ? found_index : Math.min(selectedSlideIndex, next_slides.length - 1);
+      }
+    }
+
+    set({
+      activeDeck: next_deck,
+      activeSlideIndex: next_active_index,
+      selectedSlideIndex: next_selected_index
+    });
+  },
+
+  toggleOutputLock: () => {
+    const next_locked = !get().outputLocked;
+    set({
+      outputLocked: next_locked,
+      statusMessage: next_locked ? 'Output locked' : 'Output unlocked'
+    });
+    useOutputStore.getState().setOutput({ freeze: next_locked });
   },
 
   setMode: (mode) => {
@@ -184,7 +551,12 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       libraryFilter: 'all',
       outputsOpen: { ...INITIAL_OUTPUTS_OPEN },
       lastShortcut: 'None',
-      statusMessage: 'Ready'
+      statusMessage: 'Ready',
+      activeDeck: cloneDefaultDemoDeck(),
+      activeSlideIndex: null,
+      selectedSlideIndex: null,
+      outputLocked: false,
+      sectionTypes: cloneDefaultSectionTypes()
     });
   }
 }));

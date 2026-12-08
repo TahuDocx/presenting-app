@@ -48,6 +48,7 @@ describe('main/infra/paths', () => {
     expect(paths_null.confidenceLayoutsDir).toBe(path.join(base_dir, 'confidencelayouts'));
     expect(paths_null.libraryDb).toBe(path.join(base_dir, 'library.sqlite'));
     expect(paths_null.libraryLock).toBe(path.join(base_dir, 'library.lock'));
+    expect(paths_null.sectionTypesFile).toBe(path.join(base_dir, 'sectiontypes.json'));
   });
 
   it('keeps_machine_paths_under_app_data_and_relocates_portable_paths_to_library_folder', () => {
@@ -77,6 +78,7 @@ describe('main/infra/paths', () => {
     expect(resolved.confidenceLayoutsDir).toBe(path.join(resolved.libraryDir, 'confidencelayouts'));
     expect(resolved.libraryDb).toBe(path.join(resolved.libraryDir, 'library.sqlite'));
     expect(resolved.libraryLock).toBe(path.join(resolved.libraryDir, 'library.lock'));
+    expect(resolved.sectionTypesFile).toBe(path.join(resolved.libraryDir, 'sectiontypes.json'));
   });
 });
 

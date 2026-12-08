@@ -1,0 +1,207 @@
+/**
+ * tests/renderer/render/group-colors -- Unit tests for section-type registry, deck flattening, and transport math.
+ * Layer: tests/renderer  Rank: test  (verifies group-colors.ts Rank 1 pure logic)
+ * Invariant: Pure tests fail before implementation and verify all end-of-deck and arrangement rules.
+ */
+import { describe, expect, it } from 'vitest';
+import type { DeckItem, SectionTypeDef } from '../../../src/shared/types';
+import {
+  DEFAULT_SECTION_TYPES,
+  buildFlatDeckSlides,
+  computeNextSlideAction,
+  getSectionColorVar,
+  resolveSectionType
+} from '../../../src/renderer/render/group-colors';
+
+function makeSampleDeck(overrides: Partial<DeckItem> = {}): DeckItem {
+  return {
+    id: 'deck-1',
+    kind: 'song',
+    title: 'Sample Song',
+    copyright: 'Public Domain',
+    sections: [
+      {
+        id: 'sec-v1',
+        label: 'Verse 1',
+        type: 'verse',
+        slides: [
+          { id: 's1', lines: ['Line 1', 'Line 2'] },
+          { id: 's2', lines: ['Line 3', 'Line 4'] }
+        ]
+      },
+      {
+        id: 'sec-c',
+        label: 'Chorus',
+        type: 'chorus',
+        slides: [{ id: 's3', lines: ['Chorus line'] }]
+      },
+      {
+        id: 'sec-b',
+        label: 'Bridge',
+        type: 'bridge',
+        slides: [{ id: 's4', lines: ['Bridge line'] }]
+      }
+    ],
+    ...overrides
+  };
+}
+
+describe('group-colors registry', () => {
+  it('exposes the 8 built-in section types with CSS variable tokens', () => {
+    expect(DEFAULT_SECTION_TYPES.map((t) => t.id)).toEqual([
+      'verse',
+      'chorus',
+      'bridge',
+      'pre-chorus',
+      'tag',
+      'intro',
+      'outro',
+      'other'
+    ]);
+    for (const def of DEFAULT_SECTION_TYPES) {
+      expect(def.colorToken).toBe(`--section-${def.id}`);
+    }
+  });
+
+  it('resolveSectionType matches case-insensitively on id or label and falls back to other', () => {
+    expect(resolveSectionType('CHORUS').id).toBe('chorus');
+    expect(resolveSectionType('Pre-Chorus').id).toBe('pre-chorus');
+    expect(resolveSectionType('unknown-type').id).toBe('other');
+
+    const custom_registry: SectionTypeDef[] = [
+      { id: 'custom-rap', label: 'Rap Verse', colorToken: '--section-verse', customColor: '#123456' },
+      { id: 'other', label: 'Other', colorToken: '--section-other' }
+    ];
+    expect(resolveSectionType('rap verse', custom_registry).id).toBe('custom-rap');
+    expect(resolveSectionType('missing', custom_registry).id).toBe('other');
+  });
+
+  it('getSectionColorVar prefers non-empty customColor over CSS var token', () => {
+    expect(getSectionColorVar('verse')).toBe('var(--section-verse)');
+
+    const custom_registry: SectionTypeDef[] = [
+      { id: 'verse', label: 'Verse', colorToken: '--section-verse', customColor: '#FF5500' },
+      { id: 'chorus', label: 'Chorus', colorToken: '--section-chorus', customColor: '   ' },
+      { id: 'other', label: 'Other', colorToken: '--section-other' }
+    ];
+    expect(getSectionColorVar('verse', custom_registry)).toBe('#FF5500');
+    expect(getSectionColorVar('chorus', custom_registry)).toBe('var(--section-chorus)');
+  });
+});
+
+describe('buildFlatDeckSlides', () => {
+  it('returns empty array for null deck', () => {
+    expect(buildFlatDeckSlides(null)).toEqual([]);
+  });
+
+  it('flattens sections in order and builds SlideContent with section metadata', () => {
+    const flat = buildFlatDeckSlides(makeSampleDeck());
+    expect(flat).toHaveLength(4);
+
+    expect(flat[0]).toMatchObject({
+      flatIndex: 0,
+      sectionId: 'sec-v1',
+      sectionLabel: 'Verse 1',
+      sectionType: 'verse',
+      slideIndexInSection: 0,
+      isSectionStart: true,
+      content: {
+        id: 's1',
+        title: 'Sample Song',
+        sectionLabel: 'Verse 1',
+        lines: ['Line 1', 'Line 2'],
+        copyright: 'Public Domain'
+      }
+    });
+    expect(flat[1]).toMatchObject({
+      flatIndex: 1,
+      sectionId: 'sec-v1',
+      slideIndexInSection: 1,
+      isSectionStart: false
+    });
+    expect(flat[2]).toMatchObject({
+      flatIndex: 2,
+      sectionId: 'sec-c',
+      isSectionStart: true
+    });
+    expect(flat[3]).toMatchObject({
+      flatIndex: 3,
+      sectionId: 'sec-b',
+      isSectionStart: true
+    });
+  });
+
+  it('respects non-empty deck.arrangement by section id or label', () => {
+    const flat = buildFlatDeckSlides(
+      makeSampleDeck({ arrangement: ['sec-c', 'Verse 1', 'sec-c'] })
+    );
+    expect(flat.map((s) => s.slide.id)).toEqual(['s3', 's1', 's2', 's3']);
+    expect(flat.map((s) => s.flatIndex)).toEqual([0, 1, 2, 3]);
+    expect(flat[1].isSectionStart).toBe(true);
+    expect(flat[2].isSectionStart).toBe(false);
+    expect(flat[3].isSectionStart).toBe(true);
+  });
+});
+
+describe('computeNextSlideAction', () => {
+  const slides = buildFlatDeckSlides(makeSampleDeck());
+
+  it('returns stop when deck is empty', () => {
+    expect(computeNextSlideAction([], null, 'next', 'clear')).toEqual({ action: 'stop' });
+    expect(computeNextSlideAction([], 0, 'prev', 'stop')).toEqual({ action: 'stop' });
+  });
+
+  it('presents slide 0 when current_index is null for any direction', () => {
+    expect(computeNextSlideAction(slides, null, 'prev', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 0
+    });
+    expect(computeNextSlideAction(slides, null, 'next', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 0
+    });
+    expect(computeNextSlideAction(slides, null, 'next-group', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 0
+    });
+  });
+
+  it('handles prev at start and middle of deck', () => {
+    expect(computeNextSlideAction(slides, 0, 'prev', 'clear')).toEqual({ action: 'stop' });
+    expect(computeNextSlideAction(slides, 2, 'prev', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 1
+    });
+  });
+
+  it('handles next within deck and end-of-deck policies', () => {
+    expect(computeNextSlideAction(slides, 1, 'next', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 2
+    });
+    expect(computeNextSlideAction(slides, 3, 'next', 'stop')).toEqual({ action: 'stop' });
+    expect(computeNextSlideAction(slides, 3, 'next', 'clear')).toEqual({ action: 'clear' });
+    expect(computeNextSlideAction(slides, 3, 'next', 'advance')).toEqual({
+      action: 'advance-item'
+    });
+  });
+
+  it('handles next-group jumping to next section start and end-of-deck fallback', () => {
+    // From slide 0 (Verse 1, slide 0) -> jumps to Chorus (index 2)
+    expect(computeNextSlideAction(slides, 0, 'next-group', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 2
+    });
+    // From slide 2 (Chorus) -> jumps to Bridge (index 3)
+    expect(computeNextSlideAction(slides, 2, 'next-group', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 3
+    });
+    // From slide 3 (Bridge, last section) -> follows end_of_deck_action
+    expect(computeNextSlideAction(slides, 3, 'next-group', 'clear')).toEqual({ action: 'clear' });
+    expect(computeNextSlideAction(slides, 3, 'next-group', 'advance')).toEqual({
+      action: 'advance-item'
+    });
+    expect(computeNextSlideAction(slides, 3, 'next-group', 'stop')).toEqual({ action: 'stop' });
+  });
+});

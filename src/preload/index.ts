@@ -9,7 +9,8 @@ import type { PresenterBridge } from '../shared/ipc';
 import type {
   LibrarySettings,
   MachineSettings,
-  OutputState
+  OutputState,
+  SectionTypeDef
 } from '../shared/types';
 
 const bridge: PresenterBridge = {
@@ -25,6 +26,9 @@ const bridge: PresenterBridge = {
     ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_SAVE_MACHINE, patch),
   saveLibrarySettings: (patch: Partial<LibrarySettings>) =>
     ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_SAVE_LIBRARY, patch),
+  getSectionTypes: () => ipcRenderer.invoke(IPC_CHANNELS.SECTION_TYPES_GET),
+  saveSectionTypes: (types: SectionTypeDef[]) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SECTION_TYPES_SAVE, types),
   broadcastOutput: (state: OutputState) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_BROADCAST, state),
   getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET),
   onOutputState: (listener: (state: OutputState) => void) => {

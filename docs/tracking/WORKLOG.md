@@ -594,6 +594,120 @@ Append new entries chronologically at the bottom under `## Entries`:
 - **Next Steps:** Implement `M2` shared types, `sectiontypes.json` service/IPC, `group-colors` + transport logic, `SlidesGrid`, `PreviewPanel` transport/layer-clear/context menus, and `InspectorPanel` tabs.
 
 
+### 2026-12-06 21:49 +07:00 — Implement & Verify M2 Slides Grid/List, Live Preview, Transport, Lock & Context Menus
+- **Date & Time:** 2026-12-06 21:49 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M2` (`sectiontypes.json` service/IPC, `group-colors.ts`, `SlidesGrid`, `PreviewPanel`, `InspectorPanel`, `ControlStore`)
+- **Problem / Request:** Implement `M2` per `PLAN.md` right after `M1` commit (`d21e34b`), adhering to `DESIGN.md` `A1`–`A3` visual rules and preserving all `M0`/`M1` E2E invariants.
+- **Goal:** Deliver clickable 16:9 `SlidesGrid` / `SlidesList` thumbnails with group-color bars and Slide Card right-click `<ContextMenu>`, working `PreviewPanel` right-click canvas `<ContextMenu>`, working `Prev / Next / Next Group / Lock`, per-layer clear buttons (`Content`, `Bg`, `Msg`, `Overlay`, `Audio`), `endOfDeckAction`, and switched `InspectorPanel` tabs (`Groups | Metadata | Overlays`).
+- **Details:**
+  - Shared/Preload/Paths: added `Slide`, `Section`, `DeckItem`, `SectionTypeDef`, `SectionTypesFile` in `src/shared/types.ts`, `SECTION_TYPES_GET`/`SECTION_TYPES_SAVE` in `src/shared/ipc.ts` & `src/preload/index.ts`, and `sectionTypesFile` in `src/main/infra/paths.ts` (+ `tests/main/infra/paths.test.ts`).
+  - Backend: implemented `src/main/services/section-types.ts` (8 built-in `--section-*` types, atomic defaults on `NOT_FOUND`, v0 migration, unique/token/hex validation), `src/main/ipc/section-types.ts`, and wired `registerSectionTypesIpc` in `src/main/index.ts`.
+  - Renderer data, logic & store: implemented `src/renderer/render/group-colors.ts` (`resolveSectionType`, `getSectionColorVar`, `buildFlatDeckSlides`, `computeNextSlideAction` with `endOfDeckAction`), `src/renderer/model/data/section-types.ts`, and extended `src/renderer/model/stores/control-store.ts` (`DEFAULT_DEMO_DECK`, `presentSlideAt`, `stepSlide`, `jumpToSection`, `setSectionType`, `duplicateSlide`, `deleteSlide`, `toggleOutputLock`).
+  - Control UI: added `src/renderer/views/control/SlidesGrid.tsx` (thin 4px top color strip + `--bg-surface` header + amber `LIVE` ring + `Grid | List` + Slide Card `<ContextMenu>`), updated `SlidesPanel.tsx` (arrangement jump pills), `PreviewPanel.tsx` (canvas `<ContextMenu>`, transport + Lock, Row 3 `[data-testid="preview-layer-clear-row"]`), `InspectorPanel.tsx` (`Groups` `<Select>` recolor, `Metadata` + `End of Deck`, `Overlays` quick clear), and token-only `studio.css`.
+  - Verification after final edits: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (71 files, 0 cycles), `npm run test` (`106` renderer + `37` main = `143` Vitest passed), `npm run build` (0), and `npm run test:e2e` (`12/12` Electron E2E passed in 11.0s with `BypassSandbox: true`).
+  - Updated `docs/tracking/STATUS.md` (`Next: M3`), `docs/tracking/TEST_CASES.md` (`A8`, `C7`, `C9`–`C10`, `E11`–`E12`, unchecked `[manual]` `M2-1`..`M2-4`), and appended this worklog entry.
+  - **Files touched:** `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/index.ts`, `src/main/infra/paths.ts`, `src/main/services/section-types.ts`, `src/main/ipc/section-types.ts`, `src/renderer/lib/resize.ts`, `src/renderer/render/group-colors.ts`, `src/renderer/model/data/section-types.ts`, `src/renderer/model/stores/control-store.ts`, `src/renderer/views/control/{SlidesGrid,SlidesPanel,PreviewPanel,InspectorPanel,WorkspaceLayout}.tsx`, `src/renderer/views/control/studio.css`, `tests/main/{infra/paths,services/section-types}.test.ts`, `tests/renderer/{render/group-colors,stores/control-store,views/slides-preview}.test.{ts,tsx}`, `tests/e2e/m2-slides-preview.spec.ts`, `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M2-1`..`M2-4` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`.
+- **Why the Gap:** Human operator checks live UI responsiveness, context menus, and visuals before `M2` commit.
+- **Positives / What Went Well:** Placing Row 3 `[data-testid="preview-layer-clear-row"]` inside `.studio-preview-grid` preserved every M1 2×2 geometry and shrink-lock invariant without breaking `m1-studio-shell.spec.ts`.
+- **Next Steps:** User verifies `M2-1`..`M2-4` in `npm run dev` (and confirms `Output Lock` policy if any tweaks needed), commits `M2`, and starts `M3`.
+
+
+### 2026-12-08 20:16 +07:00 — Auto-Hug Preview Panel, Wire Left/Right Prev/Next & Document Multi-Shortcut Spec
+- **Date & Time:** 2026-12-08 20:16 +07:00
+- **Category:** Feature, Edit, Docs, Test
+- **Feature / Function:** Content-hugging `PreviewPanel` (`WorkspaceLayout`, `studio.css`), `ArrowLeft`/`ArrowRight` slide navigation (`ControlRoot`), and `M6`/`M11` shortcut requirements (`PLAN.md`, `PHASES.md`)
+- **Problem / Request:** User requested making `PreviewPanel` hug its items cleanly without empty vertical dead space, binding `ArrowLeft`/`ArrowRight` to `Prev`/`Next`, and planning multi-shortcut bindings per action + a quick Prev/Next arrow-direction setting (`Left/Right` vs `Up/Down`) for `M6`/`M11`.
+- **Goal:** Eliminate empty space below `PreviewPanel` controls by letting Inspector naturally fill remaining vertical space, enable immediate `ArrowLeft`/`ArrowRight` live stepping (safely suppressed inside inputs and arrow widgets), and capture the `M6`/`M11` multi-binding requirements in the spec.
+- **Details:**
+  - `PreviewPanel` hugging layout: added `.studio-right-column` (`container-type: size`) in `WorkspaceLayout.tsx` & `studio.css`, removed manual Preview/Inspector vertical splitter (`'right-split'`) and fixed `%` height on `.studio-pane-slot--preview` (`height: auto; flex: 0 0 auto`), removed `container-type: size` from `.studio-preview-content`, and capped `.studio-preview-grid` with `max-width: calc((100cqh - 260px) * 16 / 9 + 86px)` so Preview scales with column width and hugs its bottom layer-clear row cleanly while Inspector fills the rest.
+  - `ArrowLeft`/`ArrowRight` Prev/Next: added `isArrowNavigationTarget` in `ControlRoot.tsx` (guarding `tablist`, `menubar`, `menu`, `listbox`, `radiogroup`, `separator`, `slider`, and editable elements) and bound plain `ArrowLeft`/`ArrowRight` to `stepSlide('prev')`/`stepSlide('next')`.
+  - Spec updates: updated `docs/specs/PLAN.md` (`M6` & `M11`) and `docs/specs/PHASES.md` (`M6`) to specify multiple bindings per action (`Record<ActionId, string[]>`) and the Prev/Next `Left/Right` vs `Up/Down` arrow quick setting.
+  - Tests & trackers: added TDD unit test in `tests/renderer/views/workspace-shell.test.tsx`, updated E2E checks in `tests/e2e/m1-studio-shell.spec.ts` and `tests/e2e/m2-slides-preview.spec.ts`, updated `docs/tracking/TEST_CASES.md`.
+  - Verification after final edits: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (71 files, 0 cycles), `npm run test` (`107` renderer + `37` main = `144` Vitest passed), `npm run build` (0), and `npm run test:e2e` (`12/12` passing in 11.9s with `BypassSandbox: true`).
+  - **Files touched:** `docs/specs/{PLAN,PHASES}.md`, `src/renderer/views/control/{WorkspaceLayout,ControlRoot}.tsx`, `src/renderer/views/control/studio.css`, `tests/renderer/views/workspace-shell.test.tsx`, `tests/e2e/{m1-studio-shell,m2-slides-preview}.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M2-1`..`M2-4` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`.
+- **Why the Gap:** Operator verification confirms live UI feel before `M2` commit.
+- **Positives / What Went Well:** Removing manual vertical splitter + hugging Preview eliminates the entire class of vertical splitter/dead-space issues permanently while letting Inspector maximize its vertical space.
+- **Next Steps:** User tests `npm run dev` and confirms `M2-1`..`M2-4`, then commits `M2` and begins `M3`.
+
+
+### 2026-12-09 05:41 +07:00 — Wire Space Key as Next-Slide Shortcut
+- **Date & Time:** 2026-12-09 05:41 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `Space` Next-slide keyboard shortcut (`ControlRoot.tsx`, `SlidesGrid.tsx`)
+- **Problem / Request:** User asked to wire the `Space` key to advance to the next slide (`"also make space button as shortcut for next"`).
+- **Goal:** Advance live output on `Space` (even immediately after clicking a slide card), while suppressing it inside text inputs and native interactive buttons/menus/tabs.
+- **Details:**
+  - Updated `handleCardKeyDown` in `src/renderer/views/control/SlidesGrid.tsx` to trigger on `Enter` only, letting `Space` bubble cleanly from clicked slide cards to the global listener.
+  - Added `isSpaceActivationTarget` and bound plain `Space` (`event.key === ' ' || event.code === 'Space'`) to `stepSlide('next')` in `src/renderer/views/control/ControlRoot.tsx`.
+  - Added TDD unit test in `tests/renderer/views/workspace-shell.test.tsx` (suppression in inputs/buttons + advancing from `window` and focused `slide-card-0`) and E2E check in `tests/e2e/m2-slides-preview.spec.ts`.
+  - Updated `docs/tracking/TEST_CASES.md` (`C8` 12, `E11`, `M2-1`) and verified `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (71 files, 0 cycles), `npm run test` (`108` renderer + `37` main = `145` passing), `npm run build` (0), and `npm run test:e2e` (`12/12` passing in 9.9s with `BypassSandbox: true`).
+  - **Files touched:** `src/renderer/views/control/{SlidesGrid,ControlRoot}.tsx`, `tests/renderer/views/workspace-shell.test.tsx`, `tests/e2e/m2-slides-preview.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M2-1`..`M2-4` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`.
+- **Why the Gap:** Operator verification confirms live UI feel before `M2` commit.
+- **Positives / What Went Well:** Separating `Enter` (present selected card) from `Space` (advance next slide) avoids stalling on clicked slide cards while preserving button/menu accessibility.
+- **Next Steps:** User tests `npm run dev`, checks `M2-1`..`M2-4`, confirms `M2` commit, and starts `M3`.
+
+
+### 2026-12-09 05:56 +07:00 — Refine Shortcut Trigger Focus, FigCraft List Grouping & Independent Clear vs Mutually Exclusive Black/Logo
+- **Date & Time:** 2026-12-09 05:56 +07:00
+- **Category:** Fix, Edit, Test, Docs
+- **Feature / Function:** Press-edge shortcuts & pointer focus release (`ControlRoot`), FigCraft grouped List View (`SlidesGrid`, `studio.css`), and independent `Clear` hold vs mutually exclusive `Black`/`Logo` overrides (`types.ts`, `output-store.ts`, `control-store.ts`, `PreviewPanel`, `SlidesPanel`)
+- **Problem / Request:** User reported three M2 behavior/design issues during `npm run dev` testing: (1) triggers should fire cleanly on press/click without auto-repeat or trapped button focus intercepting `Space`; (2) Slides List view deviated from FigCraft `Control — Show Mode (List View).png`; (3) `Clear`, `Black`, and `Logo` should hold across single-clicks/`Next` until toggled off (`Clear` exits on double-click of a lyric slide), and `Clear` is individual while `Black` and `Logo` are mutually exclusive (clicking `Logo` while `Black` is active turns `Black` off and shows `Logo`, and vice versa).
+- **Goal:** Match FigCraft `SlidesList` 1:1 visually, prevent held-key repeats and trapped pointer focus on buttons/tabs, and enforce independent `Clear` + mutually exclusive `Black`/`Logo` show-state behavior cleanly across store, preview UI, and Electron E2E.
+- **Details:**
+  - Press-edge & pointer focus release (`src/renderer/views/control/ControlRoot.tsx`): ignored `event.repeat` in global `keydown` handler and added `handleRootMouseClick` (`event.detail > 0`) to blur non-popup action buttons and `[role="tab"]` controls after pointer clicks so immediate `Space` advances Next instead of re-clicking `Prev`/`Clear`/`Lock`.
+  - FigCraft List View (`src/renderer/views/control/SlidesGrid.tsx`, `src/renderer/views/control/studio.css`): added `groupFlatSlidesBySection` to group consecutive section runs into `.studio-slide-group` cards with a 3px vertical `--section-*` bar, section title, slide count (`N slides`), `Key 1..9` pill, compact single-line `.studio-slide-row` rows (`01` monospace index, lyric summary, line count / amber `LIVE` badge, `--accent-subtle` + `--accent-default` highlight when live), and `onDoubleClickSlide` wiring.
+  - Independent `Clear` hold & mutually exclusive `Black`/`Logo` (`src/shared/types.ts`, `src/renderer/model/stores/output-store.ts`, `src/renderer/model/stores/control-store.ts`, `src/renderer/views/control/PreviewPanel.tsx`, `src/renderer/views/control/SlidesPanel.tsx`): added `clearHeld?: boolean` to `OutputState`, `PresentSlideOptions { releaseClear?: boolean }` on `presentSlide`/`presentSlideAt`, plus `toggleClearHold`, `toggleScreenOverride`, and `setScreenOverride` in `useOutputStore`; updated `PreviewPanel` state buttons (`Clear` independent toggle, `Black`/`Logo` mutually exclusive overrides) and canvas `<ContextMenu>` (`Program / Black / Logo` radio group + `Clear` checkbox); `SlidesPanel` wires `onDoubleClickSlide` with `{ releaseClear: true }`.
+  - TDD & E2E verification: added unit/component/E2E tests in `tests/renderer/stores/{output-store,control-store}.test.ts`, `tests/renderer/views/{slides-preview,workspace-shell}.test.tsx`, `tests/main/infra/state.test.ts`, and `tests/e2e/m2-slides-preview.spec.ts`.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (71 files, 0 cycles), `npm run test` (`114` renderer + `37` main = `151` Vitest passed), `npm run build` (0), and `npm run test:e2e` (`12/12` Playwright Electron E2E passed in 10.5s with `BypassSandbox: true`).
+  - Updated `docs/tracking/TEST_CASES.md` (`C3`, `C7`–`C10`, `E11`–`E12`, header totals; kept `M2-4` `- [ ]` unchecked) and appended this entry.
+  - **Files touched:** `src/shared/types.ts`, `src/renderer/model/stores/{output-store,control-store}.ts`, `src/renderer/views/control/{ControlRoot,SlidesGrid,SlidesPanel,PreviewPanel}.tsx`, `src/renderer/views/control/studio.css`, `tests/main/infra/state.test.ts`, `tests/renderer/stores/{output-store,control-store}.test.ts`, `tests/renderer/views/{slides-preview,workspace-shell}.test.tsx`, `tests/e2e/m2-slides-preview.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` item `M2-4` in `docs/tracking/TEST_CASES.md` awaits operator verification in `npm run dev`; `M2` remains uncommitted until operator confirms.
+- **Why the Gap:** Operator checks grouped FigCraft List View, `Black`/`Logo` mutual exclusion, and `Clear` double-click restore live in `npm run dev` before `M2` commit.
+- **Positives / What Went Well:** Tracking `clearHeld` alongside `showState` preserves clean `OutputView` layer rendering (`clear` / `black` / `logo` / `program`) without requiring any changes to `OutputView.tsx` or secondary display sync.
+- **Next Steps:** User verifies changes + `M2-4` in `npm run dev`, confirms `M2` commit, and starts `M3`.
+
+
+### 2026-12-09 06:34 +07:00 — Defer Pointer Rejection with Open Implementation Question in PLAN.md & PHASES.md
+- **Date & Time:** 2026-12-09 06:34 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** Deferred Hardware Presenter Pointer Rejection (`PLAN.md` Section N & `M35.1`, `PHASES.md` Deferred Decisions)
+- **Problem / Request:** User requested adding toggleable pointer rejection (so a connected pointer cannot affect Presenting App, toggleable in Settings) to the deferred backlog and recording the architectural question raised before choosing between pure-TS key filtering vs native HID device isolation.
+- **Goal:** Capture the exact feature requirement, technical constraints, and four scope options cleanly in `PLAN.md` and `PHASES.md` without blocking current `M2`/`M3` work.
+- **Details:**
+  - `docs/specs/PLAN.md`: added `[Deferred — Decision Open] Pointer Rejection (toggleable in Settings)` under Section N and `M35.1 (Deferred — Decision Open) — Hardware Presenter Pointer Rejection` under Phase 8.
+  - `docs/specs/PHASES.md`: added `## Deferred Decisions (Open Questions)` with `Presenter Pointer Rejection (Toggleable in Settings)`, Electron/Chromium HID device-ID limitations, cross-platform native addon notes (`WM_INPUT`, `IOHIDManager`, `evdev` via Phase 8 `napi-rs`), and the 4 decision options.
+  - Appended this entry to `docs/tracking/WORKLOG.md`.
+  - **Files touched:** `docs/specs/{PLAN,PHASES}.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Open scope question in `PHASES.md` (`Two-tier` vs `Phase 8 napi-rs HID only` vs `MVP key filter only` vs `mouse/touch pointer rejection`) intentionally deferred until operator prioritizes the feature; `M2` remains uncommitted awaiting `M2-4` verification.
+- **Why the Gap:** User explicitly chose to defer the feature and record the question for later decision.
+- **Positives / What Went Well:** Technical trade-offs (pure JS key-level vs OS Raw Input / HID via `napi-rs`) are preserved directly next to Phase 8 `M35` so future planning has full context immediately.
+- **Next Steps:** User confirms `M2-4` in `npm run dev`, commits `M2`, and starts `M3`.
+
+
+### 2026-12-09 06:36 +07:00 — Sign Off M2 Manual Checks & Prepare M2 Commit
+- **Date & Time:** 2026-12-09 06:36 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M2` sign-off (`M2-4` verified, `STATUS.md` updated, `M2` commit, `M3` Check Gate)
+- **Problem / Request:** User confirmed `M2` manual checks (`"checked m2, commit, and let's go to M3 check gate"`).
+- **Goal:** Mark `M2-4` `[x]` in `TEST_CASES.md`, finalize `STATUS.md`, commit `M2` via Conventional Commits, and present the `M3` Check Gate before starting `M3`.
+- **Details:**
+  - Marked `M2-4` `- [x]` in `docs/tracking/TEST_CASES.md` (`M2-1`..`M2-4` all verified).
+  - Updated `docs/tracking/STATUS.md` `M2` Done summary with final test counts (`114/114` renderer, `37/37` main, `12/12` E2E) and `M2-1`..`M2-4` sign-off.
+  - Appended this sign-off entry ahead of `feat(M2)` commit and `M3` Check Gate presentation.
+  - **Files touched:** `docs/tracking/{TEST_CASES,STATUS,WORKLOG}.md`
+- **Gaps Still Existing:** None for `M2`; `M3` awaits operator check-gate confirmation.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** All `M2` automated (`114` renderer + `37` main + `12` E2E) and manual (`M2-1`..`M2-4`) gates passed cleanly.
+- **Next Steps:** Commit `M2` cleanly and await user go-ahead on `M3` Check Gate (`Songs Library + Lyrics Parser`).
+
+
+
+
+
 
 
 

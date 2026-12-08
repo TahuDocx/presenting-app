@@ -111,11 +111,14 @@ describe('useOutputStore', () => {
       { id: 's2', lines: ['Next line'] }
     );
     const after_present = useOutputStore.getState().outputState;
-    expect(after_present.showState).toBe('program');
+    expect(after_present.showState).toBe('logo');
     expect(after_present.cleared.content).toBe(false);
     expect(after_present.content.id).toBe('s1');
     expect(after_present.nextPreview?.id).toBe('s2');
     expect(after_present.rev).toBe(2);
+
+    useOutputStore.getState().setOutput({ showState: 'program' });
+    expect(useOutputStore.getState().outputState.showState).toBe('program');
 
     useOutputStore.getState().setBackgroundPriority('media');
     expect(useOutputStore.getState().outputState.backgroundPriority).toBe('media');
@@ -219,5 +222,87 @@ describe('useOutputStore', () => {
     useOutputStore.getState().presentSlide(own_bg_slide);
     expect(useOutputStore.getState().outputState.background?.src).toBe('media://own-bg.png');
     expect(useOutputStore.getState().outputState.backgroundSource).toBe('slide');
+  });
+
+  it('holds_black_logo_and_clear_on_presentSlide_and_releases_clear_only_when_requested', () => {
+    const slide_a = { id: 'hold-a', lines: ['Amazing grace'] };
+    const slide_b = { id: 'hold-b', lines: ['How sweet the sound'] };
+
+    // 1) Black holds across default presentSlide AND releaseClear: true
+    useOutputStore.getState().setOutput({ showState: 'black' });
+    useOutputStore.getState().presentSlide(slide_a, slide_b);
+    expect(useOutputStore.getState().outputState.showState).toBe('black');
+    expect(useOutputStore.getState().outputState.content.id).toBe('hold-a');
+    expect(useOutputStore.getState().outputState.nextPreview?.id).toBe('hold-b');
+
+    useOutputStore.getState().presentSlide(slide_b, undefined, { releaseClear: true });
+    expect(useOutputStore.getState().outputState.showState).toBe('black');
+    expect(useOutputStore.getState().outputState.content.id).toBe('hold-b');
+
+    // 2) Logo holds across default presentSlide AND releaseClear: true
+    useOutputStore.getState().setOutput({ showState: 'logo' });
+    useOutputStore.getState().presentSlide(slide_a, slide_b);
+    expect(useOutputStore.getState().outputState.showState).toBe('logo');
+    useOutputStore.getState().presentSlide(slide_b, undefined, { releaseClear: true });
+    expect(useOutputStore.getState().outputState.showState).toBe('logo');
+
+    // 3) Clear holds across default presentSlide, and returns to program ONLY when releaseClear: true
+    useOutputStore.getState().setOutput({ showState: 'clear' });
+    useOutputStore.getState().presentSlide(slide_a, slide_b);
+    expect(useOutputStore.getState().outputState.showState).toBe('clear');
+    expect(useOutputStore.getState().outputState.content.id).toBe('hold-a');
+
+    useOutputStore.getState().presentSlide(slide_b, undefined, { releaseClear: true });
+    expect(useOutputStore.getState().outputState.showState).toBe('program');
+    expect(useOutputStore.getState().outputState.content.id).toBe('hold-b');
+  });
+
+  it('treats_clear_as_individual_and_black_logo_as_mutually_exclusive', () => {
+    const store = useOutputStore.getState();
+
+    // 1) Black -> Logo turns Black off and shows Logo; Logo -> Black turns Logo off and shows Black
+    store.toggleScreenOverride('black');
+    expect(useOutputStore.getState().outputState.showState).toBe('black');
+
+    store.toggleScreenOverride('logo');
+    expect(useOutputStore.getState().outputState.showState).toBe('logo');
+
+    store.toggleScreenOverride('black');
+    expect(useOutputStore.getState().outputState.showState).toBe('black');
+
+    // 2) Toggling Clear ON while Black is active sets clearHeld without turning Black off
+    store.toggleClearHold();
+    expect(useOutputStore.getState().outputState.clearHeld).toBe(true);
+    expect(useOutputStore.getState().outputState.showState).toBe('black');
+
+    // Switching Black -> Logo preserves clearHeld
+    store.toggleScreenOverride('logo');
+    expect(useOutputStore.getState().outputState.clearHeld).toBe(true);
+    expect(useOutputStore.getState().outputState.showState).toBe('logo');
+
+    // Turning Logo off falls back to 'clear' while clearHeld is true
+    store.toggleScreenOverride('logo');
+    expect(useOutputStore.getState().outputState.clearHeld).toBe(true);
+    expect(useOutputStore.getState().outputState.showState).toBe('clear');
+
+    // Releasing Clear via double-click option returns to 'program' and clears clearHeld
+    store.presentSlide({ id: 'reveal-1', lines: ['Show again'] }, undefined, {
+      releaseClear: true
+    });
+    expect(useOutputStore.getState().outputState.clearHeld).toBe(false);
+    expect(useOutputStore.getState().outputState.showState).toBe('program');
+
+    // 3) Toggling Clear OFF while Black is active turns clearHeld false without turning Black off
+    store.toggleClearHold();
+    store.toggleScreenOverride('black');
+    expect(useOutputStore.getState().outputState.clearHeld).toBe(true);
+    expect(useOutputStore.getState().outputState.showState).toBe('black');
+
+    store.toggleClearHold();
+    expect(useOutputStore.getState().outputState.clearHeld).toBe(false);
+    expect(useOutputStore.getState().outputState.showState).toBe('black');
+
+    store.toggleScreenOverride('black');
+    expect(useOutputStore.getState().outputState.showState).toBe('program');
   });
 });

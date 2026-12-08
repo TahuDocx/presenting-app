@@ -18,7 +18,7 @@ export const WORKSPACE_LIMITS = {
   verticalMaxPct: 80,
   libraryMinHeightPx: 160,
   serviceMinHeightPx: 140,
-  previewMinHeightPx: 236,
+  previewMinHeightPx: 268,
   inspectorMinHeightPx: 140
 } as const;
 

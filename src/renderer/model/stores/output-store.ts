@@ -14,10 +14,21 @@ import type {
 } from '../../../shared/types';
 import { createInitialOutputState, extractSlideBackground } from '../../../shared/types';
 
+export interface PresentSlideOptions {
+  releaseClear?: boolean;
+}
+
 export interface OutputStoreState {
   outputState: OutputState;
   setOutput: (patch: Partial<Omit<OutputState, 'rev'>>) => void;
-  presentSlide: (content: SlideContent, next_preview?: SlideContent) => void;
+  toggleClearHold: () => void;
+  toggleScreenOverride: (target: 'black' | 'logo') => void;
+  setScreenOverride: (target: 'program' | 'black' | 'logo') => void;
+  presentSlide: (
+    content: SlideContent,
+    next_preview?: SlideContent,
+    options?: PresentSlideOptions
+  ) => void;
   setBackground: (background: BackgroundSpec | null) => void;
   setEmptyBackground: (empty_background: BackgroundSpec | null) => void;
   setBackgroundPriority: (priority: BackgroundPriority) => void;
@@ -55,11 +66,74 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
   outputState: createInitialOutputState(),
 
   setOutput: (patch) => {
-    commitAndBroadcast(set, get, () => patch);
+    commitAndBroadcast(set, get, () => {
+      if (patch.clearHeld === undefined && patch.showState !== undefined) {
+        if (patch.showState === 'clear') {
+          return { ...patch, clearHeld: true };
+        }
+        if (patch.showState === 'program') {
+          return { ...patch, clearHeld: false };
+        }
+      }
+      return patch;
+    });
   },
 
-  presentSlide: (content, next_preview) => {
+  toggleClearHold: () => {
     commitAndBroadcast(set, get, (prev) => {
+      const next_clear = !(prev.clearHeld ?? prev.showState === 'clear');
+      if (prev.showState === 'black' || prev.showState === 'logo') {
+        return { clearHeld: next_clear };
+      }
+      return {
+        clearHeld: next_clear,
+        showState: next_clear ? 'clear' : 'program'
+      };
+    });
+  },
+
+  toggleScreenOverride: (target) => {
+    commitAndBroadcast(set, get, (prev) => {
+      const is_clear = prev.clearHeld ?? prev.showState === 'clear';
+      if (prev.showState === target) {
+        return {
+          clearHeld: is_clear,
+          showState: is_clear ? 'clear' : 'program'
+        };
+      }
+      return {
+        clearHeld: is_clear,
+        showState: target
+      };
+    });
+  },
+
+  setScreenOverride: (target) => {
+    commitAndBroadcast(set, get, (prev) => {
+      const is_clear = prev.clearHeld ?? prev.showState === 'clear';
+      return {
+        clearHeld: is_clear,
+        showState: target === 'program' ? (is_clear ? 'clear' : 'program') : target
+      };
+    });
+  },
+
+  presentSlide: (content, next_preview, options) => {
+    commitAndBroadcast(set, get, (prev) => {
+      // Clear is independent underneath Black/Logo; Black and Logo hold until toggled off, while
+      // Clear holds on single-click/Next and exits when double-clicked (releaseClear: true).
+      const prev_clear = prev.clearHeld ?? prev.showState === 'clear';
+      const next_clear_held =
+        prev.showState === 'black' || prev.showState === 'logo'
+          ? prev_clear
+          : prev_clear && !options?.releaseClear;
+      const next_show_state =
+        prev.showState === 'black' || prev.showState === 'logo'
+          ? prev.showState
+          : next_clear_held
+            ? 'clear'
+            : 'program';
+
       const slide_bg = extractSlideBackground(content, prev.template);
       const keep_active_media_bg =
         slide_bg !== null &&
@@ -69,7 +143,8 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
 
       if (slide_bg !== null && !keep_active_media_bg) {
         return {
-          showState: 'program',
+          showState: next_show_state,
+          clearHeld: next_clear_held,
           background: slide_bg,
           backgroundSource: 'slide',
           cleared: { ...prev.cleared, bg: false, content: false },
@@ -81,7 +156,8 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
       // Slide without its own background (or suppressed by backgroundPriority='media') preserves
       // whatever background is currently active (including null if previously cleared).
       return {
-        showState: 'program',
+        showState: next_show_state,
+        clearHeld: next_clear_held,
         cleared: { ...prev.cleared, bg: false, content: false },
         content,
         nextPreview: next_preview

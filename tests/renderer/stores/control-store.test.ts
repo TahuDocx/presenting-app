@@ -5,8 +5,16 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PresenterBridge } from '../../../src/shared/ipc';
-import type { IpcResult, LibrarySettings, MachineSettings, OutputState, Settings } from '../../../src/shared/types';
-import { useControlStore } from '../../../src/renderer/model/stores/control-store';
+import type {
+  DeckItem,
+  IpcResult,
+  LibrarySettings,
+  MachineSettings,
+  OutputState,
+  SectionTypeDef,
+  Settings
+} from '../../../src/shared/types';
+import { DEFAULT_DEMO_DECK, useControlStore } from '../../../src/renderer/model/stores/control-store';
 import { useOutputStore } from '../../../src/renderer/model/stores/output-store';
 import {
   DEFAULT_LIBRARY_FALLBACK,
@@ -199,5 +207,255 @@ describe('useControlStore', () => {
     await useControlStore.getState().triggerForcedIpcError();
     expect(useToastsStore.getState().toasts).toHaveLength(2);
     expect(useToastsStore.getState().toasts[1].tone).toBe('error');
+  });
+
+  it('initializes_with_DEFAULT_DEMO_DECK_containing_4_sections_and_6_slides', () => {
+    expect(DEFAULT_DEMO_DECK).toMatchObject({
+      title: 'Amazing Grace',
+      author: 'John Newton',
+      key: 'G',
+      ccli: '22025'
+    });
+    expect(DEFAULT_DEMO_DECK.sections).toHaveLength(4);
+    expect(DEFAULT_DEMO_DECK.sections.map((s) => s.slides.length)).toEqual([2, 1, 2, 1]);
+
+    const state = useControlStore.getState();
+    expect(state.activeDeck?.title).toBe('Amazing Grace');
+    expect(state.activeDeck).not.toBe(DEFAULT_DEMO_DECK);
+    expect(state.activeSlideIndex).toBeNull();
+    expect(state.selectedSlideIndex).toBeNull();
+    expect(state.outputLocked).toBe(false);
+    expect(state.sectionTypes).toHaveLength(8);
+  });
+
+  it('presentSlideAt_updates_indices_status_and_broadcasts_output_with_nextPreview', () => {
+    useControlStore.getState().presentSlideAt(1);
+
+    const state = useControlStore.getState();
+    expect(state.activeSlideIndex).toBe(1);
+    expect(state.selectedSlideIndex).toBe(1);
+    expect(state.statusMessage).toBe('Live: Slide 2/6');
+
+    const output = useOutputStore.getState().outputState;
+    expect(output.showState).toBe('program');
+    expect(output.content.sectionLabel).toBe('Verse 1');
+    expect(output.nextPreview?.sectionLabel).toBe('Chorus');
+
+    // Ignores out-of-range indices
+    useControlStore.getState().presentSlideAt(-1);
+    useControlStore.getState().presentSlideAt(99);
+    expect(useControlStore.getState().activeSlideIndex).toBe(1);
+  });
+
+  it('stepSlide_handles_prev_next_nextGroup_and_all_endOfDeck_policies', async () => {
+    // From null -> index 0
+    useControlStore.getState().stepSlide('next');
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+
+    // At first slide, prev stops
+    useControlStore.getState().stepSlide('prev');
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+    expect(useControlStore.getState().statusMessage).toBe('At first slide');
+
+    // next-group from Verse 1 (index 0) -> Chorus (index 2)
+    useControlStore.getState().stepSlide('next-group');
+    expect(useControlStore.getState().activeSlideIndex).toBe(2);
+
+    // next -> Verse 2 slide 1 (index 3)
+    useControlStore.getState().stepSlide('next');
+    expect(useControlStore.getState().activeSlideIndex).toBe(3);
+
+    // prev -> Chorus (index 2)
+    useControlStore.getState().stepSlide('prev');
+    expect(useControlStore.getState().activeSlideIndex).toBe(2);
+
+    // Jump to last slide (index 5, Bridge)
+    useControlStore.getState().presentSlideAt(5);
+    expect(useControlStore.getState().activeSlideIndex).toBe(5);
+
+    // Policy: 'stop'
+    await useSettingsStore.getState().updateLibrarySettings({ endOfDeckAction: 'stop' });
+    useControlStore.getState().stepSlide('next');
+    expect(useControlStore.getState().activeSlideIndex).toBe(5);
+    expect(useControlStore.getState().statusMessage).toBe('End of deck');
+
+    // Policy: 'advance'
+    await useSettingsStore.getState().updateLibrarySettings({ endOfDeckAction: 'advance' });
+    useControlStore.getState().stepSlide('next-group');
+    expect(useControlStore.getState().activeSlideIndex).toBe(5);
+    expect(useControlStore.getState().statusMessage).toBe('End of deck (next service item in M5)');
+
+    // Policy: 'clear'
+    await useSettingsStore.getState().updateLibrarySettings({ endOfDeckAction: 'clear' });
+    useControlStore.getState().stepSlide('next');
+    expect(useControlStore.getState().activeSlideIndex).toBeNull();
+    expect(useControlStore.getState().statusMessage).toBe('End of deck (cleared)');
+    expect(useOutputStore.getState().outputState.cleared.content).toBe(true);
+  });
+
+  it('toggleOutputLock_blocks_live_changes_while_updating_selection_and_freeze', () => {
+    useControlStore.getState().presentSlideAt(0);
+    expect(useOutputStore.getState().outputState.freeze).toBeUndefined();
+
+    useControlStore.getState().toggleOutputLock();
+    expect(useControlStore.getState().outputLocked).toBe(true);
+    expect(useControlStore.getState().statusMessage).toBe('Output locked');
+    expect(useOutputStore.getState().outputState.freeze).toBe(true);
+
+    const rev_before = useOutputStore.getState().outputState.rev;
+
+    // presentSlideAt updates selectedSlideIndex but leaves activeSlideIndex and outputState unchanged
+    useControlStore.getState().presentSlideAt(3);
+    expect(useControlStore.getState().selectedSlideIndex).toBe(3);
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+    expect(useControlStore.getState().statusMessage).toBe(
+      'Output locked — unlock to change live slide'
+    );
+    expect(useOutputStore.getState().outputState.rev).toBe(rev_before);
+
+    // stepSlide is also blocked
+    useControlStore.getState().stepSlide('next');
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+    expect(useControlStore.getState().statusMessage).toBe('Output locked — unlock to advance');
+    expect(useOutputStore.getState().outputState.rev).toBe(rev_before);
+
+    useControlStore.getState().toggleOutputLock();
+    expect(useControlStore.getState().outputLocked).toBe(false);
+    expect(useControlStore.getState().statusMessage).toBe('Output unlocked');
+    expect(useOutputStore.getState().outputState.freeze).toBe(false);
+  });
+
+  it('jumpToSection_and_setSectionType_and_setActiveDeck_operate_on_activeDeck', () => {
+    const bridge_sec = useControlStore.getState().activeDeck?.sections[3];
+    expect(bridge_sec).toBeDefined();
+
+    useControlStore.getState().jumpToSection(bridge_sec!.id);
+    expect(useControlStore.getState().activeSlideIndex).toBe(5);
+
+    useControlStore.getState().setSectionType(bridge_sec!.id, 'tag');
+    expect(useControlStore.getState().activeDeck?.sections[3].type).toBe('tag');
+
+    const custom_deck: DeckItem = {
+      id: 'custom',
+      kind: 'presentation',
+      title: 'Announcements',
+      sections: [
+        {
+          id: 'sec-1',
+          label: 'Welcome',
+          type: 'intro',
+          slides: [{ id: 'a1', lines: ['Welcome!'] }]
+        }
+      ]
+    };
+    useControlStore.getState().setActiveDeck(custom_deck);
+    expect(useControlStore.getState().activeSlideIndex).toBeNull();
+    expect(useControlStore.getState().selectedSlideIndex).toBe(0);
+    expect(useControlStore.getState().activeDeck?.title).toBe('Announcements');
+
+    useControlStore.getState().setActiveDeck(null);
+    expect(useControlStore.getState().selectedSlideIndex).toBeNull();
+  });
+
+  it('duplicateSlide_inserts_unique_copy_after_original_and_deleteSlide_adjusts_indices', () => {
+    const first_slide = useControlStore.getState().activeDeck!.sections[0].slides[0];
+    useControlStore.getState().presentSlideAt(2); // Chorus (flatIndex 2)
+
+    useControlStore.getState().duplicateSlide(first_slide.id);
+    const v1_slides = useControlStore.getState().activeDeck!.sections[0].slides;
+    expect(v1_slides).toHaveLength(3);
+    expect(v1_slides[1].id).toBe(`${first_slide.id}-copy-1`);
+    expect(v1_slides[1].lines).toEqual(first_slide.lines);
+    // Active slide shifted from 2 to 3 because duplicate was inserted before it
+    expect(useControlStore.getState().activeSlideIndex).toBe(3);
+
+    // Second duplicate increments suffix uniquely
+    useControlStore.getState().duplicateSlide(first_slide.id);
+    expect(useControlStore.getState().activeDeck!.sections[0].slides[1].id).toBe(
+      `${first_slide.id}-copy-2`
+    );
+    expect(useControlStore.getState().activeSlideIndex).toBe(4);
+
+    // Deleting a slide before active shifts activeSlideIndex down
+    useControlStore.getState().deleteSlide(`${first_slide.id}-copy-2`);
+    expect(useControlStore.getState().activeSlideIndex).toBe(3);
+
+    // Deleting the active slide itself clears activeSlideIndex safely and clamps selection
+    const chorus_slide_id = useControlStore.getState().activeDeck!.sections[1].slides[0].id;
+    useControlStore.getState().deleteSlide(chorus_slide_id);
+    expect(useControlStore.getState().activeSlideIndex).toBeNull();
+    expect(useControlStore.getState().selectedSlideIndex).toBe(3);
+  });
+
+  it('loadSectionTypes_and_saveSectionTypes_sync_via_IPC_and_report_errors', async () => {
+    const custom_types: SectionTypeDef[] = [
+      { id: 'verse', label: 'Verse', colorToken: '--section-verse', customColor: '#112233' },
+      { id: 'other', label: 'Other', colorToken: '--section-other' }
+    ];
+    const getSectionTypes = vi.fn(
+      async (): Promise<IpcResult<SectionTypeDef[]>> => ({ ok: true, data: custom_types })
+    );
+    const saveSectionTypes = vi.fn(
+      async (types: SectionTypeDef[]): Promise<IpcResult<SectionTypeDef[]>> => ({
+        ok: true,
+        data: types
+      })
+    );
+
+    const bridge = (window as unknown as { presenter: Partial<PresenterBridge> }).presenter;
+    bridge.getSectionTypes = getSectionTypes;
+    bridge.saveSectionTypes = saveSectionTypes;
+
+    await useControlStore.getState().initializeStudio();
+    expect(getSectionTypes).toHaveBeenCalledTimes(1);
+    expect(useControlStore.getState().sectionTypes).toEqual(custom_types);
+
+    const updated_types: SectionTypeDef[] = [
+      ...custom_types,
+      { id: 'hook', label: 'Hook', colorToken: '--section-chorus' }
+    ];
+    await useControlStore.getState().saveSectionTypes(updated_types);
+    expect(saveSectionTypes).toHaveBeenCalledWith(updated_types);
+    expect(useControlStore.getState().sectionTypes).toEqual(updated_types);
+
+    saveSectionTypes.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'IO_ERROR', message: 'Cannot write sectiontypes.json' }
+    });
+    await useControlStore.getState().saveSectionTypes(custom_types);
+    expect(useToastsStore.getState().toasts).toHaveLength(1);
+    expect(useToastsStore.getState().toasts[0].title).toBe('Cannot write sectiontypes.json');
+  });
+
+  it('presentSlideAt_holds_clear_black_logo_and_releases_clear_only_with_releaseClear_when_unlocked', () => {
+    useOutputStore.getState().setOutput({ showState: 'clear' });
+    useControlStore.getState().presentSlideAt(1);
+    expect(useControlStore.getState().activeSlideIndex).toBe(1);
+    expect(useOutputStore.getState().outputState.showState).toBe('clear');
+
+    useControlStore.getState().stepSlide('next');
+    expect(useControlStore.getState().activeSlideIndex).toBe(2);
+    expect(useOutputStore.getState().outputState.showState).toBe('clear');
+
+    // Locked output blocks releasing Clear even with releaseClear: true
+    useControlStore.getState().toggleOutputLock();
+    useControlStore.getState().presentSlideAt(3, { releaseClear: true });
+    expect(useControlStore.getState().activeSlideIndex).toBe(2);
+    expect(useOutputStore.getState().outputState.showState).toBe('clear');
+
+    // Unlocked + releaseClear: true restores program
+    useControlStore.getState().toggleOutputLock();
+    useControlStore.getState().presentSlideAt(3, { releaseClear: true });
+    expect(useControlStore.getState().activeSlideIndex).toBe(3);
+    expect(useOutputStore.getState().outputState.showState).toBe('program');
+
+    // Black and Logo continue holding even when releaseClear: true is passed
+    useOutputStore.getState().setOutput({ showState: 'black' });
+    useControlStore.getState().presentSlideAt(4, { releaseClear: true });
+    expect(useOutputStore.getState().outputState.showState).toBe('black');
+
+    useOutputStore.getState().setOutput({ showState: 'logo' });
+    useControlStore.getState().presentSlideAt(5, { releaseClear: true });
+    expect(useOutputStore.getState().outputState.showState).toBe('logo');
   });
 });

@@ -1,0 +1,210 @@
+/**
+ * renderer/render/group-colors -- Section-type color registry, deck flattening, and transport decision math.
+ * Layer: renderer/render  Rank: 1  (imports shared/types only; NEVER imports model/stores)
+ * Invariant: Pure deterministic helpers with zero DOM, IPC, or store side effects.
+ */
+import type {
+  DeckItem,
+  EndOfDeckAction,
+  Section,
+  SectionTypeDef,
+  Slide,
+  SlideContent
+} from '../../shared/types';
+
+export const DEFAULT_SECTION_TYPES: SectionTypeDef[] = [
+  { id: 'verse', label: 'Verse', colorToken: '--section-verse' },
+  { id: 'chorus', label: 'Chorus', colorToken: '--section-chorus' },
+  { id: 'bridge', label: 'Bridge', colorToken: '--section-bridge' },
+  { id: 'pre-chorus', label: 'Pre-Chorus', colorToken: '--section-pre-chorus' },
+  { id: 'tag', label: 'Tag', colorToken: '--section-tag' },
+  { id: 'intro', label: 'Intro', colorToken: '--section-intro' },
+  { id: 'outro', label: 'Outro', colorToken: '--section-outro' },
+  { id: 'other', label: 'Other', colorToken: '--section-other' }
+];
+
+export interface FlatDeckSlide {
+  flatIndex: number;
+  sectionId: string;
+  sectionLabel: string;
+  sectionType: string;
+  slideIndexInSection: number;
+  isSectionStart: boolean;
+  slide: Slide;
+  content: SlideContent;
+}
+
+export type TransportDecision =
+  | { action: 'present'; targetIndex: number }
+  | { action: 'clear' }
+  | { action: 'advance-item' }
+  | { action: 'stop' };
+
+/**
+ * Resolve a section type definition by case-insensitive `id` or `label`, falling back to `'other'`.
+ */
+export function resolveSectionType(
+  type_id: string,
+  registry?: readonly SectionTypeDef[]
+): SectionTypeDef {
+  const source = registry && registry.length > 0 ? registry : DEFAULT_SECTION_TYPES;
+  const needle = type_id.trim().toLowerCase();
+
+  const exact = source.find(
+    (item) => item.id.toLowerCase() === needle || item.label.toLowerCase() === needle
+  );
+  if (exact) {
+    return exact;
+  }
+
+  const fallback_other = source.find(
+    (item) => item.id.toLowerCase() === 'other' || item.label.toLowerCase() === 'other'
+  );
+  if (fallback_other) {
+    return fallback_other;
+  }
+
+  return DEFAULT_SECTION_TYPES[DEFAULT_SECTION_TYPES.length - 1];
+}
+
+/**
+ * Return the CSS color string (custom hex/color override or CSS variable token) for a section type.
+ */
+export function getSectionColorVar(
+  type_id: string,
+  registry?: readonly SectionTypeDef[]
+): string {
+  const found = resolveSectionType(type_id, registry);
+  const custom_color = found.customColor?.trim();
+  if (custom_color && custom_color.length > 0) {
+    return custom_color;
+  }
+  return `var(${found.colorToken})`;
+}
+
+/**
+ * Resolve sections in arrangement order (matching section id or label) when `deck.arrangement` is non-empty.
+ */
+function resolveOrderedSections(deck: DeckItem): readonly Section[] {
+  if (!deck.arrangement || deck.arrangement.length === 0) {
+    return deck.sections;
+  }
+
+  const ordered: Section[] = [];
+  for (const entry of deck.arrangement) {
+    const trimmed = entry.trim().toLowerCase();
+    const match =
+      deck.sections.find((sec) => sec.id === entry) ??
+      deck.sections.find((sec) => sec.label.toLowerCase() === trimmed);
+    if (match) {
+      ordered.push(match);
+    }
+  }
+  return ordered;
+}
+
+/**
+ * Flatten a deck's sections (respecting `deck.arrangement` when non-empty) into sequential `FlatDeckSlide` entries.
+ */
+export function buildFlatDeckSlides(deck: DeckItem | null): FlatDeckSlide[] {
+  if (!deck) {
+    return [];
+  }
+
+  const ordered_sections = resolveOrderedSections(deck);
+  const flat_slides: FlatDeckSlide[] = [];
+
+  for (const section of ordered_sections) {
+    for (let slide_idx = 0; slide_idx < section.slides.length; slide_idx += 1) {
+      const slide = section.slides[slide_idx];
+      flat_slides.push({
+        flatIndex: flat_slides.length,
+        sectionId: section.id,
+        sectionLabel: section.label,
+        sectionType: section.type,
+        slideIndexInSection: slide_idx,
+        isSectionStart: slide_idx === 0,
+        slide,
+        content: {
+          id: slide.id,
+          title: deck.title,
+          sectionLabel: section.label,
+          lines: slide.lines,
+          copyright: deck.copyright,
+          elements: slide.elements
+        }
+      });
+    }
+  }
+
+  return flat_slides;
+}
+
+/**
+ * Map an `EndOfDeckAction` policy to the corresponding terminal `TransportDecision`.
+ */
+function resolveEndOfDeckDecision(end_of_deck_action: EndOfDeckAction): TransportDecision {
+  switch (end_of_deck_action) {
+    case 'clear':
+      return { action: 'clear' };
+    case 'advance':
+      return { action: 'advance-item' };
+    case 'stop':
+      return { action: 'stop' };
+  }
+}
+
+/**
+ * Compute the next slide transport action (`present`, `clear`, `advance-item`, or `stop`)
+ * given the flattened deck slides, current live index, direction, and end-of-deck policy.
+ */
+export function computeNextSlideAction(
+  slides: readonly FlatDeckSlide[],
+  current_index: number | null,
+  direction: 'prev' | 'next' | 'next-group',
+  end_of_deck_action: EndOfDeckAction
+): TransportDecision {
+  if (slides.length === 0) {
+    return { action: 'stop' };
+  }
+
+  if (direction === 'prev') {
+    if (current_index === null) {
+      return { action: 'present', targetIndex: 0 };
+    }
+    if (current_index <= 0) {
+      return { action: 'stop' };
+    }
+    return { action: 'present', targetIndex: Math.min(current_index - 1, slides.length - 1) };
+  }
+
+  if (current_index === null || current_index < 0) {
+    return { action: 'present', targetIndex: 0 };
+  }
+
+  if (direction === 'next') {
+    if (current_index + 1 < slides.length) {
+      return { action: 'present', targetIndex: current_index + 1 };
+    }
+    return resolveEndOfDeckDecision(end_of_deck_action);
+  }
+
+  // direction === 'next-group'
+  if (current_index >= slides.length) {
+    return resolveEndOfDeckDecision(end_of_deck_action);
+  }
+
+  const current_section_id = slides[current_index].sectionId;
+  for (let i = current_index + 1; i < slides.length; i += 1) {
+    if (slides[i].sectionId !== current_section_id && slides[i].isSectionStart) {
+      return { action: 'present', targetIndex: i };
+    }
+  }
+  for (let i = current_index + 1; i < slides.length; i += 1) {
+    if (slides[i].sectionId !== current_section_id) {
+      return { action: 'present', targetIndex: i };
+    }
+  }
+
+  return resolveEndOfDeckDecision(end_of_deck_action);
+}
