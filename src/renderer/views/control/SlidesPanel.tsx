@@ -52,6 +52,7 @@ export function SlidesPanel() {
               {active_deck.sections.map((section) => (
                 <Chip
                   key={section.id}
+                  className="studio-arrangement-pill"
                   selected={active_section_id === section.id}
                   onClick={() => jumpToSection(section.id)}
                 >
@@ -60,7 +61,7 @@ export function SlidesPanel() {
                     style={{ backgroundColor: getSectionColorVar(section.type, section_types) }}
                     aria-hidden="true"
                   />
-                  <span>{section.label}</span>
+                  <span className="studio-arrangement-pill-label">{section.label}</span>
                 </Chip>
               ))}
             </div>

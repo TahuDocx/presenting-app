@@ -103,6 +103,39 @@ test.describe('M2 Slides Grid/List, Live Preview & Transport', () => {
     await expect(page.getByTestId('slide-card-2')).toHaveAttribute('data-live', 'true');
     await page.keyboard.press('Space');
     await expect(page.getByTestId('slide-card-3')).toHaveAttribute('data-live', 'true');
+
+    // Optical pill math check: concentric left swatch & pi-compensated label right margin
+    const pill_metrics = await page.locator('.studio-arrangement-pill').first().evaluate((pill) => {
+      const trigger = pill.querySelector('.ui-chip-trigger');
+      const swatch = pill.querySelector('.studio-section-swatch');
+      const label = pill.querySelector('.studio-arrangement-pill-label');
+      if (!trigger || !swatch || !label) {
+        return null;
+      }
+      const pill_rect = pill.getBoundingClientRect();
+      const pill_style = window.getComputedStyle(pill);
+      const swatch_rect = swatch.getBoundingClientRect();
+      const trigger_style = window.getComputedStyle(trigger);
+      const label_style = window.getComputedStyle(label);
+      const border_left = parseFloat(pill_style.borderLeftWidth);
+      const border_top = parseFloat(pill_style.borderTopWidth);
+      const border_bottom = parseFloat(pill_style.borderBottomWidth);
+
+      return {
+        leftSpace: swatch_rect.left - (pill_rect.left + border_left),
+        topSpace: swatch_rect.top - (pill_rect.top + border_top),
+        bottomSpace: pill_rect.bottom - border_bottom - swatch_rect.bottom,
+        labelMarginEnd: parseFloat(label_style.marginInlineEnd),
+        gap: parseFloat(trigger_style.columnGap || trigger_style.gap)
+      };
+    });
+
+    expect(pill_metrics).not.toBeNull();
+    expect(Math.abs(pill_metrics!.leftSpace - pill_metrics!.topSpace)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(pill_metrics!.topSpace - pill_metrics!.bottomSpace)).toBeLessThanOrEqual(1.5);
+    expect(pill_metrics!.labelMarginEnd).toBeGreaterThan(2);
+    expect(pill_metrics!.labelMarginEnd).toBeLessThan(3.5);
+    expect(pill_metrics!.gap).toBeGreaterThan(4);
   });
 
   test('toggles_Grid_List_recolors_via_Slide_ContextMenu_and_controls_Preview_ContextMenu_and_Layer_Clear', async () => {

@@ -5,13 +5,18 @@
  */
 import { create } from 'zustand';
 import type { PresenterBridge } from '../../../shared/ipc';
+import { songToDeckItem } from '../../../shared/lyrics';
 import type {
   BottomBinTabId,
   DeckItem,
+  ImportSongInput,
   InspectorTabId,
   LibraryFilterKind,
   SectionTypeDef,
   Slide,
+  Song,
+  SongEmptySlideMode,
+  SongSummary,
   StudioMode
 } from '../../../shared/types';
 import { resolveEmptyBackground } from '../../../shared/types';
@@ -21,6 +26,15 @@ import {
   computeNextSlideAction
 } from '../../render/group-colors';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
+import {
+  deleteSongViaIpc,
+  duplicateSongViaIpc,
+  fetchSong,
+  fetchSongs,
+  importSongViaIpc,
+  persistSongSectionType,
+  revealSongInFolder
+} from '../data/songs';
 import { useOutputStore } from './output-store';
 import type { PresentSlideOptions } from './output-store';
 import { useSettingsStore } from './settings-store';
@@ -30,6 +44,11 @@ export interface OutputsOpenState {
   output: boolean;
   stage: boolean;
   confidence: boolean;
+}
+
+export interface ImportSongDraft {
+  lyricsText: string;
+  titleFallback: string;
 }
 
 export const DEFAULT_DEMO_DECK: DeckItem = {
@@ -110,9 +129,23 @@ export interface ControlStoreState {
   selectedSlideIndex: number | null;
   outputLocked: boolean;
   sectionTypes: SectionTypeDef[];
+  songs: SongSummary[];
+  activeSongSlug: string | null;
+  activeSong: Song | null;
+  importSongModalOpen: boolean;
+  importSongDraft: ImportSongDraft | null;
   initializeStudio: () => Promise<void>;
   loadSectionTypes: () => Promise<void>;
   saveSectionTypes: (types: SectionTypeDef[]) => Promise<void>;
+  loadSongs: () => Promise<void>;
+  selectSong: (slug: string, options?: { presentFirst?: boolean }) => Promise<void>;
+  setDefaultSongEmptySlide: (mode: SongEmptySlideMode) => Promise<void>;
+  openImportSongModal: (draft?: ImportSongDraft) => void;
+  closeImportSongModal: () => void;
+  importSong: (input: ImportSongInput) => Promise<boolean>;
+  duplicateSong: (slug: string) => Promise<void>;
+  deleteSong: (slug: string) => Promise<void>;
+  revealSong: (slug: string) => Promise<void>;
   setActiveDeck: (deck: DeckItem | null) => void;
   presentSlideAt: (index: number, options?: PresentSlideOptions) => void;
   stepSlide: (direction: 'prev' | 'next' | 'next-group') => void;
@@ -211,6 +244,11 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   selectedSlideIndex: null,
   outputLocked: false,
   sectionTypes: cloneDefaultSectionTypes(),
+  songs: [],
+  activeSongSlug: null,
+  activeSong: null,
+  importSongModalOpen: false,
+  importSongDraft: null,
 
   initializeStudio: async () => {
     const res = await useSettingsStore.getState().loadSettings();
@@ -227,6 +265,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
 
     if (getPresenterBridge()?.getSectionTypes) {
       await get().loadSectionTypes();
+    }
+    if (getPresenterBridge()?.listSongs) {
+      await get().loadSongs();
     }
   },
 
@@ -248,8 +289,161 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({ sectionTypes: res.data });
   },
 
+  loadSongs: async () => {
+    const res = await fetchSongs();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to load songs library');
+      return;
+    }
+    set({ songs: res.data.songs });
+    if (res.data.corruptCount > 0) {
+      useToastsStore.getState().pushToast({
+        tone: 'warning',
+        title: `${res.data.corruptCount} song file(s) flagged`,
+        detail: 'Corrupt song entries were skipped without blocking the library.'
+      });
+    }
+  },
+
+  selectSong: async (slug, options) => {
+    const summary = get().songs.find((item) => item.slug === slug);
+    if (summary?.corrupt) {
+      useToastsStore.getState().pushToast({
+        tone: 'warning',
+        title: `Cannot open "${summary.title}"`,
+        detail: summary.errorMessage ?? 'Song metadata or lyrics file is corrupt.'
+      });
+      return;
+    }
+
+    const res = await fetchSong(slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, `Failed to open song "${slug}"`);
+      return;
+    }
+
+    const empty_mode = useSettingsStore.getState().library.defaultSongEmptySlide;
+    const deck = songToDeckItem(res.data, { emptySlide: empty_mode });
+    set({
+      activeSongSlug: res.data.slug,
+      activeSong: res.data,
+      activeDeck: deck,
+      activeSlideIndex: null,
+      selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null,
+      statusMessage: `Loaded: ${res.data.title}`
+    });
+
+    if (options?.presentFirst) {
+      get().presentSlideAt(0);
+    }
+  },
+
+  setDefaultSongEmptySlide: async (mode) => {
+    const res = await useSettingsStore
+      .getState()
+      .updateLibrarySettings({ defaultSongEmptySlide: mode });
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save empty slide setting');
+      return;
+    }
+
+    const active_song = get().activeSong;
+    if (active_song) {
+      const deck = songToDeckItem(active_song, { emptySlide: mode });
+      set({
+        activeDeck: deck,
+        activeSlideIndex: null,
+        selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null
+      });
+    }
+  },
+
+  openImportSongModal: (draft) => {
+    set({
+      importSongModalOpen: true,
+      importSongDraft: draft ?? null
+    });
+  },
+
+  closeImportSongModal: () => {
+    set({
+      importSongModalOpen: false,
+      importSongDraft: null
+    });
+  },
+
+  importSong: async (input) => {
+    const res = await importSongViaIpc(input);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to import song');
+      return false;
+    }
+
+    const empty_mode = useSettingsStore.getState().library.defaultSongEmptySlide;
+    const deck = songToDeckItem(res.data, { emptySlide: empty_mode });
+    set({
+      activeSongSlug: res.data.slug,
+      activeSong: res.data,
+      activeDeck: deck,
+      activeSlideIndex: null,
+      selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null,
+      importSongModalOpen: false,
+      importSongDraft: null,
+      statusMessage: `Imported: ${res.data.title}`
+    });
+
+    await get().loadSongs();
+    return true;
+  },
+
+  duplicateSong: async (slug) => {
+    const res = await duplicateSongViaIpc(slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, `Failed to duplicate song "${slug}"`);
+      return;
+    }
+    set({ statusMessage: `Duplicated: ${res.data.title}` });
+    await get().loadSongs();
+  },
+
+  deleteSong: async (slug) => {
+    const res = await deleteSongViaIpc(slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, `Failed to delete song "${slug}"`);
+      return;
+    }
+
+    const was_active = get().activeSongSlug === slug;
+    await get().loadSongs();
+
+    if (was_active) {
+      const next_valid = get().songs.find((item) => !item.corrupt);
+      if (next_valid) {
+        await get().selectSong(next_valid.slug);
+      } else {
+        set({
+          activeSongSlug: null,
+          activeSong: null,
+          activeDeck: cloneDefaultDemoDeck(),
+          activeSlideIndex: null,
+          selectedSlideIndex: null,
+          statusMessage: 'Ready'
+        });
+      }
+    }
+  },
+
+  revealSong: async (slug) => {
+    const res = await revealSongInFolder(slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to reveal song folder');
+    }
+  },
+
   setActiveDeck: (deck) => {
     set({
+      activeSongSlug: null,
+      activeSong: null,
       activeDeck: deck,
       activeSlideIndex: null,
       selectedSlideIndex: deck && deck.sections.length > 0 ? 0 : null
@@ -325,15 +519,47 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   },
 
   setSectionType: (section_id, type_id) => {
-    const deck = get().activeDeck;
-    if (!deck) {
+    const { activeDeck, activeSongSlug, activeSong } = get();
+    if (!activeDeck) {
       return;
     }
 
-    const next_sections = deck.sections.map((section) =>
+    const target_section = activeDeck.sections.find((section) => section.id === section_id);
+    if (!target_section) {
+      return;
+    }
+
+    const next_sections = activeDeck.sections.map((section) =>
       section.id === section_id ? { ...section, type: type_id } : section
     );
-    set({ activeDeck: { ...deck, sections: next_sections } });
+    const next_active_song = activeSong
+      ? {
+          ...activeSong,
+          sectionTypes: section_id.startsWith('sec-blank-')
+            ? activeSong.sectionTypes
+            : { ...(activeSong.sectionTypes ?? {}), [target_section.label]: type_id },
+          sections: activeSong.sections.map((section) =>
+            section.id === section_id ? { ...section, type: type_id } : section
+          )
+        }
+      : null;
+
+    set({
+      activeDeck: { ...activeDeck, sections: next_sections },
+      activeSong: next_active_song
+    });
+
+    if (
+      activeSongSlug !== null &&
+      !section_id.startsWith('sec-blank-') &&
+      getPresenterBridge()?.setSongSectionType
+    ) {
+      void persistSongSectionType(activeSongSlug, target_section.label, type_id).then((res) => {
+        if (!res.ok) {
+          useToastsStore.getState().reportError(res.error, 'Failed to save section type');
+        }
+      });
+    }
   },
 
   duplicateSlide: (slide_id) => {
@@ -556,7 +782,12 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       activeSlideIndex: null,
       selectedSlideIndex: null,
       outputLocked: false,
-      sectionTypes: cloneDefaultSectionTypes()
+      sectionTypes: cloneDefaultSectionTypes(),
+      songs: [],
+      activeSongSlug: null,
+      activeSong: null,
+      importSongModalOpen: false,
+      importSongDraft: null
     });
   }
 }));

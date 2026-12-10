@@ -59,6 +59,8 @@ describe('main/infra/config', () => {
 
     const loaded = await loadLibrarySettings(data_paths);
     expect(loaded).toEqual(DEFAULT_LIBRARY_SETTINGS);
+    expect(loaded.maxLinesPerSlide).toBe(2);
+    expect(loaded.defaultSongEmptySlide).toBe('start');
 
     const file_raw = await fs.readFile(data_paths.settingsLibrary, 'utf8');
     expect(JSON.parse(file_raw)).toEqual(DEFAULT_LIBRARY_SETTINGS);
@@ -69,7 +71,8 @@ describe('main/infra/config', () => {
     const updated: LibrarySettings = {
       ...DEFAULT_LIBRARY_SETTINGS,
       theme: 'light',
-      maxLinesPerSlide: 2,
+      maxLinesPerSlide: 3,
+      defaultSongEmptySlide: 'both',
       endOfDeckAction: 'advance',
       initialOutput: 'logo',
       versesPerSlide: 2,

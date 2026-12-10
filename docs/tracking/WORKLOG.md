@@ -705,6 +705,113 @@ Append new entries chronologically at the bottom under `## Entries`:
 - **Next Steps:** Commit `M2` cleanly and await user go-ahead on `M3` Check Gate (`Songs Library + Lyrics Parser`).
 
 
+### 2026-12-09 07:14 +07:00 — Implement & Verify M3 Songs Library + Lyrics Parser
+- **Date & Time:** 2026-12-09 07:14 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M3` (`src/shared/lyrics.ts`, `src/main/services/storage.ts`, `src/main/ipc/songs.ts`, `ImportSongModal`, `LibraryPanel`, `ControlStore`)
+- **Problem / Request:** Operator confirmed `M3` Check Gate (`"go"`) after committing `M2` (`b3dc9d2`) to build real on-disk song library storage, structured lyrics parsing, paste & `.txt` drop import, and Song `<ContextMenu>` actions.
+- **Goal:** Replace static demo-only song list with canonical `songs/<slug>/lyrics.txt` + `song.json` storage, pure ChordPro/directive-stripping lyrics parser, interactive `LibraryPanel` with OS `.txt` drop + `maxLinesPerSlide` import modal, persisted section types, and full TDD + E2E verification.
+- **Details:**
+  - Shared parser & contracts: added `SongMeta`, `Song`, `SongSummary`, `SongListResult`, `ImportSongInput`, `SaveSongInput` to `src/shared/types.ts`, added 8 `songs:*` channels to `src/shared/ipc.ts` & `src/preload/index.ts`, and implemented `src/shared/lyrics.ts` (`slugifyAscii`, `allocateUniqueSlug`, `stripInlineChords`, `parseLyricsText`, `songToDeckItem`) with explicit `sectionTypes` lookup (`'other'` default, zero English label guessing).
+  - Main storage & IPC: exported `writeTextAtomic` in `src/main/infra/json.ts`; built `src/main/services/storage.ts` (`listSongs` skipping/flagging corrupt `song.json`, `readSong`, `importSong`, `saveSong`, `duplicateSong`, `updateSongSectionType`, `deleteSong`, `resolveSongFilePath`, ASCII slug collisions `-2`/`-3`, traversal validation) and `src/main/ipc/songs.ts` (`shell.showItemInFolder` for Reveal), wired in `src/main/index.ts`.
+  - Renderer data/store/UI: created `src/renderer/model/data/songs.ts` and `src/renderer/views/control/ImportSongModal.tsx`; updated `src/renderer/model/stores/control-store.ts` (`loadSongs`, `selectSong`, `openImportSongModal`, `importSong`, `duplicateSong`, `deleteSong`, `revealSong`, IPC-persisted `setSectionType`); updated `LibraryPanel.tsx` (`+` paste trigger, OS `.txt` drag-drop opening `ImportSongModal`, search/filter empty states, flagged corrupt badges, `<ContextMenu>` with `Present`, `Duplicate`, `Reveal in File Manager`, `Delete…` + `confirmOnDelete` guard Modal), `TitleBar.tsx` (`File ▸ Import Song…`), and token-only `studio.css`.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (76 files, 0 cycles), `npm run test` (`122` renderer + `41` main = `163` Vitest passed), `npm run build` (0), and `npm run test:e2e` (`13/13` Electron E2E passed in 12.0s with `BypassSandbox: true`).
+  - Updated `docs/tracking/STATUS.md` (`Next: M3.1`, added `M3` summary), `docs/tracking/TEST_CASES.md` (`A9`, `C11`, `C12`, `E13`, unchecked `[manual]` `M3-1`..`M3-3`), and appended this entry.
+  - **Files touched:** `src/shared/{types,ipc,lyrics}.ts`, `src/preload/index.ts`, `src/main/index.ts`, `src/main/infra/json.ts`, `src/main/services/storage.ts`, `src/main/ipc/songs.ts`, `src/renderer/model/{data/songs,stores/control-store}.ts`, `src/renderer/views/control/{ImportSongModal,LibraryPanel,TitleBar}.tsx`, `src/renderer/views/control/studio.css`, `tests/renderer/lib/lyrics.test.ts`, `tests/main/services/storage.test.ts`, `tests/renderer/views/songs-library.test.tsx`, `tests/e2e/m3-songs-library.spec.ts`, `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M3-1`..`M3-3` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; `M3` stays uncommitted until confirmed.
+- **Why the Gap:** Operator verifies live paste/`.txt` drop, section-type persistence, and Song `<ContextMenu>` / Reveal in File Manager in `npm run dev` before commit.
+- **Positives / What Went Well:** Strict 2-wave TDD caught `[D7sus4]` chord regex ordering and `pushToast` naming immediately; all M0–M2 tests stayed 100% green alongside 12 new M3 unit/component tests and restart-persistence E2E.
+- **Next Steps:** User tests `M3-1`..`M3-3` in `npm run dev`, confirms `M3` commit, and reviews `M3.1` Check Gate.
+
+
+### 2026-12-09 16:18 +07:00 — Change Default maxLinesPerSlide from 4 to 2 & Document M11 Settings Location
+- **Date & Time:** 2026-12-09 16:18 +07:00
+- **Category:** Edit, Test, Docs
+- **Feature / Function:** `DEFAULT_LIBRARY_SETTINGS.maxLinesPerSlide`, `DEFAULT_LIBRARY_FALLBACK.maxLinesPerSlide`, `storage.ts` fallbacks, and `PLAN.md` (`Settings ▸ General`)
+- **Problem / Request:** User requested changing the default `maxLinesPerSlide` from `4` to `2` while keeping it configurable in Settings (`"set max line default to 2, configurable in settings"`).
+- **Goal:** Default newly created libraries and `ImportSongModal` to `2` lines per slide, keep `Settings ▸ General` configurability explicit in `PLAN.md`, and verify all unit and E2E suites.
+- **Details:**
+  - Updated `DEFAULT_LIBRARY_SETTINGS.maxLinesPerSlide` (`src/main/infra/config.ts`), `DEFAULT_LIBRARY_FALLBACK.maxLinesPerSlide` (`src/renderer/model/stores/settings-store.ts`), and fallback defaults in `importSong`/`saveSong` (`src/main/services/storage.ts`) from `4` to `2`.
+  - Documented `maxLinesPerSlide` (`default 2`, configurable in `Settings ▸ General`) in `docs/specs/PLAN.md` (portable Settings split + `M11`).
+  - Updated TDD assertions in `tests/main/infra/config.test.ts`, `tests/renderer/views/songs-library.test.tsx`, and `tests/e2e/m3-songs-library.spec.ts` to assert default `2`.
+  - **Files touched:** `src/main/infra/config.ts`, `src/main/services/storage.ts`, `src/renderer/model/stores/settings-store.ts`, `docs/specs/PLAN.md`, `tests/main/infra/config.test.ts`, `tests/renderer/views/songs-library.test.tsx`, `tests/e2e/m3-songs-library.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M3-1`..`M3-3` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; `M3` stays uncommitted.
+- **Why the Gap:** Operator confirms `M3-1`..`M3-3` in `npm run dev` before committing `M3`.
+- **Positives / What Went Well:** Because `ImportSongModal` already reads `useSettingsStore((s) => s.library.maxLinesPerSlide)` and `songs:import` already defaults from `app_state.settings.library.maxLinesPerSlide`, both UI and IPC picked up default `2` automatically without any structural changes.
+- **Next Steps:** Complete Electron E2E pass, then user verifies `M3-1`..`M3-3` in `npm run dev` before committing `M3`.
+
+
+### 2026-12-09 16:36 +07:00 — Apply Optical Pill Math to Section Jump Pills (SlidesPanel)
+- **Date & Time:** 2026-12-09 16:36 +07:00
+- **Category:** Edit, Test, Docs
+- **Feature / Function:** Arrangement / Section Jump Pills (`SlidesPanel.tsx`, `studio.css`)
+- **Problem / Request:** User shared an optical CSS pill styling guide (concentric left icon + `π` corner-cutout text edge compensation + generalized `:first-child`/`:last-child` edge variables + optical gap) and asked to apply it to the quick section jump buttons (`Verse 1`, `Chorus`, `Intro`, etc.).
+- **Goal:** Give `.studio-arrangement-pill` mathematically balanced concentric dot placement and `π`-compensated right label spacing without altering FigCraft color tokens.
+- **Details:**
+  - Tagged each arrangement `<Chip>` in `src/renderer/views/control/SlidesPanel.tsx` with `.studio-arrangement-pill` and `.studio-arrangement-pill-label`.
+  - Added optical pill CSS rules in `src/renderer/views/control/studio.css` (`--py`, `--px`, `--dot`, `--pill: calc(var(--py) + 0.5lh)`, `--r: var(--pill)`, swatch `--edge: calc(var(--pill) - var(--dot) / 2 - var(--px))`, label `--edge: calc(var(--r) * (1 - pi / 4))`, optical `gap: max(var(--py), calc(var(--px) - (1lh - 1cap) / 2))`, and `> :first-child` / `> :last-child` edge margin bindings).
+  - Added real-Chromium computed geometry assertions in `tests/e2e/m2-slides-preview.spec.ts` verifying concentric left/top/bottom dot clearance (`<= 1.5px` tolerance), native `pi` `marginInlineEnd` (`2px..3.5px`), and optical `gap > 4px`.
+  - **Files touched:** `src/renderer/views/control/SlidesPanel.tsx`, `src/renderer/views/control/studio.css`, `tests/e2e/m2-slides-preview.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M3-1`..`M3-3` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; `M3` stays uncommitted.
+- **Why the Gap:** Operator verifies `npm run dev` visual appearance and `M3-1`..`M3-3` before commit.
+- **Positives / What Went Well:** Scoping the optical pill math under `.studio-arrangement-pill` generalized the video's `1lh` icon rule cleanly to our `8px` colored section swatch while keeping `--bg-surface`/`--select-*` FigCraft tokens intact.
+- **Next Steps:** Complete full build + Electron E2E verification, then user reviews live look in `npm run dev`.
+
+
+### 2026-12-10 15:06 +07:00 — Auto-Recognize Section Group Types by Name with Explicit Override Precedence
+- **Date & Time:** 2026-12-10 15:06 +07:00
+- **Category:** Feature, Edit, Test, Docs
+- **Feature / Function:** `inferSectionTypeFromLabel` & `parseLyricsText` (`src/shared/lyrics.ts`), `PLAN.md` Section B
+- **Problem / Request:** User requested automatic section group recognition based on section name (`"make the grouping auto recognize based on its name"`).
+- **Goal:** Auto-assign built-in section type colors/groups (`verse`, `pre-chorus`, `chorus`, `bridge`, `intro`, `outro`, `tag`) from English and Indonesian worship section labels on import/parse, while ensuring explicit `song.json` `sectionTypes` overrides always take precedence.
+- **Details:**
+  - Added exported `inferSectionTypeFromLabel(label)` in `src/shared/lyrics.ts` matching `pre-chorus` (checked before `chorus`), `verse` (`Verse`, `Bait`, `Stanza`, `Ayat`, `Kuplet`, `V1` — without false-matching `Vamp`), `chorus` (`Chorus`, `Refrein`/`Refrain`/`Reff`/`Ref`, `Korus`, `Koor`, `Ch`), `bridge` (`Bridge`, `Jembatan`, `Br`), `intro` (`Intro`, `Introduction`, `Pembukaan`, `Awal`, `Prelude`), `outro` (`Outro`, `Ending`, `Penutup`, `Akhir`, `Coda`, `Postlude`), `tag` (`Tag`, `Vamp`, `Hook`, `Ulangan`), and `'other'` fallback.
+  - Updated `parseLyricsText` `ensureSection` to check `options.sectionTypes?.[label]?.trim() || inferSectionTypeFromLabel(label)`, guaranteeing explicit overrides (including forcing back to `'other'`) always win.
+  - Updated `docs/specs/PLAN.md` Section B and `docs/tracking/TEST_CASES.md` (`C11`, `E13`).
+  - Updated TDD suites (`tests/renderer/lib/lyrics.test.ts`, `tests/main/services/storage.test.ts`, `tests/renderer/views/songs-library.test.tsx`, `tests/e2e/m3-songs-library.spec.ts`) and confirmed red -> green.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (76 files, 0 cycles), `npm run test` (`122` renderer + `41` main = `163` Vitest passed), `npm run build` (0), and `npm run test:e2e` (`13/13` Electron E2E passed in 20.4s with `BypassSandbox: true`).
+  - **Files touched:** `src/shared/lyrics.ts`, `docs/specs/PLAN.md`, `tests/renderer/lib/lyrics.test.ts`, `tests/main/services/storage.test.ts`, `tests/renderer/views/songs-library.test.tsx`, `tests/e2e/m3-songs-library.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M3-1`..`M3-3` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; `M3` remains uncommitted.
+- **Why the Gap:** Operator confirms `M3-1`..`M3-3` in `npm run dev` before committing `M3`.
+- **Positives / What Went Well:** Single parser change in `src/shared/lyrics.ts` automatically propagated to renderer paste preview, disk import/read, and saved songs with zero drift across layers.
+- **Next Steps:** User tests `M3-1`..`M3-3` in `npm run dev` (including auto-colored `[Bait]` / `[Reff]` / `[Pre-Chorus]` / `[Bridge]` imports + persisted manual overrides), then says `done` to commit `M3` and enter `M3.1` Check Gate.
+
+
+### 2026-12-10 15:52 +07:00 — Add Configurable Per-Song Default Empty Slide (Default: Start of Song)
+- **Date & Time:** 2026-12-10 15:52 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `SongEmptySlideMode` (`defaultSongEmptySlide: 'start'`), `songToDeckItem`, `setDefaultSongEmptySlide`, and `InspectorPanel ▸ Metadata ▸ Empty Slide`
+- **Problem / Request:** User requested every song have one empty slide by default, configurable in Settings (`"can you make every song has one empty slide by default? configurable in settings"`, clarifying `(Recommended) Start of song — None / Start / End / Both`).
+- **Goal:** Insert a clean blank slide (`lines: []`) per song at presentation/deck build time (`songToDeckItem`) rather than mutating canonical `lyrics.txt`, default to `'start'`, and let operators configure `'none' | 'start' | 'end' | 'both'` in Settings & `InspectorPanel ▸ Metadata` with instant live deck updates.
+- **Details:**
+  - Contracts & Builder: added `SongEmptySlideMode` + `LibrarySettings.defaultSongEmptySlide` (`src/shared/types.ts`) and `songToDeckItem(song, { emptySlide })` (`src/shared/lyrics.ts`) prepending/appending `sec-blank-start-*` / `sec-blank-end-*` sections (with `Blank` label & `arrangement` alignment).
+  - Settings Defaults & Validation: set `defaultSongEmptySlide: 'start'` in `src/main/infra/config.ts` & `src/renderer/model/stores/settings-store.ts`; added enum guard in `src/main/services/settings.ts` (`INVALID_INPUT` for invalid values).
+  - Store & UI: tracked `activeSong` in `src/renderer/model/stores/control-store.ts`, passed `library.defaultSongEmptySlide` into `songToDeckItem`, added `setDefaultSongEmptySlide` (persists to `settings.library.json` and rebuilds active deck live), excluded synthetic `sec-blank-*` rows from `song.json` section-type writes and `InspectorPanel ▸ Groups`, and added `Empty Slide` `<Select>` to `InspectorPanel ▸ Metadata`.
+  - Spec & Trackers: documented `defaultSongEmptySlide` in `docs/specs/PLAN.md` (portable settings + `M11`), updated `docs/tracking/TEST_CASES.md` (`C11`, `C12`, `E13`), and ran full TDD + E2E checks.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (76 files, 0 cycles), `npm run test` (`122` renderer + `41` main = `163` Vitest passed), `npm run build` (0), and `npm run test:e2e` (`13/13` Electron E2E passed in 20.2s with `BypassSandbox: true`).
+  - **Files touched:** `src/shared/{types,lyrics}.ts`, `src/main/{infra/config,services/settings}.ts`, `src/renderer/model/stores/{settings-store,control-store}.ts`, `src/renderer/views/control/InspectorPanel.tsx`, `docs/specs/PLAN.md`, `tests/renderer/lib/lyrics.test.ts`, `tests/main/{infra/config,services/settings}.test.ts`, `tests/renderer/views/songs-library.test.tsx`, `tests/e2e/m3-songs-library.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M3-1`..`M3-3` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; `M3` stays uncommitted.
+- **Why the Gap:** Operator checks live `npm run dev` behavior before committing `M3`.
+- **Positives / What Went Well:** Injecting blank slides in `songToDeckItem` instead of `lyrics.txt` lets changing `Empty Slide` update all existing library songs instantaneously without disk rewrites.
+- **Next Steps:** User tests `M3-1`..`M3-3` (and start blank slide + `Inspector ▸ Metadata ▸ Empty Slide`) in `npm run dev`, then says `done` to commit `M3` and run `M3.1` Check Gate.
+
+
+### 2026-12-10 16:12 +07:00 — Sign Off M3 Manual Checks & Close M3 for Commit
+- **Date & Time:** 2026-12-10 16:12 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M3` sign-off (`M3-1`..`M3-3` verified, `STATUS.md` finalized, `M3` commit, `M3.1` approved)
+- **Problem / Request:** User confirmed `M3` manual checks (`M3-1`..`M3-3`), approved updating `STATUS.md` & committing `M3`, and approved starting `M3.1` (`"yes, update and commit, and let's go to M3.1"`).
+- **Goal:** Refresh the stale `M3` bullet in `docs/tracking/STATUS.md` with post-M3 refinements (`maxLinesPerSlide: 2`, optical pill math, section name auto-recognition, `defaultSongEmptySlide: 'start'`, `M3-1`..`M3-3` confirmed) and commit `M3` cleanly before beginning `M3.1`.
+- **Details:**
+  - Updated `docs/tracking/STATUS.md` `M3` summary bullet under `## Done`.
+  - Appended this sign-off entry to `docs/tracking/WORKLOG.md`.
+  - **Files touched:** `docs/tracking/{STATUS,WORKLOG}.md`
+- **Gaps Still Existing:** None for `M3`.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** All `M3` automated (`122` renderer + `41` main + `13` E2E) and manual (`M3-1`..`M3-3`) gates passed cleanly.
+- **Next Steps:** Commit `M3` via Conventional Commits and proceed with TDD implementation of `M3.1` (New Song + Song Properties Modal).
+
+
 
 
 

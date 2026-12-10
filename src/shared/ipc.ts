@@ -5,12 +5,16 @@
  */
 import type {
   AppInfo,
+  ImportSongInput,
   IpcResult,
   LibrarySettings,
   MachineSettings,
   OutputState,
+  SaveSongInput,
   SectionTypeDef,
-  Settings
+  Settings,
+  Song,
+  SongListResult
 } from './types';
 
 export const IPC_CHANNELS = {
@@ -25,6 +29,14 @@ export const IPC_CHANNELS = {
   SETTINGS_SAVE_LIBRARY: 'settings:saveLibrary',
   SECTION_TYPES_GET: 'sectionTypes:get',
   SECTION_TYPES_SAVE: 'sectionTypes:save',
+  SONGS_LIST: 'songs:list',
+  SONGS_READ: 'songs:read',
+  SONGS_SAVE: 'songs:save',
+  SONGS_IMPORT: 'songs:import',
+  SONGS_DUPLICATE: 'songs:duplicate',
+  SONGS_DELETE: 'songs:delete',
+  SONGS_SET_SECTION_TYPE: 'songs:setSectionType',
+  SONGS_REVEAL: 'songs:reveal',
   OUTPUT_BROADCAST: 'output:broadcast',
   OUTPUT_GET: 'output:get',
   OUTPUT_STATE: 'output:state'
@@ -42,6 +54,14 @@ export interface PresenterBridge {
   saveLibrarySettings(patch: Partial<LibrarySettings>): Promise<IpcResult<LibrarySettings>>;
   getSectionTypes(): Promise<IpcResult<SectionTypeDef[]>>;
   saveSectionTypes(types: SectionTypeDef[]): Promise<IpcResult<SectionTypeDef[]>>;
+  listSongs(): Promise<IpcResult<SongListResult>>;
+  readSong(slug: string): Promise<IpcResult<Song>>;
+  saveSong(input: SaveSongInput): Promise<IpcResult<Song>>;
+  importSong(input: ImportSongInput): Promise<IpcResult<Song>>;
+  duplicateSong(slug: string): Promise<IpcResult<Song>>;
+  deleteSong(slug: string): Promise<IpcResult<void>>;
+  setSongSectionType(slug: string, section_label: string, type_id: string): Promise<IpcResult<Song>>;
+  revealSong(slug: string): Promise<IpcResult<void>>;
   broadcastOutput(state: OutputState): Promise<IpcResult<OutputState>>;
   getOutputState(): Promise<IpcResult<OutputState>>;
   onOutputState(listener: (state: OutputState) => void): () => void;

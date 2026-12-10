@@ -76,6 +76,8 @@ export type InitialOutputMode = 'black' | 'logo';
 
 export type EndOfDeckAction = 'clear' | 'advance' | 'stop';
 
+export type SongEmptySlideMode = 'none' | 'start' | 'end' | 'both';
+
 export interface MachineSettings extends SchemaVersioned {
   libraryFolder: string | null;
   outputMonitor: string | null;
@@ -103,6 +105,7 @@ export interface LibrarySettings extends SchemaVersioned {
   mediaFolder: string | null;
   logoMedia: string | null;
   maxLinesPerSlide: number;
+  defaultSongEmptySlide: SongEmptySlideMode;
   endOfDeckAction: EndOfDeckAction;
   initialOutput: InitialOutputMode;
   crossItemNext: 'nextItem' | 'blank';
@@ -240,6 +243,60 @@ export interface SectionTypeDef {
 
 export interface SectionTypesFile extends SchemaVersioned {
   types: SectionTypeDef[];
+}
+
+export interface SongMeta extends SchemaVersioned {
+  slug: string;
+  title: string;
+  author?: string;
+  ccli?: string;
+  key?: string;
+  copyright?: string;
+  transpose?: number;
+  capo?: number;
+  tags: string[];
+  collections: string[];
+  defaultTemplate?: string;
+  arrangement?: string[];
+  lastBackground?: BackgroundSpec | null;
+  maxLinesPerSlide?: number;
+  sectionTypes?: Record<string, string>;
+}
+
+export interface Song extends SongMeta {
+  lyricsRaw: string;
+  sections: Section[];
+}
+
+export interface SongSummary {
+  slug: string;
+  title: string;
+  author?: string;
+  key?: string;
+  ccli?: string;
+  tags: string[];
+  collections: string[];
+  slideCount: number;
+  corrupt?: boolean;
+  errorMessage?: string;
+}
+
+export interface SongListResult {
+  songs: SongSummary[];
+  corruptCount: number;
+}
+
+export interface ImportSongInput {
+  lyricsText: string;
+  titleFallback?: string;
+  maxLinesPerSlide?: number;
+  sectionTypes?: Record<string, string>;
+}
+
+export interface SaveSongInput {
+  slug: string;
+  meta: Omit<SongMeta, 'slug' | 'schemaVersion'>;
+  lyricsRaw: string;
 }
 
 export interface SlideContent {

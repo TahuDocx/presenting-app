@@ -11,7 +11,7 @@ Legend:
 - 🔲 **Manual — operator runs & checks** (never pre-checked by an agent!)
 - ⬜ **Not built yet**
 
-Last run: *2026-12-09 — `typecheck`, `lint`, `check:deps`, `build` green; `114` renderer Vitest + `37` main Vitest + `12` Electron E2E passing (`M0`–`M2` automated gates green).*
+Last run: *2026-12-09 — `typecheck`, `lint`, `check:deps`, `build` green; `122` renderer Vitest + `41` main Vitest + `13` Electron E2E passing (`M0`–`M3` automated gates green).*
 
 ---
 
@@ -48,6 +48,7 @@ Last run: *2026-12-09 — `typecheck`, `lint`, `check:deps`, `build` green; `114
 | A6 | `state` (5) | [state.test.ts](../../tests/main/infra/state.test.ts) | `AppState` mirror, D21/D22/D23 defaults & `emptyBackground` resolution, multi-sink fan-out, destroyed sink pruning |
 | A7 | `settings` service (5) | [settings.test.ts](../../tests/main/services/settings.test.ts) | Machine/library validation ranges, deep-merge `remote`/`workspaceLayout`, `libraryFolder` path updates, atomic disk persistence |
 | A8 | `section-types` service (5) | [section-types.test.ts](../../tests/main/services/section-types.test.ts) | `sectiontypes.json` default materialization, v0 migration, unique/token/hex validation, atomic persistence |
+| A9 | `storage` service (4) | [storage.test.ts](../../tests/main/services/storage.test.ts) | `songs/<slug>/lyrics.txt` + `song.json` CRUD, ASCII slug collisions (`-2`/`-3`), `maxLinesPerSlide` split, corrupt `song.json` skip & flag, persisted section-type updates, path-traversal guards |
 | C1 | `output-diff` (7) | [output-diff.test.ts](../../tests/renderer/render/output-diff.test.ts) | Per-layer slice diffing, D21 same-`src` & `cleared.bg` stability, D23 `emptyBackground` effective diffing |
 | C2 | `OutputView` (7) | [OutputView.test.tsx](../../tests/renderer/render/OutputView.test.tsx) | D21 null default & `cleared.bg` hides slide-owned bg, no duplicate video on promoted bg, D22 `backgroundPriority`, D23 `emptyBackground` fallback, D6 `muteMedia` & `isThumbnail` |
 | C3 | `output-store` (7) | [output-store.test.ts](../../tests/renderer/stores/output-store.test.ts) | Persistent slide-triggered backgrounds, `clearLayer('bg')` keeps following plain slides empty, D22 `backgroundPriority='media'`, `Black`/`Logo` mutually exclusive overrides, independent `Clear` hold (`clearHeld` + double-click release), `rev` & IPC broadcast |
@@ -58,6 +59,8 @@ Last run: *2026-12-09 — `typecheck`, `lint`, `check:deps`, `build` green; `114
 | C8 | `workspace-shell` (13) | [workspace-shell.test.tsx](../../tests/renderer/views/workspace-shell.test.tsx) | 10-panel `PanelRegistry`, integrated 6-menu `TitleBar`, macOS vs Win/Linux controls, switched Inspector tabs, BottomBin collapse, `F2–F4`/`Ctrl+J`/`ArrowLeft`/`ArrowRight`/`Space` shortcuts, key-repeat ignore, mouse-click button/tab blur, input/widget suppression, forced error toast |
 | C9 | `group-colors` (11) | [group-colors.test.ts](../../tests/renderer/render/group-colors.test.ts) | Built-in `--section-*` token resolution, arrangement flattening, `prev`/`next`/`next-group` transport & `endOfDeckAction` rules |
 | C10 | `slides-preview` (8) | [slides-preview.test.tsx](../../tests/renderer/views/slides-preview.test.tsx) | 16:9 `SlidesGrid` + FigCraft grouped `SlidesList`, slide click-to-live & double-click `Clear` release, independent `Clear` hold vs mutually exclusive `Black`/`Logo`, Slide Card & Preview canvas `<ContextMenu>`, transport & Output Lock, per-layer clear, Inspector section/metadata/overlays tabs |
+| C11 | `lyrics` parser (5) | [lyrics.test.ts](../../tests/renderer/lib/lyrics.test.ts) | ASCII slugification + collision suffixes, ChordPro `[G]`/`[D7sus4]`/`[N.C.]` stripping, `Title/Author/Key/CCLI/Copyright` headers, blank-line & `maxLinesPerSlide` splits, `@note:`/`@dwell:`/`\@` escape, English + Indonesian section name auto-recognition (`Bait`/`Reff`/`Korus`/`Jembatan` + `Pre-Chorus`) with explicit `sectionTypes` override precedence, `songToDeckItem` (`emptySlide: 'none' \| 'start' \| 'end' \| 'both'`) |
+| C12 | `songs-library` (3) | [songs-library.test.tsx](../../tests/renderer/views/songs-library.test.tsx) | `LibraryPanel` list/filter/corrupt warning toast, `+` paste & OS `.txt` drop `ImportSongModal` with `maxLinesPerSlide` (default `2`), default start `Blank` slide + live `Inspector ▸ Metadata ▸ Empty Slide` switching, Song row `<ContextMenu>` (`Present`, `Duplicate`, `Reveal in File Manager`, `Delete…` with `confirmOnDelete` guard), persisted section-type `<Select>` |
 | B1 | `ui/atoms` (18) | [atoms.test.tsx](../../tests/renderer/ui/atoms.test.tsx) | All 12 Atom & Control primitives (`Button`, `IconButton`, `Toggle`, `Checkbox`, `Radio`, `Spinner`, `Divider`, `Badge`, `Chip`, `Card`, `NumberInput`, `Slider`) |
 | B2 | `ui/overlays` (11) | [overlays.test.tsx](../../tests/renderer/ui/overlays.test.tsx) | All 10 Overlay, Menu & Input primitives + 7-item dark portaled `<ContextMenu>` on `TextInput` & `Textarea` |
 | E1 | `launches_with_presenter_bridge_sandboxed_and_writes_startup_log` | [m0-lockdown.spec.ts](../../tests/e2e/m0-lockdown.spec.ts) | Control window launches sandboxed (`contextIsolation`), exposes `window.presenter`, writes startup log |
@@ -72,6 +75,7 @@ Last run: *2026-12-09 — `typecheck`, `lint`, `check:deps`, `build` green; `114
 | E10 | `clamps_preview_splitter_above_transport_and_triggers_F2_F4_Ctrl_J_shortcuts` | [m1-studio-shell.spec.ts](../../tests/e2e/m1-studio-shell.spec.ts) | `F2–F4` toggle Output/Stage/Confidence, `Ctrl+J` toggles Bottom Bin, dynamic right-column shrink locks when `Next Group` meets Preview edge, `Lock` aligns under `Clear All`, auto-hugging Preview keeps zero dead vertical space at narrow/wide widths |
 | E11 | `presents_slide_on_click_drives_transport_and_enforces_Output_Lock` | [m2-slides-preview.spec.ts](../../tests/e2e/m2-slides-preview.spec.ts) | Clicking slide presents live with amber `LIVE` badge, `Next`/`Prev`/`Next Group` and `ArrowRight`/`ArrowLeft`/`Space` (incl. after mouse-clicking `Prev`) drive output, `Output Lock` blocks live changes while allowing slide selection |
 | E12 | `toggles_Grid_List_recolors_via_Slide_ContextMenu_and_controls_Preview_ContextMenu_and_Layer_Clear` | [m2-slides-preview.spec.ts](../../tests/e2e/m2-slides-preview.spec.ts) | FigCraft grouped `List ⇄ Grid` switch, Slide Card right-click `Section Type` submenu recolors section, `Black`/`Logo` mutual exclusion holding across clicks, independent `Clear` hold holding on single-click and releasing on slide double-click, Preview canvas `<ContextMenu>` & Row 3 `Content` clear |
+| E13 | `imports_song_strips_chords_persists_section_type_across_restart_duplicates_and_deletes` | [m3-songs-library.spec.ts](../../tests/e2e/m3-songs-library.spec.ts) | Paste-import via `ImportSongModal` (`maxLinesPerSlide=2`), default start `Blank` slide + ChordPro stripping on live preview, automatic `[Bait 1]` -> `verse` & `[Reff]` -> `chorus` recognition on import, manual override (`Bridge`) persisted to `song.json` across Electron restart, Song `<ContextMenu>` `Duplicate` & confirmed `Delete…` |
 
 ---
 
@@ -103,11 +107,16 @@ Last run: *2026-12-09 — `typecheck`, `lint`, `check:deps`, `build` green; `114
 - [x] **M2-3** Right-clicking the `PreviewPanel` stage opens the dark canvas `<ContextMenu>` (`Clear Content`, `Clear Background`, `Clear All`, `Program / Clear / Black / Logo`, `Lock Output`), and the per-layer clear row (`Content`, `Bg`, `Msg`, `Overlay`, `Audio`) clears individual layers cleanly.
 - [x] **M2-4** Switching `Grid ⇄ List` toggles card vs list layout cleanly, arrangement jump pills in `SlidesPanel` jump to sections, and switched Inspector tabs (`Groups | Metadata | Overlays`) edit section types, display deck metadata + `End of Deck` policy, and clear active overlays.
 
+### M3 — Songs Library + Lyrics Parser `[manual]`
+- [x] **M3-1** Clicking `+` in `Libraries` (or `File ▸ Import Song…`) or dropping an OS `.txt` lyrics file opens `Import Song`, prompts `Max lines per slide`, strips inline `[Chord]` markers from slides/output, and saves `songs/<slug>/lyrics.txt` + `song.json`.
+- [x] **M3-2** Clicking a song row loads its slides cleanly into `SlidesPanel` (`Double-click` presents slide 1 live), and changing a section type in `InspectorPanel ▸ Groups` (or slide `Section Type ▸`) persists the section color across app restart.
+- [x] **M3-3** Right-clicking a song row opens the dark `<ContextMenu>` (`Present`, `Duplicate`, `Reveal in File Manager`, `Delete…`) with confirmation dialog guard (`confirmOnDelete`), and a corrupt `song.json` is skipped & flagged without blocking startup.
+
 ---
 
 ## ⬜ Not Built Yet
 
-- **Phase 1**: `M3` (Songs + lyrics parser), `M3.1` (New song + Song Properties), `M4` (Pre-built SQLite Bibles), `M5` (Media + bundled FFmpeg transcode + Service Playlists), `M6` (Show states + shortcuts), `M6.1` (Tags/smart filters + folder watcher).
+- **Phase 1**: `M3.1` (New song + Song Properties), `M4` (Pre-built SQLite Bibles), `M5` (Media + bundled FFmpeg transcode + Service Playlists), `M6` (Show states + shortcuts), `M6.1` (Tags/smart filters + folder watcher).
 - **Phase 2 (MVP)**: `M7` (Output window), `M8` (Stage window), `M8.1` (Confidence window), `M9` (Template Edit mode + auto-shrink), `M23` (Rich Slide Editor), `M23.2` (Generic Presentations + Quick Text Slide), `M10` (Stage editor + countdown), `M11` (Quick-edit + arrangements + Settings modal + `library.lock`), `M33` (Undo/Redo + Autosave + Backup/Restore + Crash Recovery).
 - **Phase 3 (MVP)**: `M12` (Multi-screen output), `M13` (Countdown overlay), `M14` (Running-message ticker), `M15` (SQLite FTS5 Search), `M18–M19` (LAN Wireless Phone Remote), `M42` (Windows + macOS + Linux packaging & verification).
 - **Post-MVP (Phases 4–10)**: `M16–M17.2`, `M20–M22`, `M23.1`, `M24–M32.1`, `M33.1–M41`, `M43–M44` (including `M38.2` OBS/Adobe-style dockable & floating workspace panels).

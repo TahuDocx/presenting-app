@@ -20,6 +20,7 @@ import {
 import { registerOutputIpc } from './ipc/output';
 import { registerSectionTypesIpc } from './ipc/section-types';
 import { registerSettingsIpc } from './ipc/settings';
+import { registerSongsIpc } from './ipc/songs';
 
 const custom_user_data = process.env.PRESENTING_APP_USER_DATA?.trim();
 if (custom_user_data) {
@@ -113,6 +114,7 @@ if (!has_single_instance_lock) {
     registerOutputIpc(app_state, onIpcError);
     registerSettingsIpc(app_state, onIpcError);
     registerSectionTypesIpc(app_state, onIpcError);
+    registerSongsIpc(app_state, onIpcError);
 
     ipcMain.handle(IPC_CHANNELS.APP_INFO, () =>
       handleIpc<AppInfo>(

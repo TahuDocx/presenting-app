@@ -46,15 +46,14 @@ export function clearSelfWrites(): void {
   self_write_expirations.clear();
 }
 
-async function performAtomicJsonWrite(
+async function performAtomicTextWrite(
   file_path: string,
-  value: unknown,
+  serialized: string,
   self_write_ttl_ms: number
 ): Promise<void> {
   const parent_dir = path.dirname(file_path);
   temp_file_seq += 1;
   const temp_path = `${file_path}.tmp.${process.pid}.${Date.now()}.${temp_file_seq}`;
-  const serialized = `${JSON.stringify(value, null, 2)}\n`;
 
   try {
     await fs.mkdir(parent_dir, { recursive: true });
@@ -70,10 +69,45 @@ async function performAtomicJsonWrite(
     }
     const detail = err instanceof Error ? err.message : String(err);
     throw new AppFailure(
-      createAppError('IO_ERROR', `Failed to write JSON file: ${file_path}`, detail),
+      createAppError('IO_ERROR', `Failed to write file: ${file_path}`, detail),
       err
     );
   }
+}
+
+/**
+ * Enqueue an atomic file write serialized per resolved target path.
+ */
+function enqueueAtomicWrite(
+  file_path: string,
+  serialized: string,
+  self_write_ttl_ms: number
+): Promise<void> {
+  const normalized = path.resolve(file_path);
+  const prev_tail = write_queues.get(normalized) ?? Promise.resolve();
+  const run_write = prev_tail.then(() =>
+    performAtomicTextWrite(file_path, serialized, self_write_ttl_ms)
+  );
+  const queue_tail = run_write.catch(() => undefined);
+  write_queues.set(normalized, queue_tail);
+  void queue_tail.finally(() => {
+    if (write_queues.get(normalized) === queue_tail) {
+      write_queues.delete(normalized);
+    }
+  });
+  return run_write;
+}
+
+/**
+ * Write UTF-8 text atomically via per-path queueing and temporary file rename.
+ * Side effect: creates parent directories, writes/renames on disk, and records a self-write TTL entry.
+ */
+export function writeTextAtomic(
+  file_path: string,
+  content: string,
+  self_write_ttl_ms: number = DEFAULT_SELF_WRITE_TTL_MS
+): Promise<void> {
+  return enqueueAtomicWrite(file_path, content, self_write_ttl_ms);
 }
 
 /**
@@ -85,19 +119,8 @@ export function writeJsonAtomic(
   value: unknown,
   self_write_ttl_ms: number = DEFAULT_SELF_WRITE_TTL_MS
 ): Promise<void> {
-  const normalized = path.resolve(file_path);
-  const prev_tail = write_queues.get(normalized) ?? Promise.resolve();
-  const run_write = prev_tail.then(() =>
-    performAtomicJsonWrite(file_path, value, self_write_ttl_ms)
-  );
-  const queue_tail = run_write.catch(() => undefined);
-  write_queues.set(normalized, queue_tail);
-  void queue_tail.finally(() => {
-    if (write_queues.get(normalized) === queue_tail) {
-      write_queues.delete(normalized);
-    }
-  });
-  return run_write;
+  const serialized = `${JSON.stringify(value, null, 2)}\n`;
+  return enqueueAtomicWrite(file_path, serialized, self_write_ttl_ms);
 }
 
 /**

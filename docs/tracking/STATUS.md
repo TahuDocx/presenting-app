@@ -5,14 +5,15 @@ Milestone progress log for `presenting-app`. Append a done-summary per landed mi
 - Design system (FigCraft): [DESIGN.md](../specs/DESIGN.md)
 - Test tracker: [TEST_CASES.md](TEST_CASES.md)
 
-## Next: M3
+## Next: M3.1
 
-**Songs Library + Lyrics Parser**:
-- Build `src/shared/lyrics.ts` structured parser (`Title/Author/Key`, `[Section]`, blank-line split, `maxLinesPerSlide` auto-split, strip inline `[Chord]` on audience output).
-- Build `src/main/services/storage.ts` (ASCII slugify with `-2`/`-3` collisions, `list/read/save/import/delete`, corrupt-entry skip).
-- Connect `LibraryPanel` Songs view + paste-import + OS `.txt` drag-and-drop + right-click Song row `ContextMenu` + `maxLinesPerSlide` import prompt + per-section type picker.
+**New Song + Song Properties Modal**:
+- Build `New Song` action (`File ▸ New Song` / toolbar) prompting `maxLinesPerSlide`, creating canonical song files, and opening `SongPropertiesModal` (`title / author / ccli / key / tags`).
+- Keep song `slug` immutable across title renames; preserve `confirmOnDelete` guard.
 
 ## Done
+
+- **M3 — Songs Library + Lyrics Parser** — Built `src/shared/lyrics.ts` (`slugifyAscii`, `allocateUniqueSlug`, `stripInlineChords`, `inferSectionTypeFromLabel` automatic English/Indonesian section-name recognition overridable via `song.json`, `parseLyricsText` with default `maxLinesPerSlide: 2` for `Title/Author/Key/CCLI/Copyright`, `[Section]`, blank-line splits, `@note:`/`@dwell:`/`\@` escape, and `songToDeckItem` with `defaultSongEmptySlide: 'start'` `'none' | 'start' | 'end' | 'both'`), `writeTextAtomic` in `src/main/infra/json.ts`, `src/main/services/storage.ts` + `src/main/ipc/songs.ts` (`songs:list/read/save/import/duplicate/delete/setSectionType/reveal`, `-2`/`-3` ASCII slug collisions, corrupt `song.json` skip + flagged summary), `src/renderer/model/data/songs.ts`, `control-store` song actions (`loadSongs`, `selectSong`, `setDefaultSongEmptySlide`, `importSong`, `duplicateSong`, `deleteSong`, `revealSong`, persisted `setSectionType`), `ImportSongModal.tsx`, `LibraryPanel.tsx` (`+` paste import, OS `.txt` drag-drop prompting `maxLinesPerSlide`, search & `All | Songs | Presentations` filter, Song row `<ContextMenu>`, `confirmOnDelete` danger modal), optical pill CSS on arrangement jump pills in `SlidesPanel.tsx` / `studio.css`, `InspectorPanel ▸ Metadata ▸ Empty Slide` selector, and `File ▸ Import Song…` in `TitleBar.tsx`. Verified `typecheck`, `lint`, `check:deps` (76 files, 0 cycles), `test:renderer` (`122/122`), `test:main` (`41/41`), `build`, and `test:e2e` (`13/13`); all `[manual]` checks (`M3-1`..`M3-3`) confirmed.
 
 - **M2 — Slides Grid, Live Preview, Transport & Context Menus** — Built `src/main/services/section-types.ts` + `src/main/ipc/section-types.ts` (`sectiontypes.json` validation & persistence), `src/renderer/render/group-colors.ts` (8 built-in `--section-*` color tokens, deck flattening, `prev | next | next-group` & `endOfDeckAction` transport math), `src/renderer/model/data/section-types.ts`, and extended `control-store` / `output-store` (`DEFAULT_DEMO_DECK`, `presentSlideAt` with `releaseClear`, `stepSlide`, `jumpToSection`, `setSectionType`, `duplicateSlide`, `deleteSlide`, `toggleOutputLock`, independent `clearHeld` toggle + double-click release, mutually exclusive `Black`/`Logo` overrides). Built `SlidesGrid.tsx` (16:9 `<OutputView isThumbnail />` Grid + FigCraft grouped List mode, Slide Card `<ContextMenu>` with `Section Type ▸` submenu), updated `SlidesPanel.tsx` (arrangement jump pills), `ControlRoot.tsx` (`ArrowLeft`/`ArrowRight`/`Space` transport with key-repeat ignore and pointer focus release), `PreviewPanel.tsx` (content-hugging Preview, canvas `<ContextMenu>`, active `Prev`/`Next`/`Next Group`/`Lock`, Row 3 per-layer clear buttons), and `InspectorPanel.tsx` (switched `Groups` section-type `<Select>`, `Metadata` + `End of Deck`, `Overlays`). Verified `typecheck`, `lint`, `check:deps` (71 files, 0 cycles), `test:renderer` (`114/114`), `test:main` (`37/37`), `build`, and `test:e2e` (`12/12`); all `[manual]` checks (`M2-1`..`M2-4`) confirmed.
 

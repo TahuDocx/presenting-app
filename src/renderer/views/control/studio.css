@@ -258,6 +258,123 @@
   padding: var(--spacing-10);
 }
 
+/* Library Panel & Import Song Modal */
+.studio-drop-active {
+  outline: 2px dashed var(--accent-default);
+  outline-offset: -2px;
+}
+
+.studio-library-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.studio-library-row {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  transition:
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+
+.studio-library-row:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.studio-library-row[data-active='true'] {
+  background: var(--bg-surface);
+  border-color: var(--select-border);
+}
+
+.studio-library-row[data-corrupt='true'] {
+  border-color: var(--warning-fg);
+}
+
+.studio-library-row-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  width: 100%;
+  padding: var(--spacing-8) var(--spacing-10);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+.studio-library-row-trigger:focus-visible {
+  outline: 2px solid var(--ring-focus);
+  outline-offset: -2px;
+}
+
+.studio-library-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.studio-library-row-title {
+  font-family: var(--family-ui);
+  font-size: var(--font-size-13);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-library-row-sub {
+  font-family: var(--family-ui);
+  font-size: var(--font-size-11);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-library-row-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-6);
+  flex-shrink: 0;
+}
+
+.studio-library-row-count {
+  font-family: var(--family-ui);
+  font-size: var(--font-size-11);
+  color: var(--text-muted);
+}
+
+.studio-import-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.studio-import-top-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-12);
+}
+
+.studio-import-title-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.studio-import-preview-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+}
+
 .studio-panel-body--center {
   display: flex;
   flex-direction: column;
@@ -399,6 +516,41 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--spacing-4);
+}
+
+/* Optical pill geometry: concentric left swatch + pi corner-cutout text edge compensation */
+.studio-arrangement-pill.ui-chip {
+  --py: 0.35em;
+  --px: 0.85em;
+  --dot: 8px;
+  line-height: 1.3333;
+  --pill: calc(var(--py) + 0.5lh);
+  --r: var(--pill);
+  height: auto;
+  padding: var(--py) var(--px);
+  border-radius: var(--r);
+}
+
+.studio-arrangement-pill .ui-chip-trigger {
+  gap: max(var(--py), calc(var(--px) - (1lh - 1cap) / 2));
+}
+
+.studio-arrangement-pill .studio-section-swatch {
+  width: var(--dot);
+  height: var(--dot);
+  --edge: calc(var(--pill) - var(--dot) / 2 - var(--px));
+}
+
+.studio-arrangement-pill .studio-arrangement-pill-label {
+  --edge: calc(var(--r) * (1 - pi / 4));
+}
+
+.studio-arrangement-pill .ui-chip-trigger > :first-child {
+  margin-inline-start: var(--edge, 0px);
+}
+
+.studio-arrangement-pill .ui-chip-trigger > :last-child {
+  margin-inline-end: var(--edge, 0px);
 }
 
 .studio-slides-grid {

@@ -7,9 +7,11 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 import type { PresenterBridge } from '../shared/ipc';
 import type {
+  ImportSongInput,
   LibrarySettings,
   MachineSettings,
   OutputState,
+  SaveSongInput,
   SectionTypeDef
 } from '../shared/types';
 
@@ -29,6 +31,15 @@ const bridge: PresenterBridge = {
   getSectionTypes: () => ipcRenderer.invoke(IPC_CHANNELS.SECTION_TYPES_GET),
   saveSectionTypes: (types: SectionTypeDef[]) =>
     ipcRenderer.invoke(IPC_CHANNELS.SECTION_TYPES_SAVE, types),
+  listSongs: () => ipcRenderer.invoke(IPC_CHANNELS.SONGS_LIST),
+  readSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_READ, slug),
+  saveSong: (input: SaveSongInput) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_SAVE, input),
+  importSong: (input: ImportSongInput) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_IMPORT, input),
+  duplicateSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_DUPLICATE, slug),
+  deleteSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_DELETE, slug),
+  setSongSectionType: (slug: string, section_label: string, type_id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SONGS_SET_SECTION_TYPE, slug, section_label, type_id),
+  revealSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_REVEAL, slug),
   broadcastOutput: (state: OutputState) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_BROADCAST, state),
   getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET),
   onOutputState: (listener: (state: OutputState) => void) => {

@@ -203,11 +203,21 @@ describe('main/services/settings', () => {
       maxLinesPerSlide: 16,
       versesPerSlide: 10,
       autoShrinkMinPt: 72,
-      autosaveIntervalMs: 60000
+      autosaveIntervalMs: 60000,
+      defaultSongEmptySlide: 'both'
     });
     expect(boundary.maxLinesPerSlide).toBe(16);
     expect(boundary.versesPerSlide).toBe(10);
     expect(boundary.autoShrinkMinPt).toBe(72);
     expect(boundary.autosaveIntervalMs).toBe(60000);
+    expect(boundary.defaultSongEmptySlide).toBe('both');
+
+    await expect(
+      updateLibrarySettings(data_paths, initial, {
+        defaultSongEmptySlide: 'invalid-mode' as LibrarySettings['defaultSongEmptySlide']
+      })
+    ).rejects.toSatisfy(
+      (err: unknown) => err instanceof AppFailure && err.appError.code === 'INVALID_INPUT'
+    );
   });
 });

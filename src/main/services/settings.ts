@@ -3,7 +3,7 @@
  * Layer: main/services  Rank: 4  (imports shared/types, infra/config, infra/paths, infra/error)
  * Invariant: Invalid setting patches fail with AppFailure('INVALID_INPUT') before any disk write occurs.
  */
-import type { LibrarySettings, MachineSettings } from '../../shared/types';
+import type { LibrarySettings, MachineSettings, SongEmptySlideMode } from '../../shared/types';
 import { saveLibrarySettings, saveMachineSettings } from '../infra/config';
 import { AppFailure, createAppError } from '../infra/error';
 import { resolveDataPaths } from '../infra/paths';
@@ -111,6 +111,17 @@ export async function updateLibrarySettings(
       60000,
       'Autosave interval must be between 250 ms and 60000 ms.'
     );
+  }
+  if (patch.defaultSongEmptySlide !== undefined) {
+    const valid_modes = new Set<SongEmptySlideMode>(['none', 'start', 'end', 'both']);
+    if (!valid_modes.has(patch.defaultSongEmptySlide)) {
+      throw new AppFailure(
+        createAppError(
+          'INVALID_INPUT',
+          'Default song empty slide must be none, start, end, or both.'
+        )
+      );
+    }
   }
 
   const next_library: LibrarySettings = {

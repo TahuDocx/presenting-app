@@ -3,7 +3,12 @@
  * Layer: renderer/views/control  Rank: 5  (composes views/ui/*, group-colors, control/output/settings stores)
  * Invariant: Single-panel switched Radix Tabs with no duplicate jump list; monospace restricted to numeric/code values.
  */
-import type { EndOfDeckAction, InspectorTabId, TimerState } from '../../../shared/types';
+import type {
+  EndOfDeckAction,
+  InspectorTabId,
+  SongEmptySlideMode,
+  TimerState
+} from '../../../shared/types';
 import { useControlStore } from '../../model/stores/control-store';
 import { useOutputStore } from '../../model/stores/output-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
@@ -15,6 +20,13 @@ const END_OF_DECK_OPTIONS: SelectOption[] = [
   { value: 'stop', label: 'Stop at last slide' },
   { value: 'clear', label: 'Clear lyrics' },
   { value: 'advance', label: 'Advance to next item' }
+];
+
+const EMPTY_SLIDE_OPTIONS: SelectOption[] = [
+  { value: 'none', label: 'None' },
+  { value: 'start', label: 'Start of song' },
+  { value: 'end', label: 'End of song' },
+  { value: 'both', label: 'Start & End' }
 ];
 
 function formatCountdownDisplay(timers: readonly TimerState[]): string {
@@ -44,8 +56,10 @@ export function InspectorPanel() {
   const output_locked = useControlStore((s) => s.outputLocked);
   const setInspectorTab = useControlStore((s) => s.setInspectorTab);
   const setSectionType = useControlStore((s) => s.setSectionType);
+  const setDefaultSongEmptySlide = useControlStore((s) => s.setDefaultSongEmptySlide);
 
   const end_of_deck_action = useSettingsStore((s) => s.library.endOfDeckAction);
+  const default_song_empty_slide = useSettingsStore((s) => s.library.defaultSongEmptySlide);
   const updateLibrarySettings = useSettingsStore((s) => s.updateLibrarySettings);
 
   const output_state = useOutputStore((s) => s.outputState);
@@ -81,8 +95,10 @@ export function InspectorPanel() {
             />
           ) : (
             <div className="studio-group-list">
-              {active_deck.sections.map((section) => (
-                <div key={section.id} className="studio-group-row">
+              {active_deck.sections
+                .filter((section) => !section.id.startsWith('sec-blank-'))
+                .map((section) => (
+                  <div key={section.id} className="studio-group-row">
                   <div className="studio-group-row-label">
                     <span
                       className="studio-section-swatch"
@@ -97,7 +113,7 @@ export function InspectorPanel() {
                     options={section_type_options}
                     onValueChange={(next_type) => setSectionType(section.id, next_type)}
                   />
-                </div>
+              </div>
               ))}
             </div>
           )}
@@ -128,6 +144,15 @@ export function InspectorPanel() {
             options={END_OF_DECK_OPTIONS}
             onValueChange={(next_action) => {
               void updateLibrarySettings({ endOfDeckAction: next_action as EndOfDeckAction });
+            }}
+          />
+          <span className="studio-meta-label">Empty Slide</span>
+          <Select
+            ariaLabel="Empty Slide"
+            value={default_song_empty_slide}
+            options={EMPTY_SLIDE_OPTIONS}
+            onValueChange={(next_mode) => {
+              void setDefaultSongEmptySlide(next_mode as SongEmptySlideMode);
             }}
           />
         </div>

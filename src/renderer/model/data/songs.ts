@@ -1,0 +1,159 @@
+/**
+ * renderer/model/data/songs -- Typed preload IPC wrappers for song listing, reading, paste/drop import, duplicate, delete, section-type updates, and OS reveal.
+ * Layer: renderer/model/data  Rank: 2  (imports shared/ipc and shared/types only; NEVER imports model/stores)
+ * Invariant: All bridge calls normalize missing bridges or unexpected rejections into structured IpcResult envelopes.
+ */
+import type { PresenterBridge } from '../../../shared/ipc';
+import type {
+  AppError,
+  ImportSongInput,
+  IpcResult,
+  SaveSongInput,
+  Song,
+  SongListResult
+} from '../../../shared/types';
+
+function getPresenterBridge(): PresenterBridge | undefined {
+  if (typeof window === 'undefined') {
+    return undefined;
+  }
+  return (window as unknown as { presenter?: PresenterBridge }).presenter;
+}
+
+function toInternalError(err: unknown, fallback_message: string): AppError {
+  return {
+    code: 'INTERNAL',
+    message: err instanceof Error && err.message ? err.message : fallback_message
+  };
+}
+
+function unavailableResult<T>(message: string): IpcResult<T> {
+  return {
+    ok: false,
+    error: { code: 'INTERNAL', message }
+  };
+}
+
+/**
+ * Fetch all song summaries (including corrupt flags) via preload IPC.
+ */
+export async function fetchSongs(): Promise<IpcResult<SongListResult>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.listSongs) {
+    return { ok: true, data: { songs: [], corruptCount: 0 } };
+  }
+  try {
+    return await bridge.listSongs();
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, 'Failed to list songs') };
+  }
+}
+
+/**
+ * Load a single parsed song (`song.json` + `lyrics.txt`) by `slug`.
+ */
+export async function fetchSong(slug: string): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.readSong) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.readSong(slug);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, `Failed to read song "${slug}"`) };
+  }
+}
+
+/**
+ * Save updated metadata and `lyricsRaw` for an existing song slug.
+ */
+export async function persistSong(input: SaveSongInput): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.saveSong) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.saveSong(input);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, `Failed to save song "${input.slug}"`) };
+  }
+}
+
+/**
+ * Import pasted or `.txt`-dropped lyrics into a new canonical song folder.
+ */
+export async function importSongViaIpc(input: ImportSongInput): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.importSong) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.importSong(input);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, 'Failed to import song') };
+  }
+}
+
+/**
+ * Duplicate an existing song to a new collision-free slug.
+ */
+export async function duplicateSongViaIpc(slug: string): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.duplicateSong) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.duplicateSong(slug);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, `Failed to duplicate song "${slug}"`) };
+  }
+}
+
+/**
+ * Permanently remove a song directory by slug.
+ */
+export async function deleteSongViaIpc(slug: string): Promise<IpcResult<void>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.deleteSong) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.deleteSong(slug);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, `Failed to delete song "${slug}"`) };
+  }
+}
+
+/**
+ * Persist a section label's explicit type override into `songs/<slug>/song.json`.
+ */
+export async function persistSongSectionType(
+  slug: string,
+  section_label: string,
+  type_id: string
+): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.setSongSectionType) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.setSongSectionType(slug, section_label, type_id);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, 'Failed to update song section type') };
+  }
+}
+
+/**
+ * Ask Electron Main to reveal the song file in the OS file manager.
+ */
+export async function revealSongInFolder(slug: string): Promise<IpcResult<void>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.revealSong) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.revealSong(slug);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, `Failed to reveal song "${slug}"`) };
+  }
+}
