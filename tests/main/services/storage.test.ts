@@ -11,6 +11,7 @@ import { AppFailure } from '../../../src/main/infra/error';
 import { resolveDataPaths } from '../../../src/main/infra/paths';
 import {
   CURRENT_SONG_SCHEMA_VERSION,
+  createNewSong,
   deleteSong,
   duplicateSong,
   importSong,
@@ -18,6 +19,7 @@ import {
   readSong,
   resolveSongFilePath,
   saveSong,
+  updateSongProperties,
   updateSongSectionType
 } from '../../../src/main/services/storage';
 import type { SongMeta } from '../../../src/shared/types';
@@ -163,5 +165,142 @@ describe('main/services/storage', () => {
     await expect(readSong(data_paths, '../escape')).rejects.toMatchObject({
       appError: { code: 'INVALID_INPUT' }
     });
+  });
+
+  it('creates_new_song_with_unique_slug_and_maxLinesPerSlide', async () => {
+    const data_paths = resolveDataPaths(temp_dir);
+
+    const created = await createNewSong(
+      data_paths,
+      {
+        title: 'Great Are You Lord',
+        maxLinesPerSlide: 3
+      },
+      2
+    );
+
+    expect(created.slug).toBe('great-are-you-lord');
+    expect(created.title).toBe('Great Are You Lord');
+    expect(created.maxLinesPerSlide).toBe(3);
+    expect(created.tags).toEqual([]);
+    expect(created.lyricsRaw).toContain('Title: Great Are You Lord');
+
+    const stored_meta = JSON.parse(
+      await fs.readFile(path.join(data_paths.songsDir, 'great-are-you-lord', 'song.json'), 'utf8')
+    ) as SongMeta;
+    expect(stored_meta.schemaVersion).toBe(CURRENT_SONG_SCHEMA_VERSION);
+    expect(stored_meta.maxLinesPerSlide).toBe(3);
+
+    const collision = await createNewSong(
+      data_paths,
+      {
+        title: 'Great Are You Lord',
+        lyricsText: '[Verse 1]\nLine 1\nLine 2\nLine 3\nLine 4'
+      },
+      2
+    );
+    expect(collision.slug).toBe('great-are-you-lord-2');
+    expect(collision.maxLinesPerSlide).toBe(2);
+    expect(collision.sections[0].slides).toHaveLength(2);
+
+    await expect(
+      createNewSong(data_paths, { title: '   ', maxLinesPerSlide: 2 }, 2)
+    ).rejects.toMatchObject({
+      appError: { code: 'INVALID_INPUT' }
+    });
+  });
+
+  it('updates_song_properties_preserving_immutable_slug_and_unrelated_metadata', async () => {
+    const data_paths = resolveDataPaths(temp_dir);
+    await importSong(data_paths, {
+      lyricsText: [
+        'Title: Original Title',
+        'Author: Original Author',
+        'Key: C',
+        '',
+        '[Bait 1]',
+        'Line one',
+        'Line two',
+        'Line three',
+        'Line four'
+      ].join('\n'),
+      maxLinesPerSlide: 2,
+      sectionTypes: { 'Bait 1': 'bridge' }
+    });
+
+    await saveSong(data_paths, {
+      slug: 'original-title',
+      meta: {
+        title: 'Original Title',
+        author: 'Original Author',
+        key: 'C',
+        tags: [],
+        collections: ['sunday-am'],
+        maxLinesPerSlide: 2,
+        sectionTypes: { 'Bait 1': 'bridge' }
+      },
+      lyricsRaw: [
+        'Title: Original Title',
+        'Author: Original Author',
+        'Key: C',
+        '',
+        '[Bait 1]',
+        'Line one',
+        'Line two',
+        'Line three',
+        'Line four'
+      ].join('\n')
+    });
+
+    const updated = await updateSongProperties(data_paths, {
+      slug: 'original-title',
+      title: 'Renamed Praise Song',
+      author: '   ',
+      ccli: ' 7654321 ',
+      key: ' G ',
+      copyright: ' Public Domain ',
+      tags: [' worship ', 'Opener', 'WORSHIP', '', ' sunday '],
+      maxLinesPerSlide: 4
+    });
+
+    expect(updated.slug).toBe('original-title');
+    expect(updated.title).toBe('Renamed Praise Song');
+    expect(updated.author).toBeUndefined();
+    expect(updated.ccli).toBe('7654321');
+    expect(updated.key).toBe('G');
+    expect(updated.copyright).toBe('Public Domain');
+    expect(updated.tags).toEqual(['worship', 'Opener', 'sunday']);
+    expect(updated.collections).toEqual(['sunday-am']);
+    expect(updated.sectionTypes).toEqual({ 'Bait 1': 'bridge' });
+    expect(updated.maxLinesPerSlide).toBe(4);
+    expect(updated.sections[0].slides).toHaveLength(1);
+    expect(updated.sections[0].type).toBe('bridge');
+
+    await expect(
+      fs.stat(path.join(data_paths.songsDir, 'renamed-praise-song'))
+    ).rejects.toThrow();
+
+    const reread = await readSong(data_paths, 'original-title');
+    expect(reread.title).toBe('Renamed Praise Song');
+    expect(reread.author).toBeUndefined();
+    expect(reread.tags).toEqual(['worship', 'Opener', 'sunday']);
+
+    const list_result = await listSongs(data_paths);
+    expect(list_result.songs[0]).toMatchObject({
+      slug: 'original-title',
+      title: 'Renamed Praise Song',
+      key: 'G',
+      ccli: '7654321',
+      tags: ['worship', 'Opener', 'sunday'],
+      slideCount: 1
+    });
+
+    await expect(
+      updateSongProperties(data_paths, { slug: 'original-title', title: '   ', tags: [] })
+    ).rejects.toMatchObject({ appError: { code: 'INVALID_INPUT' } });
+
+    await expect(
+      updateSongProperties(data_paths, { slug: 'does-not-exist', title: 'Valid', tags: [] })
+    ).rejects.toMatchObject({ appError: { code: 'NOT_FOUND' } });
   });
 });

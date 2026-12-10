@@ -103,6 +103,17 @@ test.describe('M3 Songs Library & Disk Persistence', () => {
     await page.getByRole('option', { name: 'Bridge', exact: true }).click();
     await expect(page.getByTestId('slide-card-1')).toHaveAttribute('data-section-type', 'bridge');
 
+    const song_json_path = path.join(tmp_dir, 'songs', 'kasih-bapa', 'song.json');
+    await expect
+      .poll(() => {
+        if (!fs.existsSync(song_json_path)) return undefined;
+        const parsed = JSON.parse(fs.readFileSync(song_json_path, 'utf8')) as {
+          sectionTypes?: Record<string, string>;
+        };
+        return parsed.sectionTypes?.['Bait 1'];
+      })
+      .toBe('bridge');
+
     // Close and relaunch Electron to verify song + sectionTypes override persisted on disk
     await active_app.close();
     active_app = null;

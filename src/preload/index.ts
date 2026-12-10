@@ -7,12 +7,14 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 import type { PresenterBridge } from '../shared/ipc';
 import type {
+  CreateSongInput,
   ImportSongInput,
   LibrarySettings,
   MachineSettings,
   OutputState,
   SaveSongInput,
-  SectionTypeDef
+  SectionTypeDef,
+  UpdateSongPropertiesInput
 } from '../shared/types';
 
 const bridge: PresenterBridge = {
@@ -35,6 +37,9 @@ const bridge: PresenterBridge = {
   readSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_READ, slug),
   saveSong: (input: SaveSongInput) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_SAVE, input),
   importSong: (input: ImportSongInput) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_IMPORT, input),
+  createSong: (input: CreateSongInput) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_CREATE, input),
+  updateSongProperties: (input: UpdateSongPropertiesInput) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SONGS_UPDATE_PROPERTIES, input),
   duplicateSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_DUPLICATE, slug),
   deleteSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_DELETE, slug),
   setSongSectionType: (slug: string, section_label: string, type_id: string) =>

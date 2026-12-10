@@ -52,11 +52,13 @@ function formatCountdownDisplay(timers: readonly TimerState[]): string {
 export function InspectorPanel() {
   const inspector_tab = useControlStore((s) => s.inspectorTab);
   const active_deck = useControlStore((s) => s.activeDeck);
+  const active_song = useControlStore((s) => s.activeSong);
   const section_types = useControlStore((s) => s.sectionTypes);
   const output_locked = useControlStore((s) => s.outputLocked);
   const setInspectorTab = useControlStore((s) => s.setInspectorTab);
   const setSectionType = useControlStore((s) => s.setSectionType);
   const setDefaultSongEmptySlide = useControlStore((s) => s.setDefaultSongEmptySlide);
+  const openSongPropertiesModal = useControlStore((s) => s.openSongPropertiesModal);
 
   const end_of_deck_action = useSettingsStore((s) => s.library.endOfDeckAction);
   const default_song_empty_slide = useSettingsStore((s) => s.library.defaultSongEmptySlide);
@@ -137,6 +139,32 @@ export function InspectorPanel() {
           <span className="studio-meta-value studio-mono">{active_deck?.ccli ?? '--'}</span>
           <span className="studio-meta-label">Copyright</span>
           <span className="studio-meta-value">{active_deck?.copyright ?? '--'}</span>
+          <span className="studio-meta-label">Tags</span>
+          <div className="studio-tag-list">
+            {active_song && active_song.tags.length > 0 ? (
+              active_song.tags.map((tag) => (
+                <Badge key={tag} tone="neutral">
+                  {tag}
+                </Badge>
+              ))
+            ) : (
+              <span className="studio-meta-value">--</span>
+            )}
+          </div>
+          {active_song && (
+            <>
+              <span className="studio-meta-label">Properties</span>
+              <div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void openSongPropertiesModal(active_song.slug)}
+                >
+                  Edit Properties…
+                </Button>
+              </div>
+            </>
+          )}
           <span className="studio-meta-label">End of Deck</span>
           <Select
             ariaLabel="End of Deck"

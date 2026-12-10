@@ -5,13 +5,15 @@ Milestone progress log for `presenting-app`. Append a done-summary per landed mi
 - Design system (FigCraft): [DESIGN.md](../specs/DESIGN.md)
 - Test tracker: [TEST_CASES.md](TEST_CASES.md)
 
-## Next: M3.1
+## Next: M4
 
-**New Song + Song Properties Modal**:
-- Build `New Song` action (`File ▸ New Song` / toolbar) prompting `maxLinesPerSlide`, creating canonical song files, and opening `SongPropertiesModal` (`title / author / ccli / key / tags`).
-- Keep song `slug` immutable across title renames; preserve `confirmOnDelete` guard.
+**Bible Bin (Pre-Built SQLite FTS5 Bibles)**:
+- Build `scripts/build-bibles.ts` and bundle `resources/bibles/{kjv,web}.sqlite` copied to `<library>/bibles/` on first run.
+- Implement `services/bible.ts` (translation-driven book tables, accent/case-insensitive `parseReference`, whole chapters) and Bottom Bin `BibleTab.tsx` (`versesPerSlide`, superscript `showVerseNumbers`, verse `ContextMenu`).
 
 ## Done
+
+- **M3.1 — New Song + Song Properties Modal** — Added `CreateSongInput` & `UpdateSongPropertiesInput` (`src/shared/types.ts`), `songs:create` & `songs:updateProperties` IPC (`src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/ipc/songs.ts`), `createNewSong` & `updateSongProperties` (`src/main/services/storage.ts`, keeping `songs/<slug>/` immutable across title renames and clearing optional fields cleanly), `createSongViaIpc`/`updateSongPropertiesViaIpc` (`src/renderer/model/data/songs.ts`), `control-store` modal/action state (`openNewSongModal`, `createSong` auto-opening `SongPropertiesModal`, `openSongPropertiesModal`, `updateSongProperties`), `NewSongModal.tsx`, `SongPropertiesModal.tsx` (read-only slug badge + tag pill editor), `LibraryPanel.tsx` (`+` New Song button, separate Import button, `Edit Properties…` row menu item, `tags`/`ccli` search), `InspectorPanel.tsx` (`Tags` pills + `Edit Properties…` in `Metadata`), `TitleBar.tsx` (`File ▸ New Song` `Ctrl/Cmd+N` enabled), and `ControlRoot.tsx` (`Ctrl/Cmd+N`). Verified `typecheck`, `lint`, `check:deps` (78 files, 0 cycles), `test:renderer` (`125/125`), `test:main` (`43/43`), `build`, and `test:e2e` (`14/14`); `[manual]` check (`M3.1-1`) confirmed.
 
 - **M3 — Songs Library + Lyrics Parser** — Built `src/shared/lyrics.ts` (`slugifyAscii`, `allocateUniqueSlug`, `stripInlineChords`, `inferSectionTypeFromLabel` automatic English/Indonesian section-name recognition overridable via `song.json`, `parseLyricsText` with default `maxLinesPerSlide: 2` for `Title/Author/Key/CCLI/Copyright`, `[Section]`, blank-line splits, `@note:`/`@dwell:`/`\@` escape, and `songToDeckItem` with `defaultSongEmptySlide: 'start'` `'none' | 'start' | 'end' | 'both'`), `writeTextAtomic` in `src/main/infra/json.ts`, `src/main/services/storage.ts` + `src/main/ipc/songs.ts` (`songs:list/read/save/import/duplicate/delete/setSectionType/reveal`, `-2`/`-3` ASCII slug collisions, corrupt `song.json` skip + flagged summary), `src/renderer/model/data/songs.ts`, `control-store` song actions (`loadSongs`, `selectSong`, `setDefaultSongEmptySlide`, `importSong`, `duplicateSong`, `deleteSong`, `revealSong`, persisted `setSectionType`), `ImportSongModal.tsx`, `LibraryPanel.tsx` (`+` paste import, OS `.txt` drag-drop prompting `maxLinesPerSlide`, search & `All | Songs | Presentations` filter, Song row `<ContextMenu>`, `confirmOnDelete` danger modal), optical pill CSS on arrangement jump pills in `SlidesPanel.tsx` / `studio.css`, `InspectorPanel ▸ Metadata ▸ Empty Slide` selector, and `File ▸ Import Song…` in `TitleBar.tsx`. Verified `typecheck`, `lint`, `check:deps` (76 files, 0 cycles), `test:renderer` (`122/122`), `test:main` (`41/41`), `build`, and `test:e2e` (`13/13`); all `[manual]` checks (`M3-1`..`M3-3`) confirmed.
 

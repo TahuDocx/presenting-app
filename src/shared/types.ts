@@ -299,6 +299,23 @@ export interface SaveSongInput {
   lyricsRaw: string;
 }
 
+export interface CreateSongInput {
+  title: string;
+  maxLinesPerSlide?: number;
+  lyricsText?: string;
+}
+
+export interface UpdateSongPropertiesInput {
+  slug: string;
+  title: string;
+  author?: string;
+  ccli?: string;
+  key?: string;
+  copyright?: string;
+  tags: string[];
+  maxLinesPerSlide?: number;
+}
+
 export interface SlideContent {
   id: string;
   title?: string;

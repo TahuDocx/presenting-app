@@ -220,6 +220,9 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
         if (event.key.toLowerCase() === 'j') {
           event.preventDefault();
           void useControlStore.getState().toggleBottomBin();
+        } else if (event.key.toLowerCase() === 'n') {
+          event.preventDefault();
+          useControlStore.getState().openNewSongModal();
         }
         return;
       }

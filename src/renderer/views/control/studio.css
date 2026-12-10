@@ -375,6 +375,75 @@
   gap: var(--spacing-8);
 }
 
+.studio-panel-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.studio-empty-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--spacing-8);
+}
+
+.studio-props-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-10);
+}
+
+.studio-props-slug {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+  padding: var(--spacing-6) var(--spacing-8);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: var(--stroke-hairline) solid var(--border-subtle);
+  font-size: var(--font-size-12);
+}
+
+.studio-props-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-10);
+}
+
+.studio-props-tags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.studio-tag-input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-8);
+}
+
+.studio-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-6);
+  align-items: center;
+}
+
+.studio-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-4);
+}
+
+.studio-tag-remove.ui-icon-btn {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+
 .studio-panel-body--center {
   display: flex;
   flex-direction: column;

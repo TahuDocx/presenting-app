@@ -7,14 +7,17 @@ import { ipcMain, shell } from 'electron';
 import { IPC_CHANNELS } from '../../shared/ipc';
 import type {
   AppError,
+  CreateSongInput,
   ImportSongInput,
   SaveSongInput,
   Song,
-  SongListResult
+  SongListResult,
+  UpdateSongPropertiesInput
 } from '../../shared/types';
 import { handleIpc } from '../infra/error';
 import type { AppState } from '../infra/state';
 import {
+  createNewSong,
   deleteSong,
   duplicateSong,
   importSong,
@@ -22,6 +25,7 @@ import {
   readSong,
   resolveSongFilePath,
   saveSong,
+  updateSongProperties,
   updateSongSectionType
 } from '../services/storage';
 
@@ -50,6 +54,17 @@ export function registerSongsIpc(
       () => importSong(app_state.paths, input, app_state.settings.library.maxLinesPerSlide),
       on_error
     )
+  );
+
+  ipcMain.handle(IPC_CHANNELS.SONGS_CREATE, (_event, input: CreateSongInput) =>
+    handleIpc<Song>(
+      () => createNewSong(app_state.paths, input, app_state.settings.library.maxLinesPerSlide),
+      on_error
+    )
+  );
+
+  ipcMain.handle(IPC_CHANNELS.SONGS_UPDATE_PROPERTIES, (_event, input: UpdateSongPropertiesInput) =>
+    handleIpc<Song>(() => updateSongProperties(app_state.paths, input), on_error)
   );
 
   ipcMain.handle(IPC_CHANNELS.SONGS_DUPLICATE, (_event, slug: string) =>

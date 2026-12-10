@@ -812,6 +812,42 @@ Append new entries chronologically at the bottom under `## Entries`:
 - **Next Steps:** Commit `M3` via Conventional Commits and proceed with TDD implementation of `M3.1` (New Song + Song Properties Modal).
 
 
+### 2026-12-10 16:25 +07:00 — Implement & Verify M3.1 New Song + Song Properties Modal
+- **Date & Time:** 2026-12-10 16:25 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M3.1` (`createNewSong`, `updateSongProperties`, `NewSongModal`, `SongPropertiesModal`, `File ▸ New Song` / `Ctrl+N`)
+- **Problem / Request:** Operator committed `M3` (`9989068`) and approved `M3.1` Check Gate (`"yes, update and commit, and let's go to M3.1"`) to create new songs in-app and edit song metadata/tags while keeping disk slugs immutable.
+- **Goal:** Provide `NewSongModal` (`+`, `File ▸ New Song`, `Ctrl/Cmd+N`) creating canonical song files and immediately opening `SongPropertiesModal` (`title / author / ccli / key / copyright / tags / maxLinesPerSlide`) without renaming `songs/<slug>/`.
+- **Details:**
+  - Contracts & Preload: added `CreateSongInput` and `UpdateSongPropertiesInput` (`src/shared/types.ts`), `SONGS_CREATE` (`songs:create`) and `SONGS_UPDATE_PROPERTIES` (`songs:updateProperties`) in `src/shared/ipc.ts` and `src/preload/index.ts`.
+  - Main Storage & IPC: implemented `createNewSong`, `updateSongProperties`, tag deduplication/trimming, and direct metadata override resolution in `buildSongFromFiles` (`src/main/services/storage.ts`, keeping `slug` immutable and cleared optional fields cleared) + IPC handlers in `src/main/ipc/songs.ts`.
+  - Renderer Data/Store/UI: added `createSongViaIpc` & `updateSongPropertiesViaIpc` (`src/renderer/model/data/songs.ts`), store state/actions (`newSongModalOpen`, `songPropertiesTarget`, `openNewSongModal`, `createSong`, `openSongPropertiesModal`, `updateSongProperties`) in `src/renderer/model/stores/control-store.ts`, `NewSongModal.tsx`, `SongPropertiesModal.tsx` (using studio `IconButton`/`Badge`/`Modal`/`TextInput`/`NumberInput` with zero raw HTML controls), updated `LibraryPanel.tsx`, `InspectorPanel.tsx`, `TitleBar.tsx`, `ControlRoot.tsx`, and `studio.css`.
+  - Tests & Race Fix: added 2 storage unit tests (`tests/main/services/storage.test.ts`), 3 UI/store tests (`tests/renderer/views/song-properties.test.tsx`), E2E spec (`tests/e2e/m3-1-song-properties.spec.ts`), and added a disk `song.json` poll before `app.close()` in `tests/e2e/m3-songs-library.spec.ts` to eliminate an async IPC-before-exit timing race.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (78 files, 0 cycles), `npm run test` (`125` renderer + `43` main = `168` Vitest passed), `npm run build` (0), and `npm run test:e2e` (`14/14` Electron E2E passed in 22.0s with `BypassSandbox: true`).
+  - **Files touched:** `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/{services/storage,ipc/songs}.ts`, `src/renderer/model/{data/songs,stores/control-store}.ts`, `src/renderer/views/control/{NewSongModal,SongPropertiesModal,LibraryPanel,InspectorPanel,TitleBar,ControlRoot}.tsx`, `src/renderer/views/control/studio.css`, `tests/main/services/storage.test.ts`, `tests/renderer/views/song-properties.test.tsx`, `tests/e2e/{m3-1-song-properties,m3-songs-library}.spec.ts`, `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` item `M3.1-1` in `docs/tracking/TEST_CASES.md` awaits operator verification in `npm run dev`; `M3.1` remains uncommitted until confirmed.
+- **Why the Gap:** Operator tests create/edit/rename/delete live in `npm run dev` before committing `M3.1`.
+- **Positives / What Went Well:** TDD caught `buildSongFromFiles`'s `lyrics.txt` header fallback bug (which would have resurrected cleared fields), and E2E surfaced both the `Add tag`/`Add Tag` selector ambiguity and `m3-songs-library.spec.ts`'s close-before-IPC timing race.
+- **Next Steps:** Operator runs `[manual]` `M3.1-1` in `npm run dev`, confirms `M3.1` for commit, and moves to `M4` Check Gate.
+
+
+### 2026-12-10 21:03 +07:00 — Sign Off M3.1 Manual Check & Commit M3.1
+- **Date & Time:** 2026-12-10 21:03 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M3.1` sign-off (`M3.1-1` confirmed, `STATUS.md` updated, `M3.1` commit, `M4` Check Gate)
+- **Problem / Request:** Operator confirmed `M3.1` (`M3.1-1`) and asked to commit `M3.1` and open `M4` Check Gate (`"okay then, commit, and M4 Check Gate"`).
+- **Goal:** Mark `M3.1-1` confirmed in `STATUS.md`, commit only the 21 `M3.1` files cleanly (leaving the 3 unrelated M19 Phone Remote spec/design edits unstaged), and present the `M4` Check Gate.
+- **Details:**
+  - Updated `docs/tracking/STATUS.md` `M3.1` bullet (`[manual]` check `M3.1-1` confirmed).
+  - Staged and committed the 21 `M3.1` files; preserved unstaged `design/presenting-app.figcraft`, `docs/specs/DESIGN.md`, and `docs/specs/PLAN.md`.
+  - Appended this sign-off entry to `docs/tracking/WORKLOG.md`.
+  - **Files touched:** `docs/tracking/{STATUS,WORKLOG}.md`
+- **Gaps Still Existing:** None for `M3.1`; `design/presenting-app.figcraft`, `docs/specs/DESIGN.md`, and `docs/specs/PLAN.md` remain unstaged with separate M19 spec additions.
+- **Why the Gap:** Preserved separation of concerns so the `feat(M3.1)` commit contains strictly `M3.1` work.
+- **Positives / What Went Well:** Clean selective staging prevented mixing unrelated M19 spec edits into the `M3.1` commit.
+- **Next Steps:** Review and confirm `M4` Check Gate (`Bible Bin — Pre-Built SQLite FTS5 Bibles`) before writing any `M4` code.
+
+
 
 
 

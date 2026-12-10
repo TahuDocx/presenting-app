@@ -5,6 +5,7 @@
  */
 import type {
   AppInfo,
+  CreateSongInput,
   ImportSongInput,
   IpcResult,
   LibrarySettings,
@@ -14,7 +15,8 @@ import type {
   SectionTypeDef,
   Settings,
   Song,
-  SongListResult
+  SongListResult,
+  UpdateSongPropertiesInput
 } from './types';
 
 export const IPC_CHANNELS = {
@@ -33,6 +35,8 @@ export const IPC_CHANNELS = {
   SONGS_READ: 'songs:read',
   SONGS_SAVE: 'songs:save',
   SONGS_IMPORT: 'songs:import',
+  SONGS_CREATE: 'songs:create',
+  SONGS_UPDATE_PROPERTIES: 'songs:updateProperties',
   SONGS_DUPLICATE: 'songs:duplicate',
   SONGS_DELETE: 'songs:delete',
   SONGS_SET_SECTION_TYPE: 'songs:setSectionType',
@@ -58,6 +62,8 @@ export interface PresenterBridge {
   readSong(slug: string): Promise<IpcResult<Song>>;
   saveSong(input: SaveSongInput): Promise<IpcResult<Song>>;
   importSong(input: ImportSongInput): Promise<IpcResult<Song>>;
+  createSong(input: CreateSongInput): Promise<IpcResult<Song>>;
+  updateSongProperties(input: UpdateSongPropertiesInput): Promise<IpcResult<Song>>;
   duplicateSong(slug: string): Promise<IpcResult<Song>>;
   deleteSong(slug: string): Promise<IpcResult<void>>;
   setSongSectionType(slug: string, section_label: string, type_id: string): Promise<IpcResult<Song>>;

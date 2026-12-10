@@ -52,6 +52,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const toggleTheme = useControlStore((s) => s.toggleTheme);
   const toggleOutputWindow = useControlStore((s) => s.toggleOutputWindow);
   const openImportSongModal = useControlStore((s) => s.openImportSongModal);
+  const openNewSongModal = useControlStore((s) => s.openNewSongModal);
   const triggerForcedIpcError = useControlStore((s) => s.triggerForcedIpcError);
   const theme = useSettingsStore((s) => s.library.theme);
   const error_log = useToastsStore((s) => s.errorLog);
@@ -72,7 +73,14 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
               openImportSongModal();
             }
           },
-          { id: 'file-new-song', label: 'New Song', shortcut: `${mod_key}+N`, disabled: true },
+          {
+            id: 'file-new-song',
+            label: 'New Song',
+            shortcut: `${mod_key}+N`,
+            onSelect: () => {
+              openNewSongModal();
+            }
+          },
           {
             id: 'file-new-presentation',
             label: 'New Presentation',
@@ -231,6 +239,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
       mod_key,
       onOpenErrorLog,
       openImportSongModal,
+      openNewSongModal,
       setMode,
       toggleBottomBin,
       toggleOutputWindow,

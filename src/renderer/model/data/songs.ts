@@ -6,11 +6,13 @@
 import type { PresenterBridge } from '../../../shared/ipc';
 import type {
   AppError,
+  CreateSongInput,
   ImportSongInput,
   IpcResult,
   SaveSongInput,
   Song,
-  SongListResult
+  SongListResult,
+  UpdateSongPropertiesInput
 } from '../../../shared/types';
 
 function getPresenterBridge(): PresenterBridge | undefined {
@@ -91,6 +93,42 @@ export async function importSongViaIpc(input: ImportSongInput): Promise<IpcResul
     return await bridge.importSong(input);
   } catch (err) {
     return { ok: false, error: toInternalError(err, 'Failed to import song') };
+  }
+}
+
+/**
+ * Create a new canonical song (`songs/<slug>/lyrics.txt` + `song.json`) via preload IPC.
+ */
+export async function createSongViaIpc(input: CreateSongInput): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.createSong) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.createSong(input);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, 'Failed to create song') };
+  }
+}
+
+/**
+ * Update song properties (`title`, `author`, `ccli`, `key`, `copyright`, `tags`, `maxLinesPerSlide`)
+ * while preserving the immutable folder `slug`.
+ */
+export async function updateSongPropertiesViaIpc(
+  input: UpdateSongPropertiesInput
+): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.updateSongProperties) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.updateSongProperties(input);
+  } catch (err) {
+    return {
+      ok: false,
+      error: toInternalError(err, `Failed to update properties for "${input.slug}"`)
+    };
   }
 }
 

@@ -8,6 +8,7 @@ import type { PresenterBridge } from '../../../shared/ipc';
 import { songToDeckItem } from '../../../shared/lyrics';
 import type {
   BottomBinTabId,
+  CreateSongInput,
   DeckItem,
   ImportSongInput,
   InspectorTabId,
@@ -17,7 +18,8 @@ import type {
   Song,
   SongEmptySlideMode,
   SongSummary,
-  StudioMode
+  StudioMode,
+  UpdateSongPropertiesInput
 } from '../../../shared/types';
 import { resolveEmptyBackground } from '../../../shared/types';
 import {
@@ -27,13 +29,15 @@ import {
 } from '../../render/group-colors';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
 import {
+  createSongViaIpc,
   deleteSongViaIpc,
   duplicateSongViaIpc,
   fetchSong,
   fetchSongs,
   importSongViaIpc,
   persistSongSectionType,
-  revealSongInFolder
+  revealSongInFolder,
+  updateSongPropertiesViaIpc
 } from '../data/songs';
 import { useOutputStore } from './output-store';
 import type { PresentSlideOptions } from './output-store';
@@ -134,6 +138,8 @@ export interface ControlStoreState {
   activeSong: Song | null;
   importSongModalOpen: boolean;
   importSongDraft: ImportSongDraft | null;
+  newSongModalOpen: boolean;
+  songPropertiesTarget: Song | null;
   initializeStudio: () => Promise<void>;
   loadSectionTypes: () => Promise<void>;
   saveSectionTypes: (types: SectionTypeDef[]) => Promise<void>;
@@ -143,6 +149,12 @@ export interface ControlStoreState {
   openImportSongModal: (draft?: ImportSongDraft) => void;
   closeImportSongModal: () => void;
   importSong: (input: ImportSongInput) => Promise<boolean>;
+  openNewSongModal: () => void;
+  closeNewSongModal: () => void;
+  createSong: (input: CreateSongInput) => Promise<Song | null>;
+  openSongPropertiesModal: (slug: string) => Promise<void>;
+  closeSongPropertiesModal: () => void;
+  updateSongProperties: (input: UpdateSongPropertiesInput) => Promise<boolean>;
   duplicateSong: (slug: string) => Promise<void>;
   deleteSong: (slug: string) => Promise<void>;
   revealSong: (slug: string) => Promise<void>;
@@ -249,6 +261,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   activeSong: null,
   importSongModalOpen: false,
   importSongDraft: null,
+  newSongModalOpen: false,
+  songPropertiesTarget: null,
 
   initializeStudio: async () => {
     const res = await useSettingsStore.getState().loadSettings();
@@ -368,7 +382,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   closeImportSongModal: () => {
     set({
       importSongModalOpen: false,
-      importSongDraft: null
+      importSongDraft: null,
+      newSongModalOpen: false,
+      songPropertiesTarget: null
     });
   },
 
@@ -390,6 +406,104 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       importSongModalOpen: false,
       importSongDraft: null,
       statusMessage: `Imported: ${res.data.title}`
+    });
+
+    await get().loadSongs();
+    return true;
+  },
+
+  openNewSongModal: () => {
+    set({ newSongModalOpen: true });
+  },
+
+  closeNewSongModal: () => {
+    set({ newSongModalOpen: false });
+  },
+
+  createSong: async (input) => {
+    const res = await createSongViaIpc(input);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to create song');
+      return null;
+    }
+
+    const empty_mode = useSettingsStore.getState().library.defaultSongEmptySlide;
+    const deck = songToDeckItem(res.data, { emptySlide: empty_mode });
+    set({
+      activeSongSlug: res.data.slug,
+      activeSong: res.data,
+      activeDeck: deck,
+      activeSlideIndex: null,
+      selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null,
+      newSongModalOpen: false,
+      songPropertiesTarget: res.data,
+      statusMessage: `Created: ${res.data.title}`
+    });
+
+    await get().loadSongs();
+    return res.data;
+  },
+
+  openSongPropertiesModal: async (slug) => {
+    const summary = get().songs.find((item) => item.slug === slug);
+    if (summary?.corrupt) {
+      useToastsStore.getState().pushToast({
+        tone: 'warning',
+        title: `Cannot edit "${summary.title}"`,
+        detail: summary.errorMessage ?? 'Song metadata or lyrics file is corrupt.'
+      });
+      return;
+    }
+
+    const current_active = get().activeSong;
+    if (current_active && current_active.slug === slug) {
+      set({ songPropertiesTarget: current_active });
+      return;
+    }
+
+    const res = await fetchSong(slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, `Failed to open properties for "${slug}"`);
+      return;
+    }
+    set({ songPropertiesTarget: res.data });
+  },
+
+  closeSongPropertiesModal: () => {
+    set({ songPropertiesTarget: null });
+  },
+
+  updateSongProperties: async (input) => {
+    const res = await updateSongPropertiesViaIpc(input);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to update song properties');
+      return false;
+    }
+
+    if (get().activeSongSlug === res.data.slug) {
+      const empty_mode = useSettingsStore.getState().library.defaultSongEmptySlide;
+      const deck = songToDeckItem(res.data, { emptySlide: empty_mode });
+      const total_slides = deck.sections.reduce((acc, sec) => acc + sec.slides.length, 0);
+      const prev_active = get().activeSlideIndex;
+      const prev_selected = get().selectedSlideIndex;
+
+      set({
+        activeSong: res.data,
+        activeDeck: deck,
+        activeSlideIndex:
+          prev_active !== null && total_slides > 0 ? Math.min(prev_active, total_slides - 1) : null,
+        selectedSlideIndex:
+          prev_selected !== null && total_slides > 0
+            ? Math.min(prev_selected, total_slides - 1)
+            : total_slides > 0
+              ? 0
+              : null
+      });
+    }
+
+    set({
+      songPropertiesTarget: null,
+      statusMessage: `Updated properties: ${res.data.title}`
     });
 
     await get().loadSongs();
@@ -787,7 +901,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       activeSongSlug: null,
       activeSong: null,
       importSongModalOpen: false,
-      importSongDraft: null
+      importSongDraft: null,
+      newSongModalOpen: false,
+      songPropertiesTarget: null
     });
   }
 }));

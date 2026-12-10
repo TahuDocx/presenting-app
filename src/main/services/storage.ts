@@ -8,12 +8,14 @@ import path from 'node:path';
 import { allocateUniqueSlug, parseLyricsText } from '../../shared/lyrics';
 import type { MigrationStep } from '../../shared/migrate';
 import type {
+  CreateSongInput,
   ImportSongInput,
   SaveSongInput,
   Song,
   SongListResult,
   SongMeta,
-  SongSummary
+  SongSummary,
+  UpdateSongPropertiesInput
 } from '../../shared/types';
 import { AppFailure, createAppError } from '../infra/error';
 import { readJsonFile, writeJsonAtomic, writeTextAtomic } from '../infra/json';
@@ -98,6 +100,38 @@ async function listExistingSlugs(songs_dir: string): Promise<Set<string>> {
   return slugs;
 }
 
+function normalizeOptionalString(value: string | undefined): string | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function normalizeTags(raw_tags: readonly string[] | undefined): string[] {
+  if (!Array.isArray(raw_tags)) {
+    return [];
+  }
+  const result: string[] = [];
+  const seen = new Set<string>();
+  for (const tag of raw_tags) {
+    if (typeof tag !== 'string') {
+      continue;
+    }
+    const trimmed = tag.trim();
+    if (!trimmed) {
+      continue;
+    }
+    const lower = trimmed.toLowerCase();
+    if (seen.has(lower)) {
+      continue;
+    }
+    seen.add(lower);
+    result.push(trimmed);
+  }
+  return result;
+}
+
 function buildSongFromFiles(meta: SongMeta, lyrics_raw: string): Song {
   const parsed = parseLyricsText(lyrics_raw, {
     maxLinesPerSlide: meta.maxLinesPerSlide,
@@ -107,10 +141,10 @@ function buildSongFromFiles(meta: SongMeta, lyrics_raw: string): Song {
   return {
     ...meta,
     title: meta.title || parsed.title,
-    author: meta.author ?? parsed.author,
-    key: meta.key ?? parsed.key,
-    ccli: meta.ccli ?? parsed.ccli,
-    copyright: meta.copyright ?? parsed.copyright,
+    author: normalizeOptionalString(meta.author),
+    key: normalizeOptionalString(meta.key),
+    ccli: normalizeOptionalString(meta.ccli),
+    copyright: normalizeOptionalString(meta.copyright),
     lyricsRaw: lyrics_raw,
     sections: parsed.sections
   };
@@ -265,6 +299,100 @@ export async function importSong(
   await writeJsonAtomic(path.join(song_dir, 'song.json'), meta);
 
   return buildSongFromFiles(meta, raw_lyrics);
+}
+
+/**
+ * Create a new canonical song (`songs/<slug>/lyrics.txt` + `song.json`) from a title, `maxLinesPerSlide`, and optional starter lyrics.
+ * Side effect: allocates an ASCII unique slug (`-2`/`-3` on collisions) and writes both canonical files atomically.
+ */
+export async function createNewSong(
+  paths: DataPaths,
+  input: CreateSongInput,
+  default_max_lines: number = 2
+): Promise<Song> {
+  const title = typeof input.title === 'string' ? input.title.trim() : '';
+  if (!title) {
+    throw new AppFailure(createAppError('INVALID_INPUT', 'Song title cannot be empty.'));
+  }
+
+  const max_lines = normalizeMaxLinesPerSlide(input.maxLinesPerSlide, default_max_lines);
+  const custom_lyrics = typeof input.lyricsText === 'string' ? input.lyricsText : '';
+  const lyrics_raw =
+    custom_lyrics.trim().length > 0 ? custom_lyrics : `Title: ${title}\n\n[Verse 1]\n`;
+
+  const parsed = parseLyricsText(lyrics_raw, {
+    maxLinesPerSlide: max_lines,
+    titleFallback: title
+  });
+
+  const existing_slugs = await listExistingSlugs(paths.songsDir);
+  const slug = allocateUniqueSlug(title, existing_slugs);
+  const meta: SongMeta = {
+    schemaVersion: CURRENT_SONG_SCHEMA_VERSION,
+    slug,
+    title,
+    ...(parsed.author ? { author: parsed.author } : {}),
+    ...(parsed.key ? { key: parsed.key } : {}),
+    ...(parsed.ccli ? { ccli: parsed.ccli } : {}),
+    ...(parsed.copyright ? { copyright: parsed.copyright } : {}),
+    tags: [],
+    collections: [],
+    maxLinesPerSlide: max_lines
+  };
+
+  const song_dir = getSongDir(paths, slug);
+  await writeTextAtomic(path.join(song_dir, 'lyrics.txt'), lyrics_raw);
+  await writeJsonAtomic(path.join(song_dir, 'song.json'), meta);
+
+  return buildSongFromFiles(meta, lyrics_raw);
+}
+
+/**
+ * Update editable metadata properties (`title / author / ccli / key / copyright / tags / maxLinesPerSlide`)
+ * in `songs/<slug>/song.json` while keeping the folder `slug` immutable across title renames.
+ */
+export async function updateSongProperties(
+  paths: DataPaths,
+  input: UpdateSongPropertiesInput
+): Promise<Song> {
+  const safe_slug = assertSafeSlug(input.slug);
+  const title = typeof input.title === 'string' ? input.title.trim() : '';
+  if (!title) {
+    throw new AppFailure(createAppError('INVALID_INPUT', 'Song title cannot be empty.'));
+  }
+
+  const current = await readSong(paths, safe_slug);
+  const max_lines = normalizeMaxLinesPerSlide(
+    input.maxLinesPerSlide,
+    current.maxLinesPerSlide ?? 2
+  );
+  const author = normalizeOptionalString(input.author);
+  const ccli = normalizeOptionalString(input.ccli);
+  const key = normalizeOptionalString(input.key);
+  const copyright = normalizeOptionalString(input.copyright);
+  const tags = normalizeTags(input.tags);
+
+  const next_meta: SongMeta = {
+    schemaVersion: CURRENT_SONG_SCHEMA_VERSION,
+    slug: current.slug,
+    title,
+    ...(author ? { author } : {}),
+    ...(ccli ? { ccli } : {}),
+    ...(key ? { key } : {}),
+    ...(copyright ? { copyright } : {}),
+    ...(current.transpose !== undefined ? { transpose: current.transpose } : {}),
+    ...(current.capo !== undefined ? { capo: current.capo } : {}),
+    tags,
+    collections: [...current.collections],
+    ...(current.defaultTemplate ? { defaultTemplate: current.defaultTemplate } : {}),
+    ...(current.arrangement ? { arrangement: [...current.arrangement] } : {}),
+    ...(current.lastBackground !== undefined ? { lastBackground: current.lastBackground } : {}),
+    maxLinesPerSlide: max_lines,
+    ...(current.sectionTypes ? { sectionTypes: { ...current.sectionTypes } } : {})
+  };
+
+  await writeJsonAtomic(path.join(getSongDir(paths, current.slug), 'song.json'), next_meta);
+  return buildSongFromFiles(next_meta, current.lyricsRaw);
 }
 
 /**

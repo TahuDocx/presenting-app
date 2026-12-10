@@ -5,6 +5,8 @@
  */
 import IconAlertTriangle from '@tabler/icons-react/icons/IconAlertTriangle';
 import IconCopy from '@tabler/icons-react/icons/IconCopy';
+import IconEdit from '@tabler/icons-react/icons/IconEdit';
+import IconFileImport from '@tabler/icons-react/icons/IconFileImport';
 import IconFolder from '@tabler/icons-react/icons/IconFolder';
 import IconMusic from '@tabler/icons-react/icons/IconMusic';
 import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
@@ -19,6 +21,8 @@ import { useToastsStore } from '../../model/stores/toasts-store';
 import { Badge, Button, Chip, ContextMenu, EmptyState, IconButton, Modal, TextInput } from '../ui';
 import type { ContextMenuEntry } from '../ui';
 import { ImportSongModal } from './ImportSongModal';
+import { NewSongModal } from './NewSongModal';
+import { SongPropertiesModal } from './SongPropertiesModal';
 
 const FILTER_OPTIONS: ReadonlyArray<{ id: LibraryFilterKind; label: string }> = [
   { id: 'all', label: 'All' },
@@ -54,6 +58,8 @@ export function LibraryPanel() {
   const setLibraryFilter = useControlStore((s) => s.setLibraryFilter);
   const selectSong = useControlStore((s) => s.selectSong);
   const openImportSongModal = useControlStore((s) => s.openImportSongModal);
+  const openNewSongModal = useControlStore((s) => s.openNewSongModal);
+  const openSongPropertiesModal = useControlStore((s) => s.openSongPropertiesModal);
   const duplicateSong = useControlStore((s) => s.duplicateSong);
   const deleteSong = useControlStore((s) => s.deleteSong);
   const revealSong = useControlStore((s) => s.revealSong);
@@ -73,7 +79,7 @@ export function LibraryPanel() {
       return songs;
     }
     return songs.filter((song) => {
-      const haystack = `${song.title} ${song.author ?? ''} ${song.key ?? ''} ${song.slug}`.toLowerCase();
+      const haystack = `${song.title} ${song.author ?? ''} ${song.key ?? ''} ${song.ccli ?? ''} ${song.tags.join(' ')} ${song.slug}`.toLowerCase();
       return haystack.includes(query);
     });
   }, [songs, library_search, library_filter]);
@@ -142,6 +148,15 @@ export function LibraryPanel() {
       }
     },
     {
+      id: `props-song-${song.slug}`,
+      label: 'Edit Properties…',
+      icon: <IconEdit size={14} stroke={2} />,
+      disabled: Boolean(song.corrupt),
+      onSelect: () => {
+        void openSongPropertiesModal(song.slug);
+      }
+    },
+    {
       id: `duplicate-song-${song.slug}`,
       label: 'Duplicate',
       icon: <IconCopy size={14} stroke={2} />,
@@ -184,11 +199,16 @@ export function LibraryPanel() {
         <EmptyState
           icon={<IconMusic size={24} stroke={1.75} />}
           title="No songs yet"
-          description="Paste lyrics or drop a .txt file here to build your worship library."
+          description="Create a new song, paste lyrics, or drop a .txt file here to build your worship library."
           action={
-            <Button size="sm" variant="primary" onClick={() => openImportSongModal()}>
-              Import Song…
-            </Button>
+            <div className="studio-empty-actions">
+              <Button size="sm" variant="primary" onClick={() => openNewSongModal()}>
+                New Song…
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => openImportSongModal()}>
+                Import Song…
+              </Button>
+            </div>
           }
         />
       );
@@ -281,12 +301,20 @@ export function LibraryPanel() {
     >
       <div className="studio-panel-header">
         <h2 className="studio-panel-title">LIBRARIES</h2>
-        <IconButton
-          size="sm"
-          label="Import Song"
-          onClick={() => openImportSongModal()}
-          icon={<IconPlus size={16} stroke={2} />}
-        />
+        <div className="studio-panel-header-actions">
+          <IconButton
+            size="sm"
+            label="New Song"
+            onClick={() => openNewSongModal()}
+            icon={<IconPlus size={16} stroke={2} />}
+          />
+          <IconButton
+            size="sm"
+            label="Import Song"
+            onClick={() => openImportSongModal()}
+            icon={<IconFileImport size={16} stroke={2} />}
+          />
+        </div>
       </div>
 
       <div className="studio-panel-subbar">
@@ -315,6 +343,8 @@ export function LibraryPanel() {
       </div>
 
       <ImportSongModal />
+      <NewSongModal />
+      <SongPropertiesModal />
 
       <Modal
         open={pending_delete_song !== null}
