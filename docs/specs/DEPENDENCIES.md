@@ -43,7 +43,7 @@ The **module dependency contract** for `presenting-app`.
 | **2** | `main/infra/logging.ts` | `paths`, `error`, Node `fs` |
 | **2** | `main/infra/db.ts` | `paths`, `error`, `better-sqlite3` (connection manager + `user_version` migrations + FTS5 `unicode61 remove_diacritics 2` tokenizer) |
 | **2** | `main/infra/windows.ts` | `error`, `shared/*`, `electron` (`BrowserWindow`, `screen`; no app menu, `before-input-event` blocks only unused browser keys) |
-| **3** | `main/infra/watcher.ts` | `paths`, `json` (self-write map), `error`, `chokidar` (ignores `*.tmp`; emits callback/event; never calls services) |
+| **3** | `main/infra/watcher.ts` | `paths`, `json` (self-write map), `error`, Node `fs.watch` recursive (decided 2026-12-11 instead of `chokidar`; ignores `*.tmp` and existing-directory echoes; emits callback/event; never calls services) |
 | **3** | `main/infra/config.ts` | `paths`, `json`, `error`, `shared/*` (`loadMachine`, `loadLibrary`, `saveMachine`, `saveLibrary`) |
 | **4** | `main/infra/state.ts` | `shared/*`, `paths`, `config`, `db` (`AppState` container: `OutputState` mirror, `DataPaths`, DB handle, cached `Settings`) |
 | **3** | `main/services/bible.ts` | `shared/*`, `db`, `paths`, `error`, XML parser |

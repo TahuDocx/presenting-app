@@ -9,6 +9,7 @@ import type {
   CreateSongInput,
   ImportSongInput,
   IpcResult,
+  LibraryChange,
   SaveSongInput,
   Song,
   SongListResult,
@@ -115,6 +116,52 @@ export async function createSongViaIpc(input: CreateSongInput): Promise<IpcResul
  * Update song properties (`title`, `author`, `ccli`, `key`, `copyright`, `tags`, `maxLinesPerSlide`)
  * while preserving the immutable folder `slug`.
  */
+/**
+ * Subscribe to main-process `library:changed` batches (external library-folder edits). Returns an unsubscribe.
+ */
+export function subscribeLibraryChanged(listener: (change: LibraryChange) => void): () => void {
+  const bridge = getPresenterBridge();
+  if (!bridge?.onLibraryChanged) {
+    return () => {};
+  }
+  return bridge.onLibraryChanged(listener);
+}
+
+/**
+ * Record that a song just went live (`lastPresentedAt`) via preload IPC.
+ * Side effect: invokes `window.presenter.markSongPresented()` over Electron IPC.
+ */
+export async function markSongPresentedViaIpc(slug: string): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.markSongPresented) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.markSongPresented(slug);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, `Failed to mark "${slug}" as presented`) };
+  }
+}
+
+/**
+ * Replace a song's collections via preload IPC.
+ * Side effect: invokes `window.presenter.setSongCollections()` over Electron IPC.
+ */
+export async function setSongCollectionsViaIpc(
+  slug: string,
+  collections: string[]
+): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.setSongCollections) {
+    return unavailableResult('Songs bridge is not available.');
+  }
+  try {
+    return await bridge.setSongCollections(slug, collections);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, `Failed to set collections for "${slug}"`) };
+  }
+}
+
 export async function updateSongPropertiesViaIpc(
   input: UpdateSongPropertiesInput
 ): Promise<IpcResult<Song>> {

@@ -13,6 +13,7 @@ import type {
   ImportMediaResult,
   ImportSongInput,
   IpcResult,
+  LibraryChange,
   LibrarySettings,
   MachineSettings,
   MediaLibrarySnapshot,
@@ -52,6 +53,8 @@ export const IPC_CHANNELS = {
   SONGS_IMPORT: 'songs:import',
   SONGS_CREATE: 'songs:create',
   SONGS_UPDATE_PROPERTIES: 'songs:updateProperties',
+  SONGS_MARK_PRESENTED: 'songs:markPresented',
+  SONGS_SET_COLLECTIONS: 'songs:setCollections',
   SONGS_DUPLICATE: 'songs:duplicate',
   SONGS_DELETE: 'songs:delete',
   SONGS_SET_SECTION_TYPE: 'songs:setSectionType',
@@ -71,6 +74,7 @@ export const IPC_CHANNELS = {
   MEDIA_REVEAL: 'media:reveal',
   MEDIA_REMOVE: 'media:remove',
   MEDIA_TRANSCODE_PROGRESS: 'media:transcodeProgress',
+  LIBRARY_CHANGED: 'library:changed',
   PLAYLISTS_LIST: 'playlists:list',
   PLAYLISTS_READ: 'playlists:read',
   PLAYLISTS_CREATE: 'playlists:create',
@@ -102,25 +106,48 @@ export interface PresenterBridge {
   importSong(input: ImportSongInput): Promise<IpcResult<Song>>;
   createSong(input: CreateSongInput): Promise<IpcResult<Song>>;
   updateSongProperties(input: UpdateSongPropertiesInput): Promise<IpcResult<Song>>;
+  markSongPresented(slug: string): Promise<IpcResult<Song>>;
+  setSongCollections(slug: string, collections: string[]): Promise<IpcResult<Song>>;
   duplicateSong(slug: string): Promise<IpcResult<Song>>;
   deleteSong(slug: string): Promise<IpcResult<void>>;
-  setSongSectionType(slug: string, section_label: string, type_id: string): Promise<IpcResult<Song>>;
+  setSongSectionType(
+    slug: string,
+    section_label: string,
+    type_id: string
+  ): Promise<IpcResult<Song>>;
   revealSong(slug: string): Promise<IpcResult<void>>;
   listBibleTranslations(): Promise<IpcResult<BibleTranslationInfo[]>>;
   getBibleBooks(translation_id: string): Promise<IpcResult<BibleBook[]>>;
-  getBibleChapter(translation_id: string, book_id: number, chapter: number): Promise<IpcResult<BibleVerse[]>>;
-  lookupBibleReference(translation_id: string, reference_query: string): Promise<IpcResult<BibleLookupResult>>;
+  getBibleChapter(
+    translation_id: string,
+    book_id: number,
+    chapter: number
+  ): Promise<IpcResult<BibleVerse[]>>;
+  lookupBibleReference(
+    translation_id: string,
+    reference_query: string
+  ): Promise<IpcResult<BibleLookupResult>>;
   listMedia(): Promise<IpcResult<MediaLibrarySnapshot>>;
-  importMediaFiles(file_paths: string[], collection?: string): Promise<IpcResult<ImportMediaResult>>;
+  importMediaFiles(
+    file_paths: string[],
+    collection?: string
+  ): Promise<IpcResult<ImportMediaResult>>;
   pickMediaFiles(): Promise<IpcResult<string[]>>;
   copyMediaToFolder(media_id: string): Promise<IpcResult<MediaLibrarySnapshot>>;
-  transcodeMedia(media_id: string, keep_original?: boolean): Promise<IpcResult<MediaLibrarySnapshot>>;
+  transcodeMedia(
+    media_id: string,
+    keep_original?: boolean
+  ): Promise<IpcResult<MediaLibrarySnapshot>>;
   cancelMediaTranscode(media_id: string): Promise<IpcResult<void>>;
   createMediaCollection(name: string): Promise<IpcResult<MediaLibrarySnapshot>>;
-  setMediaCollections(media_id: string, collections: string[]): Promise<IpcResult<MediaLibrarySnapshot>>;
+  setMediaCollections(
+    media_id: string,
+    collections: string[]
+  ): Promise<IpcResult<MediaLibrarySnapshot>>;
   revealMedia(media_id: string): Promise<IpcResult<void>>;
   removeMedia(media_id: string): Promise<IpcResult<MediaLibrarySnapshot>>;
   onMediaTranscodeProgress(listener: (progress: MediaTranscodeProgress) => void): () => void;
+  onLibraryChanged(listener: (change: LibraryChange) => void): () => void;
   getPathForFile(file: File): string;
   listPlaylists(): Promise<IpcResult<PlaylistListResult>>;
   readPlaylist(id: string): Promise<IpcResult<ServicePlaylist>>;

@@ -40,7 +40,12 @@ Departures from the maintainer's default coding conventions (C-oriented), decide
   so the same `<video>`/`<img>` node is reused; check fades with real frames (CDP `Page.startScreencast` + pixel
   sampling), not only jsdom. Why: distinct `bg-`/`bg-out-` keys remounted the old video, which reloaded and painted
   ~100 ms of black under the incoming fade; jsdom tests passed and the operator saw the blink.
-- 2026-12-11: Run `npm run build` from the Bash tool right before every `test:e2e`, and never run E2E while the
-  operator's `npm run dev` is open (it rewrites `out/` from a `c:\` lowercase-drive cwd and bundles infra modules
-  twice, so `instanceof AppFailure` fails and fresh profiles crash on missing `settings.machine.json`). Read
-  `DEBUG=pw:browser` output before calling a launch timeout flaky. Why: blamed 3 all-timeout E2E runs on "flake".
+- 2026-12-11: Keep `process.chdir(realpathSync.native(process.cwd()))` at the top of `electron.vite.config.ts`, run
+  `npm run build` right before every `test:e2e`, and after a build check `grep -c "class AppFailure" out/main/index.js`
+  is 1. Read `DEBUG=pw:browser` output before calling a launch timeout flaky. Why: a lowercase `c:\` cwd (VS Code
+  terminal, reset Bash) bundled infra twice, `instanceof AppFailure` failed, fresh profiles crashed; 3 runs blamed on flake.
+- 2026-12-11: Make store actions that await IPC and are fired by both `onClick` and `onDoubleClick` latest-call-wins
+  (request counter; drop stale results). Why: a slow plain-select `selectSong` resolving after the double-click
+  present reset `activeSlideIndex`, so Next re-presented instead of advancing (M5 E2E failed 5/8).
+- 2026-12-11: Run `date "+%Y-%m-%d %H:%M %z"` right before writing any WORKLOG timestamp; never estimate it. Why: two
+  entries were stamped 12:40 and 12:35 when the clock read 12:15 and 12:24.

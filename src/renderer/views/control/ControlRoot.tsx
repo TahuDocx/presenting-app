@@ -13,6 +13,7 @@ import type { AppInfo } from '../../../shared/types';
 import { isMacPlatform } from '../../lib/platform';
 import { subscribeMediaTranscodeProgress } from '../../model/data/media';
 import { shouldSuppressShortcut } from '../../model/data/shortcuts';
+import { subscribeLibraryChanged } from '../../model/data/songs';
 import { useControlStore } from '../../model/stores/control-store';
 import { useOutputStore } from '../../model/stores/output-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
@@ -168,6 +169,12 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   useEffect(() => {
     return subscribeMediaTranscodeProgress((progress) => {
       useControlStore.getState().handleMediaTranscodeProgress(progress);
+    });
+  }, []);
+
+  useEffect(() => {
+    return subscribeLibraryChanged((change) => {
+      void useControlStore.getState().handleLibraryChanged(change);
     });
   }, []);
 

@@ -17,9 +17,12 @@ import { useMemo, useState } from 'react';
 import type { DragEvent, KeyboardEvent } from 'react';
 import type { LibraryFilterKind, SongSummary } from '../../../shared/types';
 import {
-  clearServiceDragPayload,
-  writeServiceDragPayload
-} from '../../model/data/playlists';
+  collectSongCollections,
+  collectSongTags,
+  filterSongs
+} from '../../model/data/library-filters';
+import type { LibrarySmartFilter } from '../../model/data/library-filters';
+import { clearServiceDragPayload, writeServiceDragPayload } from '../../model/data/playlists';
 import { useControlStore } from '../../model/stores/control-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
@@ -33,6 +36,12 @@ const FILTER_OPTIONS: ReadonlyArray<{ id: LibraryFilterKind; label: string }> = 
   { id: 'all', label: 'All' },
   { id: 'song', label: 'Songs' },
   { id: 'presentation', label: 'Presentations' }
+];
+
+const SMART_FILTERS: ReadonlyArray<{ label: string; filter: LibrarySmartFilter }> = [
+  { label: 'All', filter: { kind: 'all' } },
+  { label: 'Recent', filter: { kind: 'recent' } },
+  { label: 'Flagged', filter: { kind: 'flagged' } }
 ];
 
 function stripTxtExtension(file_name: string): string {
@@ -69,26 +78,56 @@ export function LibraryPanel() {
   const deleteSong = useControlStore((s) => s.deleteSong);
   const revealSong = useControlStore((s) => s.revealSong);
   const addSongToService = useControlStore((s) => s.addSongToService);
+  const library_smart_filter = useControlStore((s) => s.librarySmartFilter);
+  const library_collection = useControlStore((s) => s.libraryCollection);
+  const setLibrarySmartFilter = useControlStore((s) => s.setLibrarySmartFilter);
+  const setLibraryCollection = useControlStore((s) => s.setLibraryCollection);
+  const setSongCollections = useControlStore((s) => s.setSongCollections);
 
   const confirm_on_delete = useSettingsStore((s) => s.library.confirmOnDelete);
   const pushToast = useToastsStore((s) => s.pushToast);
 
   const [drag_over, setDragOver] = useState(false);
   const [pending_delete_song, setPendingDeleteSong] = useState<SongSummary | null>(null);
+  const [pending_collection_song, setPendingCollectionSong] = useState<SongSummary | null>(null);
+  const [new_collection_name, setNewCollectionName] = useState('');
 
   const filtered_songs = useMemo(() => {
     if (library_filter === 'presentation') {
       return [];
     }
-    const query = library_search.trim().toLowerCase();
-    if (!query) {
-      return songs;
-    }
-    return songs.filter((song) => {
-      const haystack = `${song.title} ${song.author ?? ''} ${song.key ?? ''} ${song.ccli ?? ''} ${song.tags.join(' ')} ${song.slug}`.toLowerCase();
-      return haystack.includes(query);
+    return filterSongs(songs, {
+      smart: library_smart_filter,
+      collection: library_collection,
+      query: library_search
     });
-  }, [songs, library_search, library_filter]);
+  }, [songs, library_search, library_filter, library_smart_filter, library_collection]);
+
+  const song_tags = useMemo(() => collectSongTags(songs), [songs]);
+  const song_collections = useMemo(() => collectSongCollections(songs), [songs]);
+
+  const isSmartFilterActive = (filter: LibrarySmartFilter): boolean =>
+    library_smart_filter.kind === filter.kind &&
+    (filter.kind !== 'tag' ||
+      (library_smart_filter.kind === 'tag' &&
+        library_smart_filter.tag.toLowerCase() === filter.tag.toLowerCase()));
+
+  const toggleSongCollection = (song: SongSummary, collection: string, checked: boolean): void => {
+    const key = collection.toLowerCase();
+    const next_collections = checked
+      ? [...song.collections.filter((item) => item.toLowerCase() !== key), collection]
+      : song.collections.filter((item) => item.toLowerCase() !== key);
+    void setSongCollections(song.slug, next_collections);
+  };
+
+  const submitNewCollection = (): void => {
+    const name = new_collection_name.trim();
+    if (pending_collection_song && name) {
+      toggleSongCollection(pending_collection_song, name, true);
+    }
+    setPendingCollectionSong(null);
+    setNewCollectionName('');
+  };
 
   const handleDragOver = (event: DragEvent<HTMLElement>): void => {
     event.preventDefault();
@@ -172,6 +211,35 @@ export function LibraryPanel() {
       }
     },
     {
+      type: 'submenu',
+      id: `collections-song-${song.slug}`,
+      label: 'Collections',
+      icon: <IconFolder size={14} stroke={2} />,
+      disabled: Boolean(song.corrupt),
+      items: [
+        ...song_collections.map((collection): ContextMenuEntry => ({
+          type: 'checkbox',
+          id: `collection-${song.slug}-${collection.name}`,
+          label: collection.name,
+          checked: song.collections.some(
+            (item) => item.toLowerCase() === collection.name.toLowerCase()
+          ),
+          onCheckedChange: (checked) => toggleSongCollection(song, collection.name, checked)
+        })),
+        ...(song_collections.length > 0
+          ? [{ type: 'separator', id: `collections-sep-${song.slug}` } as ContextMenuEntry]
+          : []),
+        {
+          id: `collection-new-${song.slug}`,
+          label: 'New Collection…',
+          onSelect: () => {
+            setNewCollectionName('');
+            setPendingCollectionSong(song);
+          }
+        }
+      ]
+    },
+    {
       id: `duplicate-song-${song.slug}`,
       label: 'Duplicate',
       icon: <IconCopy size={14} stroke={2} />,
@@ -224,6 +292,28 @@ export function LibraryPanel() {
                 Import Song…
               </Button>
             </div>
+          }
+        />
+      );
+    }
+
+    if (filtered_songs.length === 0 && !library_search.trim()) {
+      return (
+        <EmptyState
+          icon={<IconMusic size={24} stroke={1.75} />}
+          title="No songs match this filter"
+          description="Pick another filter or collection."
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setLibrarySmartFilter({ kind: 'all' });
+                setLibraryCollection(null);
+              }}
+            >
+              Show All Songs
+            </Button>
           }
         />
       );
@@ -292,7 +382,7 @@ export function LibraryPanel() {
                   <div className="studio-library-row-main">
                     <span className="studio-library-row-title">{song.title}</span>
                     <span className="studio-library-row-sub">
-                      {song.corrupt ? 'Corrupt song file' : song.author ?? 'Unknown author'}
+                      {song.corrupt ? 'Corrupt song file' : (song.author ?? 'Unknown author')}
                     </span>
                   </div>
                   <div className="studio-library-row-meta">
@@ -373,13 +463,102 @@ export function LibraryPanel() {
         ))}
       </div>
 
-      <div className={has_items ? 'studio-panel-body' : 'studio-panel-body studio-panel-body--center'}>
+      <div className="studio-library-smart-filters" data-testid="library-smart-filters">
+        {SMART_FILTERS.map((item) => (
+          <Chip
+            key={item.label}
+            selected={isSmartFilterActive(item.filter)}
+            onClick={() => setLibrarySmartFilter(item.filter)}
+          >
+            {item.label}
+          </Chip>
+        ))}
+        {song_tags.map((tag) => (
+          <Chip
+            key={`tag-${tag}`}
+            selected={isSmartFilterActive({ kind: 'tag', tag })}
+            onClick={() => setLibrarySmartFilter({ kind: 'tag', tag })}
+          >
+            {tag}
+          </Chip>
+        ))}
+      </div>
+
+      {song_collections.length > 0 && (
+        <div className="studio-library-collections" aria-label="Collections">
+          {song_collections.map((collection) => {
+            const is_selected = library_collection?.toLowerCase() === collection.name.toLowerCase();
+            return (
+              <button
+                key={collection.name}
+                type="button"
+                className="studio-library-collection"
+                data-testid={`library-collection-${collection.name}`}
+                aria-pressed={is_selected}
+                onClick={() => setLibraryCollection(is_selected ? null : collection.name)}
+              >
+                <span className="studio-library-collection-name">{`▸ ${collection.name}`}</span>
+                <span className="studio-library-collection-count studio-mono">
+                  {collection.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div
+        className={has_items ? 'studio-panel-body' : 'studio-panel-body studio-panel-body--center'}
+      >
         {renderLibraryBody()}
       </div>
 
       <ImportSongModal />
       <NewSongModal />
       <SongPropertiesModal />
+
+      <Modal
+        open={pending_collection_song !== null}
+        onOpenChange={(next_open) => {
+          if (!next_open) {
+            setPendingCollectionSong(null);
+          }
+        }}
+        title="New Collection"
+        description={
+          pending_collection_song
+            ? `Add "${pending_collection_song.title}" to a new collection.`
+            : undefined
+        }
+        footer={
+          <>
+            <Button size="sm" variant="secondary" onClick={() => setPendingCollectionSong(null)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={!new_collection_name.trim()}
+              onClick={submitNewCollection}
+            >
+              Create
+            </Button>
+          </>
+        }
+      >
+        <TextInput
+          value={new_collection_name}
+          onChange={(event) => setNewCollectionName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              submitNewCollection();
+            }
+          }}
+          placeholder="Collection name"
+          aria-label="Collection name"
+          autoFocus
+        />
+      </Modal>
 
       <Modal
         open={pending_delete_song !== null}

@@ -13,6 +13,7 @@ import type {
   DeckItem,
   ImportSongInput,
   InspectorTabId,
+  LibraryChange,
   LibraryFilterKind,
   MediaClickBehavior,
   MediaItem,
@@ -66,6 +67,7 @@ import {
   savePlaylistViaIpc
 } from '../data/playlists';
 import { formatVerseRangeRef, versesToDeckItem } from '../data/scripture';
+import type { LibrarySmartFilter } from '../data/library-filters';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
 import { fetchShortcuts, persistShortcuts, resetShortcutsViaIpc } from '../data/shortcuts';
 import {
@@ -75,6 +77,8 @@ import {
   fetchSong,
   fetchSongs,
   importSongViaIpc,
+  markSongPresentedViaIpc,
+  setSongCollectionsViaIpc,
   persistSongSectionType,
   revealSongInFolder,
   updateSongPropertiesViaIpc
@@ -198,7 +202,15 @@ export interface ControlStoreState {
   songPropertiesTarget: Song | null;
   shortcuts: ShortcutsConfig;
   shortcutsModalOpen: boolean;
+  librarySmartFilter: LibrarySmartFilter;
+  libraryCollection: string | null;
+  /** Song already recorded as presented for the current run; re-marked when another song goes live in between. */
+  lastMarkedSongSlug: string | null;
   initializeStudio: () => Promise<void>;
+  setLibrarySmartFilter: (filter: LibrarySmartFilter) => void;
+  setLibraryCollection: (collection: string | null) => void;
+  setSongCollections: (slug: string, collections: string[]) => Promise<void>;
+  handleLibraryChanged: (change: LibraryChange) => Promise<void>;
   loadShortcuts: () => Promise<void>;
   saveShortcuts: (config: ShortcutsConfig) => Promise<void>;
   setShortcutArrowPreset: (preset: ShortcutArrowPreset) => Promise<void>;
@@ -342,6 +354,9 @@ function createUniqueCopyId(base_id: string, existing_ids: ReadonlySet<string>):
   return `${base_id}-copy-${suffix}`;
 }
 
+/** Increments on every `selectSong` call so only the newest song load is applied. */
+let select_song_request_seq = 0;
+
 const INITIAL_OUTPUTS_OPEN: OutputsOpenState = {
   output: false,
   stage: false,
@@ -385,6 +400,54 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   songPropertiesTarget: null,
   shortcuts: createDefaultShortcutsConfig('leftRight'),
   shortcutsModalOpen: false,
+  librarySmartFilter: { kind: 'all' },
+  libraryCollection: null,
+  lastMarkedSongSlug: null,
+
+  setLibrarySmartFilter: (filter) => {
+    set({ librarySmartFilter: filter });
+  },
+
+  setLibraryCollection: (collection) => {
+    set({ libraryCollection: collection });
+  },
+
+  setSongCollections: async (slug, collections) => {
+    const res = await setSongCollectionsViaIpc(slug, collections);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save song collections');
+      return;
+    }
+    set((state) => ({
+      songs: state.songs.map((item) =>
+        item.slug === slug ? { ...item, collections: [...res.data.collections] } : item
+      )
+    }));
+  },
+
+  handleLibraryChanged: async (change) => {
+    if (!change.kinds.includes('songs')) {
+      return;
+    }
+    await get().loadSongs();
+
+    // Live-edit safety: an external edit refreshes the open deck only; Output keeps the projected slide
+    // until the operator presents again.
+    const active_slug = get().activeSongSlug;
+    if (!active_slug || !change.paths.some((item) => item.startsWith(`songs/${active_slug}/`))) {
+      return;
+    }
+    const res = await fetchSong(active_slug);
+    if (!res.ok || get().activeSongSlug !== active_slug) {
+      return;
+    }
+    const empty_mode = useSettingsStore.getState().library.defaultSongEmptySlide;
+    set({
+      activeSong: res.data,
+      activeDeck: songToDeckItem(res.data, { emptySlide: empty_mode }),
+      statusMessage: `Reloaded from disk: ${res.data.title}`
+    });
+  },
 
   initializeStudio: async () => {
     const res = await useSettingsStore.getState().loadSettings();
@@ -1216,7 +1279,14 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       return;
     }
 
+    // Latest call wins: a double-click fires click, click, dblclick; a slower plain-select load finishing after
+    // the present-first one must not reset the live slide (Next would re-present instead of advancing).
+    select_song_request_seq += 1;
+    const request_seq = select_song_request_seq;
     const res = await fetchSong(slug);
+    if (request_seq !== select_song_request_seq) {
+      return;
+    }
     if (!res.ok) {
       useToastsStore.getState().reportError(res.error, `Failed to open song "${slug}"`);
       return;
@@ -1598,6 +1668,23 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       statusMessage: `Live: Slide ${index + 1}/${slides.length}`
     });
     useOutputStore.getState().presentSlide(target.content, next?.content, options);
+
+    const live_song_slug = get().activeSongSlug;
+    if (live_song_slug && live_song_slug !== get().lastMarkedSongSlug) {
+      set({ lastMarkedSongSlug: live_song_slug });
+      void markSongPresentedViaIpc(live_song_slug).then((res) => {
+        if (!res.ok) {
+          return;
+        }
+        set((state) => ({
+          songs: state.songs.map((item) =>
+            item.slug === live_song_slug
+              ? { ...item, lastPresentedAt: res.data.lastPresentedAt }
+              : item
+          )
+        }));
+      });
+    }
   },
 
   stepSlide: (direction) => {
@@ -1938,7 +2025,10 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       newSongModalOpen: false,
       songPropertiesTarget: null,
       shortcuts: createDefaultShortcutsConfig('leftRight'),
-      shortcutsModalOpen: false
+      shortcutsModalOpen: false,
+      librarySmartFilter: { kind: 'all' },
+      libraryCollection: null,
+      lastMarkedSongSlug: null
     });
   }
 }));

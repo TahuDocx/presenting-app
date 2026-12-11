@@ -5,12 +5,13 @@ Milestone progress log for `presenting-app`. Append a done-summary per landed mi
 - Design system (FigCraft): [DESIGN.md](../specs/DESIGN.md)
 - Test tracker: [TEST_CASES.md](TEST_CASES.md)
 
-## Next: M6.1
+## Next: Phase 2 Gate Review, then M7
 
-**Library Organization & Folder Watcher**:
-- Tags, collections/folders, and smart filters (`All · Recent · By Tag · Flagged`) in `LibraryPanel` and Bottom Bin tabs; `infra/watcher.ts` (`chokidar` debounced, self-write map) emitting `library:changed` for live reload.
+Phase 1 (`M1`–`M6.1`) is complete. Before `M7` (Output window), run the Phase Gate Rule in `AGENTS.md`: manual-check gatekeep, review Phase 1 against PHASES/PLAN, present Phase 2 (goal, milestones, checks, non-focus) and wait for operator confirmation.
 
 ## Done
+
+- **M6.1 — Library Organization & Folder Watcher** — Built `src/main/infra/watcher.ts` (Node `fs.watch` recursive, debounced deduplicated `library:changed` batches, `*.tmp`/self-write/Windows parent-folder echo suppression) wired from `src/main/index.ts` to the Control window, `storage.markSongPresented` / `setSongCollections` (`song.json` `lastPresentedAt`, `songs:markPresented` / `songs:setCollections` IPC), pure `src/renderer/model/data/library-filters.ts` (tags, collections with counts, `All · Recent · Flagged · tag` filters), `control-store` smart filter / collection state, mark-presented on first live slide, `handleLibraryChanged` live deck reload without touching Output, latest-call-wins `selectSong` (fixes the service/library double-click race behind the intermittent M5 E2E), `LibraryPanel` pill row + Collections list + `Collections ▸` submenu, and an `electron.vite.config.ts` cwd canonicalization that stops duplicate main bundles from lowercase-drive cwds. Verified `typecheck`, `lint`, `check:deps` (0 cycles), `test:renderer` (`188/188`), `test:main` (`70/70`), `build`, and `test:e2e` (`18/18`); all `[manual]` checks (`M6.1-1`..`M6.1-2`) confirmed.
 
 - **M6 — Show States, Per-Layer Fade Transitions & Rebindable Keyboard Shortcuts** — Built `src/shared/shortcuts.ts` (default keymap, `leftRight`/`upDown` arrow presets, binding normalize/parse/match/resolve/format, `assignShortcutBinding`/`removeShortcutBinding`), `src/main/services/shortcuts.ts` + `src/main/ipc/shortcuts.ts` (`shortcuts.json` with migration, validation, reset), `src/renderer/model/data/shortcuts.ts` (IPC callers + `shouldSuppressShortcut` focus guard), `control-store` keymap state + `dispatchShortcutAction` + `setLogoMedia`, `output-store.setLogoMedia`, `ShortcutsModal.tsx` (Shortcut Recorder, multi-binding chips, arrow preset, Reset Defaults), keymap-driven `ControlRoot.tsx` dispatcher, `TitleBar.tsx` (`Edit ▸ Keyboard Shortcuts…`, toggling Presentation menu, live binding badges), `MediaTab` `Set as Logo`, `PreviewPanel` `Clear Logo Media`, and `<OutputView />` per-layer fades (background layer-over solid-then-remove reusing the outgoing media node, simultaneous text cross-dissolve, message/overlay/logo/black fades; `Clear` hides only text). Verified `typecheck`, `lint`, `check:deps` (0 cycles), `test:renderer` (`174/174`), `test:main` (`64/64`), `build`, and `test:e2e` (`17/17`); all `[manual]` checks (`M6-1`..`M6-3`) confirmed.
 

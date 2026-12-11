@@ -167,6 +167,15 @@ export type ShortcutActionId =
   | 'jumpSection8'
   | 'jumpSection9';
 
+export type LibraryChangeKind =
+  'songs' | 'presentations' | 'templates' | 'playlists' | 'media' | 'other';
+
+/** One debounced batch of external library-folder edits (paths relative to the library root, `/`-separated). */
+export interface LibraryChange {
+  kinds: LibraryChangeKind[];
+  paths: string[];
+}
+
 export interface ShortcutsConfig extends SchemaVersioned {
   arrowPreset: ShortcutArrowPreset;
   bindings: Record<ShortcutActionId, string[]>;
@@ -181,9 +190,7 @@ export interface BackgroundSpec {
 }
 
 export type EmptyBackgroundSpec =
-  | { mode: 'black' }
-  | { mode: 'logo' }
-  | { mode: 'media'; media: BackgroundSpec };
+  { mode: 'black' } | { mode: 'logo' } | { mode: 'media'; media: BackgroundSpec };
 
 export interface TransitionSpec {
   type: 'none' | 'fade';
@@ -206,13 +213,7 @@ export interface TextStyle {
 }
 
 export type LayoutElementType =
-  | 'content'
-  | 'text'
-  | 'copyright'
-  | 'image'
-  | 'shape'
-  | 'media'
-  | 'timer';
+  'content' | 'text' | 'copyright' | 'image' | 'shape' | 'media' | 'timer';
 
 export interface LayoutElement {
   id: string;
@@ -344,13 +345,7 @@ export interface ImportMediaResult {
 }
 
 export type ServiceItemKind =
-  | 'song'
-  | 'presentation'
-  | 'verse'
-  | 'media'
-  | 'audio'
-  | 'countdown'
-  | 'note';
+  'song' | 'presentation' | 'verse' | 'media' | 'audio' | 'countdown' | 'note';
 
 export interface ServiceBiblePayload {
   translationId: string;
@@ -450,6 +445,8 @@ export interface SongMeta extends SchemaVersioned {
   defaultTemplate?: string;
   arrangement?: string[];
   lastBackground?: BackgroundSpec | null;
+  /** ISO time the song last went live (drives the Library `Recent` filter). */
+  lastPresentedAt?: string;
   maxLinesPerSlide?: number;
   sectionTypes?: Record<string, string>;
 }
@@ -468,6 +465,7 @@ export interface SongSummary {
   tags: string[];
   collections: string[];
   slideCount: number;
+  lastPresentedAt?: string;
   corrupt?: boolean;
   errorMessage?: string;
 }

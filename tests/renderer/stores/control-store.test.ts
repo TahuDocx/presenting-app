@@ -13,6 +13,9 @@ import type {
   OutputState,
   SectionTypeDef,
   Settings,
+  Song,
+  SongListResult,
+  SongSummary,
   ShortcutArrowPreset,
   ShortcutsConfig
 } from '../../../src/shared/types';
@@ -603,5 +606,149 @@ describe('useControlStore M6 shortcuts & show states', () => {
 
     await useControlStore.getState().setLogoMedia(null);
     expect(useOutputStore.getState().outputState.logoMedia).toBeNull();
+  });
+});
+
+describe('useControlStore M6.1 library organization', () => {
+  const GRACE: Song = {
+    schemaVersion: 1,
+    slug: 'grace',
+    title: 'Grace',
+    tags: ['Hymn'],
+    collections: [],
+    lyricsRaw: '[Verse 1]\nAmazing grace',
+    sections: [
+      {
+        id: 'v1',
+        label: 'Verse 1',
+        type: 'verse',
+        slides: [
+          { id: 's1', lines: ['Amazing grace'] },
+          { id: 's2', lines: ['How sweet'] }
+        ]
+      }
+    ]
+  };
+  const GRACE_SUMMARY: SongSummary = {
+    slug: 'grace',
+    title: 'Grace',
+    tags: ['Hymn'],
+    collections: [],
+    slideCount: 2
+  };
+  let bridge_mocks: {
+    listSongs: ReturnType<typeof vi.fn>;
+    readSong: ReturnType<typeof vi.fn>;
+    markSongPresented: ReturnType<typeof vi.fn>;
+    setSongCollections: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(() => {
+    installControlMocks();
+    bridge_mocks = {
+      listSongs: vi.fn(async (): Promise<IpcResult<SongListResult>> => ({
+        ok: true,
+        data: { songs: [{ ...GRACE_SUMMARY }], corruptCount: 0 }
+      })),
+      readSong: vi.fn(async (): Promise<IpcResult<Song>> => ({ ok: true, data: GRACE })),
+      markSongPresented: vi.fn(async (): Promise<IpcResult<Song>> => ({
+        ok: true,
+        data: { ...GRACE, lastPresentedAt: '2026-12-11T09:00:00.000Z' }
+      })),
+      setSongCollections: vi.fn(
+        async (_slug: string, collections: string[]): Promise<IpcResult<Song>> => ({
+          ok: true,
+          data: { ...GRACE, collections }
+        })
+      )
+    };
+    Object.assign(window.presenter as unknown as Partial<PresenterBridge>, bridge_mocks);
+    useControlStore.getState().reset();
+    useSettingsStore.getState().reset();
+    useToastsStore.getState().reset();
+    useOutputStore.getState().resetOutput();
+  });
+
+  it('stores_smart_filter_and_collection_and_reset_clears_them', () => {
+    useControlStore.getState().setLibrarySmartFilter({ kind: 'tag', tag: 'Hymn' });
+    useControlStore.getState().setLibraryCollection('Sunday Worship');
+    expect(useControlStore.getState().librarySmartFilter).toEqual({ kind: 'tag', tag: 'Hymn' });
+    expect(useControlStore.getState().libraryCollection).toBe('Sunday Worship');
+
+    useControlStore.getState().reset();
+    expect(useControlStore.getState().librarySmartFilter).toEqual({ kind: 'all' });
+    expect(useControlStore.getState().libraryCollection).toBeNull();
+  });
+
+  it('marks_a_song_presented_once_when_it_first_goes_live', async () => {
+    await useControlStore.getState().loadSongs();
+    await useControlStore.getState().selectSong('grace');
+    expect(bridge_mocks.markSongPresented).not.toHaveBeenCalled();
+
+    useControlStore.getState().presentSlideAt(0);
+    useControlStore.getState().presentSlideAt(1);
+    await vi.waitFor(() =>
+      expect(useControlStore.getState().songs[0].lastPresentedAt).toBe('2026-12-11T09:00:00.000Z')
+    );
+    expect(bridge_mocks.markSongPresented).toHaveBeenCalledTimes(1);
+    expect(bridge_mocks.markSongPresented).toHaveBeenCalledWith('grace');
+  });
+
+  it('keeps_the_live_slide_when_an_older_plain_select_resolves_after_present_first', async () => {
+    await useControlStore.getState().loadSongs();
+    // Double-click = click (plain select) + dblclick (present first); the plain fetch resolves last.
+    let resolvePlainFetch: (value: IpcResult<Song>) => void = () => {};
+    bridge_mocks.readSong.mockImplementationOnce(
+      () =>
+        new Promise<IpcResult<Song>>((resolve) => {
+          resolvePlainFetch = resolve;
+        })
+    );
+    const plain_select = useControlStore.getState().selectSong('grace');
+    await useControlStore.getState().selectSong('grace', { presentFirst: true });
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+
+    resolvePlainFetch({ ok: true, data: GRACE });
+    await plain_select;
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+
+    useControlStore.getState().stepSlide('next');
+    expect(useControlStore.getState().activeSlideIndex).toBe(1);
+  });
+
+  it('sets_song_collections_and_updates_the_library_summary', async () => {
+    await useControlStore.getState().loadSongs();
+    await useControlStore.getState().setSongCollections('grace', ['Sunday Worship']);
+    expect(bridge_mocks.setSongCollections).toHaveBeenCalledWith('grace', ['Sunday Worship']);
+    expect(useControlStore.getState().songs[0].collections).toEqual(['Sunday Worship']);
+  });
+
+  it('reloads_library_and_open_song_deck_on_external_change_without_touching_output', async () => {
+    await useControlStore.getState().loadSongs();
+    await useControlStore.getState().selectSong('grace');
+    useControlStore.getState().presentSlideAt(0);
+    const rev_before = useOutputStore.getState().outputState.rev;
+
+    bridge_mocks.readSong.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        ...GRACE,
+        sections: [{ ...GRACE.sections[0], slides: [{ id: 's1', lines: ['Edited outside'] }] }]
+      }
+    });
+    await useControlStore
+      .getState()
+      .handleLibraryChanged({ kinds: ['songs'], paths: ['songs/grace/lyrics.txt'] });
+
+    expect(bridge_mocks.listSongs).toHaveBeenCalledTimes(2);
+    expect(useControlStore.getState().activeSong?.sections[0].slides[0].lines).toEqual([
+      'Edited outside'
+    ]);
+    expect(useOutputStore.getState().outputState.rev).toBe(rev_before);
+
+    await useControlStore
+      .getState()
+      .handleLibraryChanged({ kinds: ['playlists'], paths: ['playlists/a.json'] });
+    expect(bridge_mocks.listSongs).toHaveBeenCalledTimes(2);
   });
 });

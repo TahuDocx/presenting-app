@@ -2204,3 +2204,61 @@
   align-items: center;
   gap: var(--spacing-4);
 }
+
+/* M6.1 Library smart filters + collections (FigCraft LibraryPanel SmartFilters #994, Collections #1795) */
+.studio-library-smart-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-6);
+  padding: var(--spacing-8) var(--spacing-10) 0;
+  flex-shrink: 0;
+}
+
+.studio-library-collections {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin: var(--spacing-8) var(--spacing-10) 0;
+  padding: var(--spacing-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-base);
+  max-height: 140px;
+  overflow: auto;
+}
+
+.studio-library-collection {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  min-height: 26px;
+  padding: var(--spacing-4) var(--spacing-8);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--family-ui);
+  font-size: var(--font-size-12);
+  text-align: left;
+  cursor: pointer;
+}
+
+.studio-library-collection:hover {
+  background: var(--bg-hover);
+}
+
+.studio-library-collection[aria-pressed='true'] {
+  background: var(--bg-surface);
+  box-shadow: inset 2px 0 0 var(--accent-default);
+}
+
+.studio-library-collection:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+
+.studio-library-collection-count {
+  color: var(--text-muted);
+  font-size: var(--font-size-11);
+}

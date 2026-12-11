@@ -9,6 +9,7 @@ import type { PresenterBridge } from '../shared/ipc';
 import type {
   CreateSongInput,
   ImportSongInput,
+  LibraryChange,
   LibrarySettings,
   MachineSettings,
   MediaTranscodeProgress,
@@ -50,6 +51,9 @@ const bridge: PresenterBridge = {
   createSong: (input: CreateSongInput) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_CREATE, input),
   updateSongProperties: (input: UpdateSongPropertiesInput) =>
     ipcRenderer.invoke(IPC_CHANNELS.SONGS_UPDATE_PROPERTIES, input),
+  markSongPresented: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_MARK_PRESENTED, slug),
+  setSongCollections: (slug: string, collections: string[]) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SONGS_SET_COLLECTIONS, slug, collections),
   duplicateSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_DUPLICATE, slug),
   deleteSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_DELETE, slug),
   setSongSectionType: (slug: string, section_label: string, type_id: string) =>
@@ -87,12 +91,22 @@ const bridge: PresenterBridge = {
       ipcRenderer.removeListener(IPC_CHANNELS.MEDIA_TRANSCODE_PROGRESS, wrapped);
     };
   },
+  onLibraryChanged: (listener: (change: LibraryChange) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, change: LibraryChange): void => {
+      listener(change);
+    };
+    ipcRenderer.on(IPC_CHANNELS.LIBRARY_CHANGED, wrapped);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.LIBRARY_CHANGED, wrapped);
+    };
+  },
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   listPlaylists: () => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_LIST),
   readPlaylist: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_READ, id),
   createPlaylist: (name: string, items?: ServiceItem[]) =>
     ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_CREATE, name, items),
-  savePlaylist: (playlist: ServicePlaylist) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_SAVE, playlist),
+  savePlaylist: (playlist: ServicePlaylist) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_SAVE, playlist),
   deletePlaylist: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_DELETE, id),
   broadcastOutput: (state: OutputState) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_BROADCAST, state),
   getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET),

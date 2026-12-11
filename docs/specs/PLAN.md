@@ -349,6 +349,7 @@ presenting-app/
   - Tags, collections/folders, and smart filters (`All · Recent · By Tag · Flagged`; `Flagged` = runtime-computed corrupt/missing-file items, not persisted) in `LibraryPanel` and Bottom Bin tabs.
   - `infra/watcher.ts` (`chokidar` debounced watcher, ignores `*.tmp`; `infra/json.ts` registers each path it writes in a self-write map, path → expiry ~2 s TTL, which the watcher checks before emitting) → emits `library:changed` → live reload of modified songs/presentations/templates.
   - Verify: **[auto]** smart-filter predicates + watcher debounce/dedup; **[manual]** external edit to `lyrics.txt` updates library & deck live.
+  - Decisions (2026-12-11, see `PLAN-M6.1.md`): filter UI merges the FigCraft design and this spec (pill row `All · Recent · Flagged` + one pill per tag, plus a `Collections` list with counts; songs get a `Collections ▸` right-click submenu); `Recent` = recently presented (`song.json` `lastPresentedAt`, newest first, max 20); the watcher uses Node's built-in `fs.watch({ recursive: true })` instead of `chokidar`.
 
 ---
 

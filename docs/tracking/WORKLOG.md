@@ -1137,10 +1137,115 @@ Append new entries chronologically at the bottom under `## Entries`:
   - `src/renderer/views/control/PreviewPanel.tsx`: amber live ring stays on during `Clear` while a background is on screen.
   - Tests (`tests/renderer/render/OutputView.test.tsx`): the show-state test now expects message/overlays to stay under `Clear`; new `keeps_played_and_slide_owned_backgrounds_visible_while_clear_hides_text`. Both seen red first.
   - `docs/specs/PLAN.md` M6: records the decision. `TEST_CASES.md` C2 → 15.
-  - E2E root cause: all-launch timeouts this session were not flakes. The operator's `npm run dev` rewrites `out/` from a lowercase `c:\` cwd; that bundle contains two copies of the main infra modules (`AppFailure$1`/`AppFailure2`), so `loadMachineSettings` misses `instanceof AppFailure` on `NOT_FOUND` and a fresh test profile crashes before any window opens. A Bash-run `npm run build` produces one copy. This corrects the 10:27 entry, which called it contention with the dev app. Lesson added to `CLAUDE.md`.
-  - Verified: `typecheck`, `lint` clean, `test:renderer` `174/174`, `build`, `test:e2e` `17/17` (one earlier full run had an `M5` `toBeVisible` failure that passed alone and in the next full run).
-- **Gaps Still Existing:** Slide foreground images/badges on the content layer also hide under `Clear` (treated as slide text). The dev-mode duplicate-module bundle still exists under a lowercase cwd (only affects first-run profiles started from `npm run dev`). Intermittent `M5` E2E failure not root-caused (locator not captured).
-- **Why the Gap:** "Text" read as the whole slide foreground; the bundling issue is in electron-vite/Rollup path casing, out of M6 scope.
-- **Positives / What Went Well:** `DEBUG=pw:browser` turned a vague timeout into an exact main-process stack.
-- **Next Steps:** Operator confirms `Clear` behavior (part of `M6-1`); decide whether to harden the dev build against drive-letter casing.
+  - E2E root cause: all-launch timeouts this session were not flakes. The operator's `npm run dev` rewrites `out/` from a lowercase `c:\` cwd; that bundle contains two copies of the main infra modules (`AppFailure$1`/`AppFailure2`), so `loadMachineSettings` misses `instanceof AppFailure` on `NOT_FOUND` and a fresh test profile crashes before any window opens. A Bash-run `npm run build` produces one c- **Feature / Function:** `M6` release commit (`3fa4c35`, was `a0d9569` before the 11:45 message rewrite)
+- **Problem / Request:** Operator said "M6 is done" after ticking `M6-1`..`M6-3`.
+- **Goal:** Close M6 trackers and land one Conventional Commit.
+- **Details:** `STATUS.md` M6 moved to Done, `Next: M6.1`; re-verified `typecheck`, `lint`, `check:deps`, `test:renderer` `174/174`, `test:main` `64/64` (E2E `17/17` from the 11:20 run on the same code); committed `feat(M6): add show states, per-layer fades, and rebindable keyboard shortcuts`.
+- **Gaps Still Existing:** Open questions from 11:20 (slide foreground images under `Clear`; dev-build duplicate modules under lowercase cwd; intermittent `M5` E2E). No Shortcut Recorder FigCraft frame.
+- **Why the Gap:** Operator decisions pending; out of M6 scope.
+- **Positives / What Went Well:** All gates green at commit; manual checks confirmed by operator.
+- **Next Steps:** Phase 1 continues with `M6.1` (Library Organization & Folder Watcher); design check first.
 
+### 2026-12-11 11:45 +07:00 — Reword feat(M0)–feat(M5) Commit Messages
+- **Date & Time:** 2026-12-11 11:45 +07:00
+- *- **Feature / Function:** `M6` release commit (`71b68b3`; was `a0d9569`, then `3fa4c35`, before message rewrites)
+- **Problem / Request:** Operator said "M6 is done" after ticking `M6-1`..`M6-3`.
+- **Goal:** Close M6 trackers and land one Conventional Commit.
+- **Details:** `STATUS.md` M6 moved to Done, `Next: M6.1`; re-verified `typecheck`, `lint`, `check:deps`, `test:renderer` `174/174`, `test:main` `64/64` (E2E `17/17` from the 11:20 run on the same code); committed `feat(M6): add show states, per-layer fades, and rebindable keyboard shortcuts`.
+- **Gaps Still Existing:** Open questions from 11:20 (slide foreground images under `Clear`; dev-build duplicate modules under lowercase cwd; intermittent `M5` E2E). No Shortcut Recorder FigCraft frame.
+- **Why the Gap:** Operator decisions pending; out of M6 scope.
+- **Positives / What Went Well:** All gates green at commit; manual checks confirmed by operator.
+- **Next Steps:** Phase 1 continues with `M6.1` (Library Organization & Folder Watcher); design check first.
+
+### 2026-12-11 11:45 +07:00 — Reword feat(M0)–feat(M5) Commit Messages
+- **Date & Time:** 2026-12-11 11:45 +07:00
+- **Category:** Chore
+- **Feature / Function:** git history (`main`, local only, no remote)
+- **Problem / Request:** Operator asked to add details to the `feat(M0)`..`feat(M5)` commit messages and add Antigravity Neon as co-author.
+- **Goal:** Descriptive bodies + `Co-Authored-By: Antigravity Neon <antigravity-neon@noreply.local>` (placeholder email chosen by operator) without changing any file content.
+- **Details:** Backup branch `backup/pre-reword-m0-m5`; `git filter-branch --msg-filter` replaced the 7 feat messages (M0, M1, M2, M3, M3.1, M4, M5) with bodies condensed from `STATUS.md` Done summaries (M2 keeps its original bullets); `docs(M19)`, `docs(M45)`, and `feat(M6)` texts unchanged. `git diff backup/pre-reword-m0-m5 HEAD` is empty. New hashes: M0 `23cf0aa`, M1 `85aa36c`, M2 `13b36de`, M3 `40de80e`, M3.1 `61c768d`, M4 `0f2a0c1`, M5 `429daca`, M6 `3fa4c35` (then amended to `71b68b3` to add Antigravity Neon as M6 co-author, both trailers in one block).
+le keyboard shortcuts`.
+- **Gaps Still Existing:** Open questions from 11:20 (slide foreground images under `Clear`; dev-build duplicate modules under lowercase cwd; intermittent `M5` E2E). No Shortcut Recorder FigCraft frame.
+- **Why the Gap:** Operator decisions pending; out of M6 scope.
+- **Positives / What Went Well:** All gates green at commit; manual checks confirmed by operator.
+- **Next Steps:** Phase 1 continues with `M6.1` (Library Organization & Folder Watcher); design check fi
+### 2026-12-11 12:15 +07:00 — M6.1 Library Organization & Folder Watcher (built, manual checks pending)
+- **Date & Time:** 2026-12-11 12:15 +07:00
+- **Category:** Feature, Decision, Test, Fix, Docs
+- **Feature / Function:** `M6.1` — smart filters, collections, `Recent`, live library reload; build fix for duplicate main bundles
+- **Problem / Request:** Operator: "let's go to M6.1".
+- **Goal:** Execute `docs/specs/PLAN-M6.1.md` test-first.
+- **Details:**
+  - Decisions (operator, via questions): merge FigCraft + PLAN filter UI; `Recent` = recently presented (`lastPresentedAt`); Node `fs.watch` recursive instead of `chokidar`. Recorded in `PLAN.md` M6.1, `PLAN-M6.1.md`, `DEPENDENCIES.md`.
+  - Design check: FigCraft `LibraryPanel` `SmartFilters` (#994) pill row and full-screen `Collections` (#1795) box screenshotted by id.
+  - `src/main/infra/watcher.ts` (new): `classifyLibraryPath`, `createChangeAggregator` (debounce, dedupe, `*.tmp` + self-write suppression), `watchLibraryFolder` (`fs.watch` recursive; skips existing-directory events because Windows reports every parent folder of a written file — found by the real-filesystem test). Wired in `src/main/index.ts` → `library:changed` to the Control window; `onLibraryChanged` in `src/shared/ipc.ts` + `src/preload/index.ts`; `LibraryChange` types in `src/shared/types.ts`.
+  - `src/main/services/storage.ts`: `markSongPresented`, `setSongCollections` (shared `patchSongMeta`); `lastPresentedAt` carried through `updateSongProperties`, `updateSongSectionType`, and `listSongs` summaries (dropped by `duplicateSong` on purpose). IPC `songs:markPresented`, `songs:setCollections` (`src/main/ipc/songs.ts`, preload, `src/renderer/model/data/songs.ts` + `subscribeLibraryChanged`).
+  - `src/renderer/model/data/library-filters.ts` (new): `collectSongTags`, `collectSongCollections`, `filterSongs` (`RECENT_SONG_LIMIT` 20).
+  - `control-store`: `librarySmartFilter`, `libraryCollection`, `lastMarkedSongSlug`, `setLibrarySmartFilter`, `setLibraryCollection`, `setSongCollections`, `handleLibraryChanged` (reloads songs; re-reads the open song deck without touching Output), mark-presented once per song going live in `presentSlideAt`.
+  - `LibraryPanel.tsx` + `studio.css`: pill row, Collections list with counts and toggle, row `Collections ▸` submenu with `New Collection…` modal, filter-aware empty state. `ControlRoot.tsx` subscribes to `library:changed`.
+  - Build fix: `electron.vite.config.ts` canonicalizes the cwd (`realpathSync.native`). A lowercase `c:\` cwd made Rollup bundle main infra modules twice (reproduced: lowercase cwd → 2 `AppFailure` copies, uppercase → 1; after fix both → 1). This was the real cause of the E2E launch timeouts earlier today.
+  - Tests: `tests/main/infra/watcher.test.ts` (4), `tests/main/services/storage.test.ts` (+2), `tests/renderer/lib/library-filters.test.ts` (5), `tests/renderer/stores/control-store.test.ts` (+4), `tests/renderer/views/library-organization.test.tsx` (4) — all seen red first; `tests/e2e/m6-1-library-organization.spec.ts` (1) — written after the feature (red step not seen; lesson sharpened in `~/.claude/CLAUDE.md`).
+  - Verified: `typecheck`, `lint`, `check:deps` (0 cycles), `test:main` `70/70`, `test:renderer` `187/187`, `build` (1 `AppFailure` copy), M6.1 E2E passes; full `test:e2e` `17/18` — `m5-media-playlists` failed at drag steps (lines 195 / 249), passes 2 of 3 alone.
+  - Trackers: `TEST_CASES.md` (A9 8, C7 23, new A15, C19, C20, E18, unchecked `M6.1-1`..`M6.1-2`), `STATUS.md` status line, project `CLAUDE.md` lesson rewritten.
+- **Gaps Still Existing:** `[manual]` `M6.1-1`..`M6.1-2`. Intermittent `M5` E2E drag failures (also before M6.1; not proven unrelated). Presentations have no tags/collections yet (`M23.2`). After `M6.1` the Phase 2 Gate Review is due.
+- **Why the Gap:** Manual checks need the operator; the M5 flake is in HTML5 drag-and-drop timing, outside M6.1.
+- **Positives / What Went Well:** Riskiest step (watcher on Windows) first exposed the parent-folder echo early; a deterministic repro turned the "flaky E2E" into a one-line build fix.
+- **Next Steps:** Operator runs `M6.1-1`..`M6.1-2`; on "done", commit; then Phase 2 Gate Review (manual gatekeep → review Phase 1 → present Phase 2).
+
+### 2026-12-11 12:24 +07:00 — Root Cause: Intermittent M5 E2E Failure (Service Item Double-Click Race)
+- **Date & Time:** 2026-12-11 12:24 +07:00
+- **Category:** Test, Decision
+- **Feature / Function:** `M5` service plan — `ServicePanel` row click/double-click → `control-store.selectServiceItem` → `selectSong`
+- **Problem / Request:** Operator asked for the root cause of the intermittent `m5-media-playlists` E2E failure.
+- **Goal:** Find it with evidence before any fix.
+- **Details:**
+  - Repro: `--repeat-each 8` → 5/8 failures, all at line 249 (after `Next`, Preview still shows "How great thou art" instead of advancing to "Amazing Grace").
+  - Mechanism: a double-click fires `click`, `click`, `dblclick`. `onClick` calls `selectServiceItem(id)` and `onDoubleClick` calls `selectServiceItem(id, { presentFirst: true })` (`ServicePanel.tsx:411–415`). Both await `fetchSong`; `selectSong` then sets `activeSlideIndex: null`, and only the double-click call presents slide 0. When a plain-click load resolves after the present, it resets `activeSlideIndex` to `null` while Output still shows the slide; `stepSlide('next')` then treats the deck as not live and re-presents slide 0 instead of advancing.
+  - Evidence: a temporary copy of the spec logged `slide-card-0[data-live]` 800 ms after the double-click: `false` in all 4 failing runs, `true` in all 4 passing runs (8/8 correlation). Probe deleted.
+  - Not an E2E-only issue: an operator double-clicking a service item can get a LIVE slide that the grid does not mark live, and `Next` re-presents it.
+  - The single earlier failure at line 195 (Library → Service Plan drag count) did not recur in 16 runs; not root-caused.
+- **Gaps Still Existing:** Bug not fixed (operator asked for the cause only). Likely the same race exists for `LibraryPanel` song rows (same click/double-click → `selectSong` pattern) — not verified.
+- **Why the Gap:** Fix awaits operator go-ahead.
+- **Positives / What Went Well:** One probe turned "flaky drag test" into a proven state race.
+- **Next Steps:** Proposed fix: make `selectSong` latest-call-wins (a request counter; a stale `fetchSong` result is dropped), with a store test that resolves the plain-select fetch after the present-first fetch; then re-run M5 E2E `--repeat-each 8`.
+rst.
+
+### 2026-12-11 11:35 +07:00 — Commit M6
+- **Date & Time:** 2026-12-11 11:35 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M6` release commit (`a0d9569`)
+- **Problem / Request:** Operator said "M6 is done" after ticking `M6-1`..`M6-3`.
+- **Goal:** Close M6 trackers and land one Conventional Commit.
+- **Details:** `STATUS.md` M6 moved to Done, `Next: M6.1`; re-verified `typecheck`, `lint`, `check:deps`, `test:renderer` `174/174`, `test:main` `64/64` (E2E `17/17` from the 11:20 run on the same code); committed `feat(M6): add show states, per-layer fades, and rebindable keyboard shortcuts`.
+- **Gaps Still Existing:** Open questions from 11:20 (slide foreground images under `Clear`; dev-build duplicate modules under lowercase cwd; intermittent `M5` E2E). No Shortcut Recorder FigCraft frame.
+- **Why the Gap:** Operator decisions pending; out of M6 scope.
+- **Positives / What Went Well:** All gates green at commit; manual checks confirmed by operator.
+- **Next Steps:** Phase 1 continues with `M6.1` (Library Organization & Folder Watcher); design check first.
+
+### 2026-12-11 12:29 +07:00 — Fix Service/Library Double-Click Race (M5 E2E)
+- **Date & Time:** 2026-12-11 12:29 +07:00
+- **Category:** Fix, Test
+- **Feature / Function:** `control-store.selectSong` (used by `selectServiceItem`, Library rows, Service rows)
+- **Problem / Request:** Operator: "yes, fix it" (root cause in the 12:24 entry).
+- **Goal:** A double-click on a service item or song keeps the presented slide marked live so `Next` advances.
+- **Details:**
+  - `src/renderer/model/stores/control-store.ts`: module counter `select_song_request_seq`; each `selectSong` call takes a number and drops its `fetchSong` result if a newer call started meanwhile (latest call wins). Covers Service Plan and Library rows (both use `selectSong`).
+  - Test first: `tests/renderer/stores/control-store.test.ts` › `keeps_the_live_slide_when_an_older_plain_select_resolves_after_present_first` (plain-select fetch resolves after the present-first one) — red (`activeSlideIndex` null), then green.
+  - Verified: `typecheck`, `lint`, `check:deps`, `test:renderer` `188/188`, `test:main` `70/70`, `build` (1 `AppFailure` copy), `m5-media-playlists` E2E `16/16` (two `--repeat-each 8` runs; was 3/8 before), full `test:e2e` `18/18`.
+  - Trackers: `TEST_CASES.md` C7 → 24, `STATUS.md` status line; lesson added to project `CLAUDE.md`.
+- **Gaps Still Existing:** Single-clicking the already-live song still resets the live marker (sequential, not a race; existing behavior, not changed). The one-off line-195 drag failure from earlier did not recur.
+- **Why the Gap:** Changing single-click semantics on a live item is an operator decision.
+- **Positives / What Went Well:** Proven cause → one small fix; the flaky test is now stable.
+- **Next Steps:** Operator runs `M6.1-1`..`M6.1-2`; on "done", commit M6.1 (+ this fix); then Phase 2 Gate Review.
+
+### 2026-12-11 12:30 +07:00 — Commit M6.1
+- **Date & Time:** 2026-12-11 12:30 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M6.1` release commit (library organization, folder watcher, double-click race fix, build cwd fix)
+- **Problem / Request:** Operator: "M6.1 is done" (`M6.1-1`..`M6.1-2` ticked).
+- **Goal:** Close M6.1 trackers and land one Conventional Commit.
+- **Details:** `STATUS.md` M6.1 moved to Done, `Next` = Phase 2 Gate Review then `M7`; `PLAN-M6.1.md` status done; gates re-run before commit (`typecheck`, `lint`, `check:deps`, `test:renderer`, `test:main`; E2E `18/18` from 12:29 on the same code).
+- **Gaps Still Existing:** Single-click on the live item still clears its LIVE marker (operator decision pending).
+- **Why the Gap:** Behavior choice, not a bug fix.
+- **Positives / What Went Well:** Phase 1 closed with every `[auto]`, `[auto-e2e]`, and `[manual]` item green.
+- **Next Steps:** Phase 2 Gate Review (manual gatekeep, Phase 1 review, Phase 2 proposal) before `M7`.

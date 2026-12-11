@@ -36,7 +36,13 @@ const SONG_MIGRATORS: Record<number, MigrationStep> = {
 
 function assertSafeSlug(slug: string): string {
   const trimmed = typeof slug === 'string' ? slug.trim() : '';
-  if (!trimmed || trimmed.includes('/') || trimmed.includes('\\') || trimmed.includes('..') || !SAFE_SLUG_RE.test(trimmed)) {
+  if (
+    !trimmed ||
+    trimmed.includes('/') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('..') ||
+    !SAFE_SLUG_RE.test(trimmed)
+  ) {
     throw new AppFailure(createAppError('INVALID_INPUT', `Invalid song slug: "${slug}".`));
   }
   return trimmed;
@@ -73,7 +79,9 @@ function validateAndNormalizeMeta(raw_meta: SongMeta, fallback_slug: string): So
       ? raw_meta.collections.filter((item): item is string => typeof item === 'string')
       : [],
     sectionTypes:
-      raw_meta.sectionTypes && typeof raw_meta.sectionTypes === 'object' && !Array.isArray(raw_meta.sectionTypes)
+      raw_meta.sectionTypes &&
+      typeof raw_meta.sectionTypes === 'object' &&
+      !Array.isArray(raw_meta.sectionTypes)
         ? { ...raw_meta.sectionTypes }
         : undefined
   };
@@ -92,7 +100,11 @@ async function listExistingSlugs(songs_dir: string): Promise<Set<string>> {
     const node_err = err as NodeJS.ErrnoException;
     if (node_err.code !== 'ENOENT') {
       throw new AppFailure(
-        createAppError('IO_ERROR', `Failed to inspect songs directory: ${songs_dir}`, node_err.message),
+        createAppError(
+          'IO_ERROR',
+          `Failed to inspect songs directory: ${songs_dir}`,
+          node_err.message
+        ),
         err
       );
     }
@@ -200,6 +212,7 @@ export async function listSongs(paths: DataPaths): Promise<SongListResult> {
         tags: [...song.tags],
         collections: [...song.collections],
         slideCount: slide_count,
+        ...(song.lastPresentedAt ? { lastPresentedAt: song.lastPresentedAt } : {}),
         corrupt: false
       });
     } catch (err) {
@@ -244,12 +257,20 @@ export async function readSong(paths: DataPaths, slug: string): Promise<Song> {
     const node_err = err as NodeJS.ErrnoException;
     if (node_err.code === 'ENOENT') {
       throw new AppFailure(
-        createAppError('NOT_FOUND', `Lyrics file missing for song "${safe_slug}".`, node_err.message),
+        createAppError(
+          'NOT_FOUND',
+          `Lyrics file missing for song "${safe_slug}".`,
+          node_err.message
+        ),
         err
       );
     }
     throw new AppFailure(
-      createAppError('IO_ERROR', `Failed to read lyrics for song "${safe_slug}".`, node_err.message),
+      createAppError(
+        'IO_ERROR',
+        `Failed to read lyrics for song "${safe_slug}".`,
+        node_err.message
+      ),
       err
     );
   }
@@ -387,6 +408,7 @@ export async function updateSongProperties(
     ...(current.defaultTemplate ? { defaultTemplate: current.defaultTemplate } : {}),
     ...(current.arrangement ? { arrangement: [...current.arrangement] } : {}),
     ...(current.lastBackground !== undefined ? { lastBackground: current.lastBackground } : {}),
+    ...(current.lastPresentedAt ? { lastPresentedAt: current.lastPresentedAt } : {}),
     maxLinesPerSlide: max_lines,
     ...(current.sectionTypes ? { sectionTypes: { ...current.sectionTypes } } : {})
   };
@@ -496,12 +518,58 @@ export async function updateSongSectionType(
     ...(current.defaultTemplate ? { defaultTemplate: current.defaultTemplate } : {}),
     ...(current.arrangement ? { arrangement: [...current.arrangement] } : {}),
     ...(current.lastBackground !== undefined ? { lastBackground: current.lastBackground } : {}),
-    ...(current.maxLinesPerSlide !== undefined ? { maxLinesPerSlide: current.maxLinesPerSlide } : {}),
+    ...(current.lastPresentedAt ? { lastPresentedAt: current.lastPresentedAt } : {}),
+    ...(current.maxLinesPerSlide !== undefined
+      ? { maxLinesPerSlide: current.maxLinesPerSlide }
+      : {}),
     sectionTypes: next_section_types
   };
 
   await writeJsonAtomic(path.join(getSongDir(paths, current.slug), 'song.json'), next_meta);
   return buildSongFromFiles(next_meta, current.lyricsRaw);
+}
+
+/** Rewrite `song.json` for `slug` with `patch` applied, keeping every other stored field. */
+async function patchSongMeta(
+  paths: DataPaths,
+  slug: string,
+  patch: Partial<SongMeta>
+): Promise<Song> {
+  const current = await readSong(paths, assertSafeSlug(slug));
+  // lyricsRaw and sections are derived from lyrics.txt and must never be written into song.json.
+  const { lyricsRaw: lyrics_raw, sections, ...current_meta } = current;
+  void sections;
+  const next_meta: SongMeta = {
+    ...current_meta,
+    ...patch,
+    schemaVersion: CURRENT_SONG_SCHEMA_VERSION
+  };
+  await writeJsonAtomic(path.join(getSongDir(paths, current.slug), 'song.json'), next_meta);
+  return buildSongFromFiles(next_meta, lyrics_raw);
+}
+
+/**
+ * Record that `slug` just went live (`lastPresentedAt` = `now`, ISO) for the Library `Recent` filter.
+ * Side effect: rewrites `song.json` atomically; throws `AppFailure('NOT_FOUND')` for unknown slugs.
+ */
+export async function markSongPresented(
+  paths: DataPaths,
+  slug: string,
+  now: Date = new Date()
+): Promise<Song> {
+  return patchSongMeta(paths, slug, { lastPresentedAt: now.toISOString() });
+}
+
+/**
+ * Replace a song's collections (trimmed, empty dropped, case-insensitive duplicates removed).
+ * Side effect: rewrites `song.json` atomically; throws `AppFailure('NOT_FOUND')` for unknown slugs.
+ */
+export async function setSongCollections(
+  paths: DataPaths,
+  slug: string,
+  collections: readonly string[]
+): Promise<Song> {
+  return patchSongMeta(paths, slug, { collections: normalizeTags(collections) });
 }
 
 /**

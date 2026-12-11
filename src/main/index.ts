@@ -13,11 +13,7 @@ import { AppFailure, createAppError, handleIpc } from './infra/error';
 import { createLogger } from './infra/logging';
 import { getAppDataDir, resolveDataPaths } from './infra/paths';
 import { createAppState, setRegisteredMediaPaths } from './infra/state';
-import {
-  createControlWindow,
-  registerMediaProtocol,
-  setupApplicationMenu
-} from './infra/windows';
+import { createControlWindow, registerMediaProtocol, setupApplicationMenu } from './infra/windows';
 import { registerBibleIpc } from './ipc/bible';
 import { registerMediaIpc } from './ipc/media';
 import { registerOutputIpc } from './ipc/output';
@@ -25,6 +21,7 @@ import { registerPlaylistsIpc } from './ipc/playlists';
 import { registerSectionTypesIpc } from './ipc/section-types';
 import { registerSettingsIpc } from './ipc/settings';
 import { registerShortcutsIpc } from './ipc/shortcuts';
+import { watchLibraryFolder } from './infra/watcher';
 import { registerSongsIpc } from './ipc/songs';
 import { ensureBundledBibles } from './services/bible';
 import { getRegisteredMediaFilePaths } from './services/media';
@@ -232,6 +229,14 @@ if (!has_single_instance_lock) {
     };
 
     control_window = openControlWindow();
+
+    // External edits to the library folder (songs edited in a text editor, synced folders) reload the studio.
+    const stopLibraryWatch = watchLibraryFolder(data_paths.libraryDir, (change) => {
+      if (control_window && !control_window.isDestroyed()) {
+        control_window.webContents.send(IPC_CHANNELS.LIBRARY_CHANGED, change);
+      }
+    });
+    app.on('will-quit', stopLibraryWatch);
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {

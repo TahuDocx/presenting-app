@@ -26,6 +26,8 @@ import {
   resolveSongFilePath,
   saveSong,
   updateSongProperties,
+  markSongPresented,
+  setSongCollections,
   updateSongSectionType
 } from '../services/storage';
 
@@ -33,10 +35,7 @@ import {
  * Register all `songs:*` Electron IPC handlers against `ipcMain`.
  * Side effect: reads/writes `songs/<slug>/` on disk and reveals folders in OS file manager on `songs:reveal`.
  */
-export function registerSongsIpc(
-  app_state: AppState,
-  on_error?: (err: AppError) => void
-): void {
+export function registerSongsIpc(app_state: AppState, on_error?: (err: AppError) => void): void {
   ipcMain.handle(IPC_CHANNELS.SONGS_LIST, () =>
     handleIpc<SongListResult>(() => listSongs(app_state.paths), on_error)
   );
@@ -65,6 +64,20 @@ export function registerSongsIpc(
 
   ipcMain.handle(IPC_CHANNELS.SONGS_UPDATE_PROPERTIES, (_event, input: UpdateSongPropertiesInput) =>
     handleIpc<Song>(() => updateSongProperties(app_state.paths, input), on_error)
+  );
+
+  ipcMain.handle(IPC_CHANNELS.SONGS_MARK_PRESENTED, (_event, slug: string) =>
+    handleIpc<Song>(() => markSongPresented(app_state.paths, slug), on_error)
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.SONGS_SET_COLLECTIONS,
+    (_event, slug: string, collections: string[]) =>
+      handleIpc<Song>(
+        () =>
+          setSongCollections(app_state.paths, slug, Array.isArray(collections) ? collections : []),
+        on_error
+      )
   );
 
   ipcMain.handle(IPC_CHANNELS.SONGS_DUPLICATE, (_event, slug: string) =>

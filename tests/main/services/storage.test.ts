@@ -16,9 +16,11 @@ import {
   duplicateSong,
   importSong,
   listSongs,
+  markSongPresented,
   readSong,
   resolveSongFilePath,
   saveSong,
+  setSongCollections,
   updateSongProperties,
   updateSongSectionType
 } from '../../../src/main/services/storage';
@@ -276,9 +278,7 @@ describe('main/services/storage', () => {
     expect(updated.sections[0].slides).toHaveLength(1);
     expect(updated.sections[0].type).toBe('bridge');
 
-    await expect(
-      fs.stat(path.join(data_paths.songsDir, 'renamed-praise-song'))
-    ).rejects.toThrow();
+    await expect(fs.stat(path.join(data_paths.songsDir, 'renamed-praise-song'))).rejects.toThrow();
 
     const reread = await readSong(data_paths, 'original-title');
     expect(reread.title).toBe('Renamed Praise Song');
@@ -302,5 +302,54 @@ describe('main/services/storage', () => {
     await expect(
       updateSongProperties(data_paths, { slug: 'does-not-exist', title: 'Valid', tags: [] })
     ).rejects.toMatchObject({ appError: { code: 'NOT_FOUND' } });
+  });
+
+  it('marks_songs_presented_and_keeps_lastPresentedAt_across_metadata_rewrites', async () => {
+    const data_paths = resolveDataPaths(temp_dir);
+    await importSong(data_paths, {
+      lyricsText: 'Title: Grace\n\n[Verse 1]\nAmazing grace',
+      maxLinesPerSlide: 2
+    });
+
+    const presented = await markSongPresented(
+      data_paths,
+      'grace',
+      new Date('2026-12-11T09:00:00.000Z')
+    );
+    expect(presented.lastPresentedAt).toBe('2026-12-11T09:00:00.000Z');
+    expect((await listSongs(data_paths)).songs[0].lastPresentedAt).toBe('2026-12-11T09:00:00.000Z');
+
+    await updateSongProperties(data_paths, { slug: 'grace', title: 'Grace (New)', tags: ['hymn'] });
+    await updateSongSectionType(data_paths, 'grace', 'Verse 1', 'chorus');
+    expect((await readSong(data_paths, 'grace')).lastPresentedAt).toBe('2026-12-11T09:00:00.000Z');
+
+    const copy = await duplicateSong(data_paths, 'grace');
+    expect(copy.lastPresentedAt).toBeUndefined();
+  });
+
+  it('sets_song_collections_trimmed_and_deduplicated_without_touching_other_fields', async () => {
+    const data_paths = resolveDataPaths(temp_dir);
+    await importSong(data_paths, {
+      lyricsText: 'Title: Grace\n\n[Verse 1]\nAmazing grace',
+      maxLinesPerSlide: 2
+    });
+    await markSongPresented(data_paths, 'grace', new Date('2026-12-11T09:00:00.000Z'));
+
+    const updated = await setSongCollections(data_paths, 'grace', [
+      ' Sunday Worship ',
+      'Hymns',
+      'sunday worship',
+      ''
+    ]);
+    expect(updated.collections).toEqual(['Sunday Worship', 'Hymns']);
+
+    const reread = await readSong(data_paths, 'grace');
+    expect(reread.collections).toEqual(['Sunday Worship', 'Hymns']);
+    expect(reread.lastPresentedAt).toBe('2026-12-11T09:00:00.000Z');
+    expect(reread.lyricsRaw).toContain('Amazing grace');
+
+    await expect(setSongCollections(data_paths, 'missing', ['Hymns'])).rejects.toMatchObject({
+      appError: { code: 'NOT_FOUND' }
+    });
   });
 });
