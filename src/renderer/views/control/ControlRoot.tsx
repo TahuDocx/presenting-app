@@ -14,6 +14,7 @@ import { isMacPlatform } from '../../lib/platform';
 import { subscribeMediaTranscodeProgress } from '../../model/data/media';
 import { shouldSuppressShortcut } from '../../model/data/shortcuts';
 import { subscribeLibraryChanged } from '../../model/data/songs';
+import { subscribeWindowsState } from '../../model/data/windows';
 import { useControlStore } from '../../model/stores/control-store';
 import { useOutputStore } from '../../model/stores/output-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
@@ -175,6 +176,15 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   useEffect(() => {
     return subscribeLibraryChanged((change) => {
       void useControlStore.getState().handleLibraryChanged(change);
+    });
+  }, []);
+
+  useEffect(() => {
+    return subscribeWindowsState((window_state) => {
+      useControlStore.getState().handleWindowsState(window_state);
+      if (window_state.output) {
+        void useControlStore.getState().loadDisplays();
+      }
     });
   }, []);
 

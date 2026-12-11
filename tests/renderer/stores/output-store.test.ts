@@ -330,4 +330,22 @@ describe('useOutputStore', () => {
     store.setBackground(bg_clip, { releaseClear: true });
     expect(useOutputStore.getState().outputState.showState).toBe('logo');
   });
+
+  it('seeds_idleOutput_and_clears_it_on_first_presentSlide_or_setBackground', () => {
+    const store = useOutputStore.getState();
+    expect(store.outputState.idleOutput).toBe('black');
+
+    store.setIdleOutput('logo');
+    expect(useOutputStore.getState().outputState.idleOutput).toBe('logo');
+
+    // Presenting a slide clears idleOutput permanently until reset.
+    store.presentSlide({ id: 'first-slide', lines: ['Welcome'] });
+    expect(useOutputStore.getState().outputState.idleOutput).toBeNull();
+
+    // Resetting and presenting a media background also clears idleOutput.
+    store.resetOutput();
+    store.setIdleOutput('logo');
+    store.setBackground({ kind: 'image', src: 'media://bg.jpg', fit: 'cover' });
+    expect(useOutputStore.getState().outputState.idleOutput).toBeNull();
+  });
 });

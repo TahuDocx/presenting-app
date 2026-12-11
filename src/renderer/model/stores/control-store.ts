@@ -11,6 +11,7 @@ import type {
   BottomBinTabId,
   CreateSongInput,
   DeckItem,
+  DisplayInfo,
   ImportSongInput,
   InspectorTabId,
   LibraryChange,
@@ -30,7 +31,8 @@ import type {
   ShortcutsConfig,
   SongSummary,
   StudioMode,
-  UpdateSongPropertiesInput
+  UpdateSongPropertiesInput,
+  WindowsOpenState
 } from '../../../shared/types';
 import { resolveEmptyBackground, resolveLogoMedia } from '../../../shared/types';
 import {
@@ -83,6 +85,12 @@ import {
   revealSongInFolder,
   updateSongPropertiesViaIpc
 } from '../data/songs';
+import {
+  fetchDisplays,
+  hasWindowsBridge,
+  setOutputDisplayViaIpc,
+  toggleWindowViaIpc
+} from '../data/windows';
 import { useOutputStore } from './output-store';
 import type { PresentSlideOptions } from './output-store';
 import { useSettingsStore } from './settings-store';
@@ -300,6 +308,10 @@ export interface ControlStoreState {
   setBottomBinCollapsed: (collapsed: boolean) => Promise<void>;
   toggleTheme: () => Promise<void>;
   toggleOutputWindow: (kind: 'output' | 'stage' | 'confidence') => void;
+  handleWindowsState: (window_state: Partial<WindowsOpenState>) => void;
+  displays: DisplayInfo[];
+  loadDisplays: () => Promise<void>;
+  setOutputDisplay: (display_id: string | null) => Promise<void>;
   setLastShortcut: (shortcut: string) => void;
   triggerForcedIpcError: () => Promise<void>;
   reset: () => void;
@@ -406,6 +418,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   libraryCollection: null,
   lastMarkedSongSlug: null,
   liveSlide: null,
+  displays: [],
 
   setLibrarySmartFilter: (filter) => {
     set({ librarySmartFilter: filter });
@@ -465,6 +478,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     );
     output_store.setLogoMedia(resolveLogoMedia(library.logoMedia));
     output_store.setBackgroundPriority(library.backgroundPriority);
+    if (output_store.outputState.idleOutput !== null) {
+      output_store.setIdleOutput(library.initialOutput);
+    }
 
     if (typeof getPresenterBridge()?.getShortcuts === 'function') {
       await get().loadShortcuts();
@@ -481,6 +497,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
     if (getPresenterBridge()?.listPlaylists) {
       await get().loadPlaylists();
+    }
+    if (getPresenterBridge()?.listDisplays) {
+      await get().loadDisplays();
     }
   },
 
@@ -1968,12 +1987,46 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   },
 
   toggleOutputWindow: (kind) => {
+    // The Audience Output is a real window owned by main (M7); Stage/Confidence stay flags until M8/M8.1, and
+    // without an Electron bridge (tests, dev harness) every toggle stays a local flag.
+    if (kind === 'output' && hasWindowsBridge()) {
+      void toggleWindowViaIpc('output').then((res) => {
+        if (!res.ok) {
+          useToastsStore.getState().reportError(res.error, 'Failed to toggle the Output window');
+          return;
+        }
+        get().handleWindowsState(res.data);
+      });
+      return;
+    }
     set((state) => ({
       outputsOpen: {
         ...state.outputsOpen,
         [kind]: !state.outputsOpen[kind]
       }
     }));
+  },
+
+  handleWindowsState: (window_state) => {
+    set((state) => ({ outputsOpen: { ...state.outputsOpen, ...window_state } }));
+  },
+
+  loadDisplays: async () => {
+    const res = await fetchDisplays();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to list displays');
+      return;
+    }
+    set({ displays: res.data });
+  },
+
+  setOutputDisplay: async (display_id) => {
+    const res = await setOutputDisplayViaIpc(display_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to set the Output display');
+      return;
+    }
+    useSettingsStore.setState({ machine: res.data });
   },
 
   setLastShortcut: (shortcut) => {
@@ -2041,7 +2094,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       librarySmartFilter: { kind: 'all' },
       libraryCollection: null,
       lastMarkedSongSlug: null,
-      liveSlide: null
+      liveSlide: null,
+      displays: []
     });
   }
 }));

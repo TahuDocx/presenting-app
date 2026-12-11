@@ -167,6 +167,29 @@ export type ShortcutActionId =
   | 'jumpSection8'
   | 'jumpSection9';
 
+export interface ScreenRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A connected display as reported by the main process (`id` is Electron's display id as a string). */
+export interface DisplayInfo {
+  id: string;
+  label: string;
+  bounds: ScreenRect;
+  workArea: ScreenRect;
+  isPrimary: boolean;
+}
+
+/** Which secondary windows are open (Stage/Confidence stay flags until `M8`/`M8.1`). */
+export interface WindowsOpenState {
+  output: boolean;
+  stage: boolean;
+  confidence: boolean;
+}
+
 export type LibraryChangeKind =
   'songs' | 'presentations' | 'templates' | 'playlists' | 'media' | 'other';
 
@@ -582,6 +605,8 @@ export interface OutputState {
   showState: ShowState;
   /** Independent Clear hold flag so Clear stays active underneath mutually exclusive Black/Logo overrides. */
   clearHeld?: boolean;
+  /** Idle startup screen shown until the operator first presents a slide or background (null once live). */
+  idleOutput?: InitialOutputMode | null;
   background: BackgroundSpec | null;
   backgroundSource: BackgroundSource | null;
   emptyBackground: BackgroundSpec | null;
@@ -723,11 +748,13 @@ export function extractSlideBackground(
 export function createInitialOutputState(
   background_priority: BackgroundPriority = 'slide',
   empty_background: BackgroundSpec | null = null,
-  logo_media: BackgroundSpec | null = null
+  logo_media: BackgroundSpec | null = null,
+  idle_output: InitialOutputMode | null = 'black'
 ): OutputState {
   return {
     showState: 'program',
     clearHeld: false,
+    idleOutput: idle_output,
     background: null,
     backgroundSource: null,
     emptyBackground: empty_background,

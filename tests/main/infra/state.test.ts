@@ -66,6 +66,7 @@ describe('main/infra/state', () => {
     expect(slide_state.outputState).toEqual({
       showState: 'program',
       clearHeld: false,
+      idleOutput: 'black',
       background: null,
       backgroundSource: null,
       emptyBackground: null,

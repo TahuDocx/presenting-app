@@ -13,6 +13,7 @@ import type { AppInfo } from '../shared/types';
 import { ControlRoot } from './views/control/ControlRoot';
 import { DevHarnessRoot } from './views/control/DevHarnessRoot';
 import { UiGalleryRoot } from './views/gallery/UiGalleryRoot';
+import { OutputRoot } from './views/output/OutputRoot';
 
 declare global {
   interface Window {
@@ -92,6 +93,11 @@ function RendererBootstrap() {
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);
+
+  // Secondary render-sink windows are routed by query (`?window=output&id=output-1`, PLAN.md §Windows).
+  if (new URLSearchParams(window.location.search).get('window') === 'output') {
+    return <OutputRoot />;
+  }
 
   if (route_hash === '#ui') {
     return <UiGalleryRoot />;

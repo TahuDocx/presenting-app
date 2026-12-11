@@ -5,9 +5,9 @@ Milestone progress log for `presenting-app`. Append a done-summary per landed mi
 - Design system (FigCraft): [DESIGN.md](../specs/DESIGN.md)
 - Test tracker: [TEST_CASES.md](TEST_CASES.md)
 
-## Next: M7
+## Next: M7 (built — manual checks pending)
 
-Phase 2 approved 2026-12-11 (see PHASES.md review log). **Real Audience Output Window & Monitor Routing**: `infra/windows.ts` spawns/closes a frameless fullscreen `output-1` on the secondary display (movable 16:9 window on single-monitor setups), `settings.outputMonitor` override, `settings.initialOutput` (`black`/`logo`) until content is presented. Verify: **[auto-e2e]** toggling Output spawns a second window receiving `OutputState`; **[manual]** fullscreen on the secondary display with no titlebar/cursor clutter.
+Phase 2 approved 2026-12-11 (see PHASES.md review log). **Real Audience Output Window & Monitor Routing**: implemented `src/main/infra/displays.ts`, `src/main/infra/output-window.ts`, `src/main/ipc/windows.ts`, `src/renderer/model/data/{output,windows}.ts`, `src/renderer/views/output/OutputRoot.tsx`, `control-store` / `ControlRoot` / `TitleBar` (`Window ▸ Output Display ▸` radio submenu), and `OutputState.idleOutput` (`black`/`logo` cleared on first present/background). Automated gates green (`typecheck`, `lint`, `check:deps`, `test:renderer` `196/196`, `test:main` `75/75`, `build`, `test:e2e` `19/19`); awaiting operator confirmation on `[manual]` `M7-1`..`M7-2` before commit and `M8`.
 
 ## Done
 

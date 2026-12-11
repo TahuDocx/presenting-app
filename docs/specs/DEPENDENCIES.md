@@ -37,6 +37,7 @@ The **module dependency contract** for `presenting-app`.
 | Rank | File(s) | May Import |
 |---|---|---|
 | **0** | `main/infra/error.ts` | `shared/*` — **leaf** |
+| **0** | `main/infra/displays.ts` | `shared/types` only — **pure display selection & 16:9 windowed bounds leaf (no `electron`)** |
 | **1** | `main/infra/paths.ts` | `main/infra/error`, `shared/*`, Node `path` |
 | **1** | `main/infra/ffmpeg.ts` | `main/infra/error`, `ffmpeg-static`, `ffprobe-static`, `child_process` |
 | **2** | `main/infra/json.ts` | `error`, `shared/migrate`, Node `fs` (atomic temp-write + rename; owns the self-write map: path → expiry, ~2 s TTL) |
@@ -46,6 +47,7 @@ The **module dependency contract** for `presenting-app`.
 | **3** | `main/infra/watcher.ts` | `paths`, `json` (self-write map), `error`, Node `fs.watch` recursive (decided 2026-12-11 instead of `chokidar`; ignores `*.tmp` and existing-directory echoes; emits callback/event; never calls services) |
 | **3** | `main/infra/config.ts` | `paths`, `json`, `error`, `shared/*` (`loadMachine`, `loadLibrary`, `saveMachine`, `saveLibrary`) |
 | **4** | `main/infra/state.ts` | `shared/*`, `paths`, `config`, `db` (`AppState` container: `OutputState` mirror, `DataPaths`, DB handle, cached `Settings`) |
+| **4** | `main/infra/output-window.ts` | `displays`, `state`, `windows`, `shared/*`, `electron` (Audience Output lifecycle & display-change placement) |
 | **3** | `main/services/bible.ts` | `shared/*`, `db`, `paths`, `error`, XML parser |
 | **3** | `main/services/search.ts` | `shared/*`, `db`, `paths`, `json`, `error` |
 | **4** | `main/services/templates.ts` | `shared/*`, `config`, `paths`, `json`, `error` |
@@ -58,7 +60,7 @@ The **module dependency contract** for `presenting-app`.
 | **4** | `main/services/presentations.ts` | `services/search` *(declared one-way edge §5.2)* + `shared/*`, `db`, `paths`, `json`, `error` |
 | **5** | `main/server/index.ts` | `infra/state`, `infra/config`, `error`, `shared/*`, HTTP + `ws` + `qrcode` |
 | **5** | `main/io/ndi.ts`, `main/io/triggers.ts` | `infra/state`, `shared/*`, `error` |
-| **6** | `main/ipc/*.ts` | Matching `services/*`, `main/server/*`, `main/io/*`, `infra/state`, `infra/windows`, `infra/error`, `shared/*` |
+| **6** | `main/ipc/*.ts` | Matching `services/*`, `main/server/*`, `main/io/*`, `infra/state`, `infra/windows`, `infra/output-window`, `infra/error`, `shared/*` |
 | **7** | `main/index.ts` | Everything in `main/` (composition root) |
 
 ### Main-Process Laws
@@ -81,7 +83,7 @@ The **module dependency contract** for `presenting-app`.
 | **0** | `renderer/lib/format.ts`, `dom.ts`, `resize.ts`, `drag.ts`, `platform.ts` | `shared/*` only — **pure leaf helpers** |
 | **1** | `renderer/render/geometry.ts`, `autofit.ts`, `output-diff.ts`, `group-colors.ts`, `transpose.ts` | `shared/*`, `renderer/lib/*` |
 | **1** | `renderer/views/ui/*` (all 22 React + Radix primitives) | `renderer/lib/*`, Radix UI, `@tabler/icons-react`, `tokens.css` — **LEAF: zero `model/` or feature imports** |
-| **2** | `renderer/model/data/*` (`scripture.ts`, `media.ts`, `playlists.ts`, `presentations.ts`, `stage.ts`, `messages.ts`, `audio.ts`, `capture.ts`, `shortcuts.ts`, `templates.ts`, `errors.ts`) | `shared/*`, `renderer/lib/*`, `window.presenter` |
+| **2** | `renderer/model/data/*` (`scripture.ts`, `media.ts`, `playlists.ts`, `presentations.ts`, `stage.ts`, `messages.ts`, `audio.ts`, `capture.ts`, `shortcuts.ts`, `templates.ts`, `errors.ts`, `output.ts`, `windows.ts`) | `shared/*`, `renderer/lib/*`, `window.presenter` |
 | **2** | `renderer/render/OutputView.tsx` | `renderer/render/*` helpers, `shared/*`, `renderer/lib/*` — **prop-driven (`muteMedia?`, `isThumbnail?`); NEVER imports `model/stores`** |
 | **3** | `renderer/model/stores/settings-store.ts`, `toasts-store.ts`, `output-store.ts`, `history-store.ts` | `model/data/*`, `shared/*`, `window.presenter` |
 | **4** | `renderer/model/stores/control-store.ts` | Lower-rank stores (`output`, `settings`, `toasts`, `history`), `model/data/*`, `shared/*`, `window.presenter` |

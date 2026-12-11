@@ -9,6 +9,7 @@ import type {
   BackgroundPriority,
   BackgroundSpec,
   ClearLayerTarget,
+  InitialOutputMode,
   OutputState,
   SlideContent
 } from '../../../shared/types';
@@ -32,6 +33,7 @@ export interface OutputStoreState {
   setBackground: (background: BackgroundSpec | null, options?: PresentSlideOptions) => void;
   setEmptyBackground: (empty_background: BackgroundSpec | null) => void;
   setLogoMedia: (logo_media: BackgroundSpec | null) => void;
+  setIdleOutput: (idle_output: InitialOutputMode | null) => void;
   setBackgroundPriority: (priority: BackgroundPriority) => void;
   clearLayer: (target: ClearLayerTarget) => void;
   resetOutput: () => void;
@@ -146,6 +148,7 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
         return {
           showState: next_show_state,
           clearHeld: next_clear_held,
+          idleOutput: null,
           background: slide_bg,
           backgroundSource: 'slide',
           cleared: { ...prev.cleared, bg: false, content: false },
@@ -159,6 +162,7 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
       return {
         showState: next_show_state,
         clearHeld: next_clear_held,
+        idleOutput: null,
         cleared: { ...prev.cleared, bg: false, content: false },
         content,
         nextPreview: next_preview
@@ -185,6 +189,7 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
       return {
         showState: next_show_state,
         clearHeld: next_clear_held,
+        idleOutput: background !== null ? null : prev.idleOutput,
         background,
         backgroundSource: background === null ? null : 'media',
         cleared: { ...prev.cleared, bg: true }
@@ -198,6 +203,10 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
 
   setLogoMedia: (logo_media) => {
     commitAndBroadcast(set, get, () => ({ logoMedia: logo_media }));
+  },
+
+  setIdleOutput: (idle_output) => {
+    commitAndBroadcast(set, get, () => ({ idleOutput: idle_output }));
   },
 
   setBackgroundPriority: (priority) => {

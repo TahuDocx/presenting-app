@@ -9,11 +9,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PresenterBridge } from '../../../src/shared/ipc';
 import type {
   AppInfo,
+  DisplayInfo,
   IpcResult,
   LibrarySettings,
   MachineSettings,
   OutputState,
-  Settings
+  Settings,
+  WindowsOpenState
 } from '../../../src/shared/types';
 import { useControlStore } from '../../../src/renderer/model/stores/control-store';
 import { useOutputStore } from '../../../src/renderer/model/stores/output-store';
@@ -389,5 +391,83 @@ describe('M1 Studio Shell & PanelRegistry', () => {
 
     await user.keyboard(' ');
     expect(useControlStore.getState().activeSlideIndex).toBe(2);
+  });
+
+  it('syncs_output_toggle_from_windows_state_push_and_switches_output_display_via_Window_menu', async () => {
+    const user = userEvent.setup();
+    const displays: DisplayInfo[] = [
+      {
+        id: '1',
+        label: 'Built-in (1920×1080) — Primary',
+        bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+        workArea: { x: 0, y: 0, width: 1920, height: 1040 },
+        isPrimary: true
+      },
+      {
+        id: '2',
+        label: 'Projector (1920×1080)',
+        bounds: { x: 1920, y: 0, width: 1920, height: 1080 },
+        workArea: { x: 1920, y: 0, width: 1920, height: 1080 },
+        isPrimary: false
+      }
+    ];
+    const listener_ref: { current: ((state: Partial<WindowsOpenState>) => void) | null } = {
+      current: null
+    };
+    const listDisplays = vi.fn(async (): Promise<IpcResult<DisplayInfo[]>> => ({
+      ok: true,
+      data: displays
+    }));
+    const setOutputDisplay = vi.fn(
+      async (display_id: string | null): Promise<IpcResult<MachineSettings>> => ({
+        ok: true,
+        data: { ...DEFAULT_MACHINE_FALLBACK, outputMonitor: display_id }
+      })
+    );
+    const onWindowsState = vi.fn((listener: (state: Partial<WindowsOpenState>) => void) => {
+      listener_ref.current = listener;
+      return () => {
+        listener_ref.current = null;
+      };
+    });
+    Object.assign(window.presenter as unknown as Partial<PresenterBridge>, {
+      listDisplays,
+      setOutputDisplay,
+      onWindowsState
+    });
+
+    render(<ControlRoot />);
+
+    await waitFor(() => {
+      expect(useControlStore.getState().displays).toEqual(displays);
+    });
+    expect(onWindowsState).toHaveBeenCalledTimes(1);
+
+    // Pushing windows:state from main updates the TitleBar Output button state.
+    const output_btn = screen.getByRole('button', { name: 'Output' });
+    expect(output_btn).toHaveAttribute('aria-pressed', 'false');
+    listener_ref.current?.({ output: true });
+    await waitFor(() => {
+      expect(output_btn).toHaveAttribute('aria-pressed', 'true');
+    });
+    listener_ref.current?.({ output: false });
+    await waitFor(() => {
+      expect(output_btn).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    // Open Window ▸ Output Display ▸ and choose the secondary Projector display.
+    await user.click(screen.getByRole('menuitem', { name: 'Window' }));
+    const output_display_trigger = await screen.findByRole('menuitem', { name: 'Output Display' });
+    output_display_trigger.focus();
+    await user.keyboard('{ArrowRight}');
+    const projector_radio = await screen.findByRole('menuitemradio', {
+      name: 'Projector (1920×1080)'
+    });
+    await user.click(projector_radio);
+
+    await waitFor(() => {
+      expect(setOutputDisplay).toHaveBeenCalledWith('2');
+    });
+    expect(useSettingsStore.getState().machine.outputMonitor).toBe('2');
   });
 });

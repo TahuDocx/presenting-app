@@ -10,6 +10,7 @@ import type {
   BibleTranslationInfo,
   BibleVerse,
   CreateSongInput,
+  DisplayInfo,
   ImportMediaResult,
   ImportSongInput,
   IpcResult,
@@ -29,7 +30,8 @@ import type {
   Settings,
   Song,
   SongListResult,
-  UpdateSongPropertiesInput
+  UpdateSongPropertiesInput,
+  WindowsOpenState
 } from './types';
 
 export const IPC_CHANNELS = {
@@ -75,6 +77,10 @@ export const IPC_CHANNELS = {
   MEDIA_REMOVE: 'media:remove',
   MEDIA_TRANSCODE_PROGRESS: 'media:transcodeProgress',
   LIBRARY_CHANGED: 'library:changed',
+  WINDOWS_TOGGLE: 'windows:toggle',
+  WINDOWS_LIST_DISPLAYS: 'windows:listDisplays',
+  WINDOWS_SET_OUTPUT_DISPLAY: 'windows:setOutputDisplay',
+  WINDOWS_STATE: 'windows:state',
   PLAYLISTS_LIST: 'playlists:list',
   PLAYLISTS_READ: 'playlists:read',
   PLAYLISTS_CREATE: 'playlists:create',
@@ -148,6 +154,10 @@ export interface PresenterBridge {
   removeMedia(media_id: string): Promise<IpcResult<MediaLibrarySnapshot>>;
   onMediaTranscodeProgress(listener: (progress: MediaTranscodeProgress) => void): () => void;
   onLibraryChanged(listener: (change: LibraryChange) => void): () => void;
+  toggleWindow(kind: keyof WindowsOpenState): Promise<IpcResult<Partial<WindowsOpenState>>>;
+  listDisplays(): Promise<IpcResult<DisplayInfo[]>>;
+  setOutputDisplay(display_id: string | null): Promise<IpcResult<MachineSettings>>;
+  onWindowsState(listener: (state: Partial<WindowsOpenState>) => void): () => void;
   getPathForFile(file: File): string;
   listPlaylists(): Promise<IpcResult<PlaylistListResult>>;
   readPlaylist(id: string): Promise<IpcResult<ServicePlaylist>>;

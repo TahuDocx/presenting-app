@@ -56,6 +56,10 @@ function isCoveringShowState(show_state: ShowState | undefined): boolean {
   return show_state === 'black' || show_state === 'logo';
 }
 
+function isIdleLogoState(state: OutputState | null | undefined, is_thumbnail: boolean): boolean {
+  return !is_thumbnail && state?.showState === 'program' && state?.idleOutput === 'logo';
+}
+
 /**
  * Run `callback` after the browser has painted at least one frame (double requestAnimationFrame),
  * so a freshly mounted slot always paints its starting opacity before the CSS transition begins.
@@ -654,7 +658,9 @@ export function OutputView({
           : layer_keys_ref.current.overlays
       };
     }
-    was_covering_ref.current = isCoveringShowState(prev_state_ref.current?.showState);
+    was_covering_ref.current =
+      isCoveringShowState(prev_state_ref.current?.showState) ||
+      isIdleLogoState(prev_state_ref.current, is_thumbnail);
     prev_state_ref.current = state;
   }
 
@@ -707,9 +713,10 @@ export function OutputView({
   }, []);
 
   const is_program = state.showState === 'program';
+  const is_idle_logo = isIdleLogoState(state, is_thumbnail);
   // Clear hides only the slide text (content layer); background, message, and overlays stay on screen.
-  const shows_stage = is_program || state.showState === 'clear';
-  const is_covering = isCoveringShowState(state.showState);
+  const shows_stage = (is_program || state.showState === 'clear') && !is_idle_logo;
+  const is_covering = isCoveringShowState(state.showState) || is_idle_logo;
   const was_covering = was_covering_ref.current;
   // D23: when no background is actively played (background === null), fall back to resolved emptyBackground (null = blank black).
   const effective_background = state.background ?? state.emptyBackground;
@@ -835,7 +842,7 @@ export function OutputView({
   const dissolve_options: DissolveOptions = { hold: is_covering, instant: was_covering };
 
   const content_dissolve = useCrossDissolve(
-    is_program && !state.cleared.content && foreground_count > 0
+    is_program && !is_idle_logo && !state.cleared.content && foreground_count > 0
       ? `content-${layer_keys.content}`
       : null,
     state,
@@ -857,7 +864,7 @@ export function OutputView({
     dissolve_options
   );
   const logo_dissolve = useCrossDissolve(
-    state.showState === 'logo' ? 'logo' : null,
+    state.showState === 'logo' || is_idle_logo ? 'logo' : null,
     state,
     transition_duration_ms,
     { hold: false, instant: false }

@@ -20,7 +20,8 @@ import type {
   ServicePlaylist,
   ShortcutArrowPreset,
   ShortcutsConfig,
-  UpdateSongPropertiesInput
+  UpdateSongPropertiesInput,
+  WindowsOpenState
 } from '../shared/types';
 
 const bridge: PresenterBridge = {
@@ -98,6 +99,20 @@ const bridge: PresenterBridge = {
     ipcRenderer.on(IPC_CHANNELS.LIBRARY_CHANGED, wrapped);
     return () => {
       ipcRenderer.removeListener(IPC_CHANNELS.LIBRARY_CHANGED, wrapped);
+    };
+  },
+  toggleWindow: (kind: keyof WindowsOpenState) =>
+    ipcRenderer.invoke(IPC_CHANNELS.WINDOWS_TOGGLE, kind),
+  listDisplays: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOWS_LIST_DISPLAYS),
+  setOutputDisplay: (display_id: string | null) =>
+    ipcRenderer.invoke(IPC_CHANNELS.WINDOWS_SET_OUTPUT_DISPLAY, display_id),
+  onWindowsState: (listener: (state: Partial<WindowsOpenState>) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, state: Partial<WindowsOpenState>): void => {
+      listener(state);
+    };
+    ipcRenderer.on(IPC_CHANNELS.WINDOWS_STATE, wrapped);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.WINDOWS_STATE, wrapped);
     };
   },
   getPathForFile: (file: File) => webUtils.getPathForFile(file),

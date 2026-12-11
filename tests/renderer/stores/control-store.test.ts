@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PresenterBridge } from '../../../src/shared/ipc';
 import type {
   DeckItem,
+  DisplayInfo,
   IpcResult,
   LibrarySettings,
   MachineSettings,
@@ -728,7 +729,10 @@ describe('useControlStore M6.1 library organization', () => {
     expect(useControlStore.getState().activeSlideIndex).toBe(live_index);
 
     // Previewing another song shows nothing live there; going back restores the on-air slide.
-    bridge_mocks.readSong.mockResolvedValueOnce({ ok: true, data: { ...GRACE, slug: 'hope', title: 'Hope' } });
+    bridge_mocks.readSong.mockResolvedValueOnce({
+      ok: true,
+      data: { ...GRACE, slug: 'hope', title: 'Hope' }
+    });
     await useControlStore.getState().selectSong('hope');
     expect(useControlStore.getState().activeSlideIndex).toBeNull();
     await useControlStore.getState().selectSong('grace');
@@ -775,5 +779,72 @@ describe('useControlStore M6.1 library organization', () => {
       .getState()
       .handleLibraryChanged({ kinds: ['playlists'], paths: ['playlists/a.json'] });
     expect(bridge_mocks.listSongs).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useControlStore M7 output window', () => {
+  const DISPLAYS: DisplayInfo[] = [
+    {
+      id: '1',
+      label: 'Built-in (1920×1080) — Primary',
+      bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+      workArea: { x: 0, y: 0, width: 1920, height: 1040 },
+      isPrimary: true
+    },
+    {
+      id: '2',
+      label: 'Projector (1920×1080)',
+      bounds: { x: 1920, y: 0, width: 1920, height: 1080 },
+      workArea: { x: 1920, y: 0, width: 1920, height: 1080 },
+      isPrimary: false
+    }
+  ];
+  let window_mocks: {
+    toggleWindow: ReturnType<typeof vi.fn>;
+    listDisplays: ReturnType<typeof vi.fn>;
+    setOutputDisplay: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(() => {
+    installControlMocks();
+    window_mocks = {
+      toggleWindow: vi.fn(async () => ({ ok: true, data: { output: true } })),
+      listDisplays: vi.fn(async () => ({ ok: true, data: DISPLAYS })),
+      setOutputDisplay: vi.fn(async (display_id: string | null) => ({
+        ok: true,
+        data: { ...DEFAULT_MACHINE_FALLBACK, outputMonitor: display_id }
+      }))
+    };
+    Object.assign(window.presenter as unknown as Partial<PresenterBridge>, window_mocks);
+    useControlStore.getState().reset();
+    useSettingsStore.getState().reset();
+    useToastsStore.getState().reset();
+    useOutputStore.getState().resetOutput();
+  });
+
+  it('toggles_the_real_output_window_through_ipc_and_follows_os_close_pushes', async () => {
+    useControlStore.getState().toggleOutputWindow('output');
+    await vi.waitFor(() => expect(useControlStore.getState().outputsOpen.output).toBe(true));
+    expect(window_mocks.toggleWindow).toHaveBeenCalledWith('output');
+
+    useControlStore.getState().handleWindowsState({ output: false });
+    expect(useControlStore.getState().outputsOpen.output).toBe(false);
+
+    // Stage stays a local flag until M8.
+    useControlStore.getState().toggleOutputWindow('stage');
+    expect(useControlStore.getState().outputsOpen.stage).toBe(true);
+    expect(window_mocks.toggleWindow).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads_displays_and_persists_the_chosen_output_display', async () => {
+    await useControlStore.getState().loadDisplays();
+    expect(useControlStore.getState().displays).toEqual(DISPLAYS);
+
+    await useControlStore.getState().setOutputDisplay('2');
+    expect(window_mocks.setOutputDisplay).toHaveBeenCalledWith('2');
+    expect(useSettingsStore.getState().machine.outputMonitor).toBe('2');
+
+    await useControlStore.getState().setOutputDisplay(null);
+    expect(useSettingsStore.getState().machine.outputMonitor).toBeNull();
   });
 });

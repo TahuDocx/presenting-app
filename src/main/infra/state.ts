@@ -39,7 +39,8 @@ export function createAppState(paths: DataPaths, settings: Settings): AppState {
     outputState: createInitialOutputState(
       settings.library.backgroundPriority,
       empty_background,
-      resolveLogoMedia(settings.library.logoMedia)
+      resolveLogoMedia(settings.library.logoMedia),
+      settings.library.initialOutput
     ),
     sinks: new Map<string, OutputSink>(),
     registeredMediaPaths: new Set<string>()

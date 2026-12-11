@@ -72,6 +72,7 @@ export interface MenubarProps {
   state?: string;
   className?: string;
   ariaLabel?: string;
+  onValueChange?: (value: string) => void;
 }
 
 function renderMenubarEntries(entries: MenubarEntry[]): ReactNode[] {
@@ -184,12 +185,13 @@ function renderMenubarEntries(entries: MenubarEntry[]): ReactNode[] {
  * Render an application menubar with keyboard roving focus, shortcuts, separators, and submenus.
  * Side effect: portals menu popups into document.body at --z-popover.
  */
-export const Menubar = ({ menus, state, className, ariaLabel }: MenubarProps) => {
+export const Menubar = ({ menus, state, className, ariaLabel, onValueChange }: MenubarProps) => {
   return (
     <RadixMenubar.Root
       className={className ? `ui-menubar ${className}` : 'ui-menubar'}
       data-state={state}
       aria-label={ariaLabel}
+      onValueChange={onValueChange}
     >
       {menus.map((menu) => (
         <RadixMenubar.Menu key={menu.id} value={menu.id}>

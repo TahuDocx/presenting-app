@@ -22,6 +22,8 @@ import { registerSectionTypesIpc } from './ipc/section-types';
 import { registerSettingsIpc } from './ipc/settings';
 import { registerShortcutsIpc } from './ipc/shortcuts';
 import { watchLibraryFolder } from './infra/watcher';
+import { createOutputWindowManager } from './infra/output-window';
+import { registerWindowsIpc } from './ipc/windows';
 import { registerSongsIpc } from './ipc/songs';
 import { ensureBundledBibles } from './services/bible';
 import { getRegisteredMediaFilePaths } from './services/media';
@@ -229,6 +231,23 @@ if (!has_single_instance_lock) {
     };
 
     control_window = openControlWindow();
+
+    // Audience Output window (M7): Control toggles it over IPC; OS close is pushed back as `windows:state`.
+    const output_windows = createOutputWindowManager(app_state, {
+      preloadPath: preload_path,
+      devUrl: renderer_dev_url,
+      htmlPath: html_path,
+      onOpenChange: (is_open) => {
+        if (control_window && !control_window.isDestroyed()) {
+          control_window.webContents.send(IPC_CHANNELS.WINDOWS_STATE, { output: is_open });
+        }
+      }
+    });
+    registerWindowsIpc(app_state, output_windows, onIpcError);
+    // Closing Control quits the app; take the Output down with it so no orphan fullscreen window remains.
+    control_window.on('closed', () => {
+      output_windows.dispose();
+    });
 
     // External edits to the library folder (songs edited in a text editor, synced folders) reload the studio.
     const stopLibraryWatch = watchLibraryFolder(data_paths.libraryDir, (change) => {

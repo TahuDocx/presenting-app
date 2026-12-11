@@ -1299,3 +1299,45 @@ rst.
 - **Why the Gap:** Matches existing Clear All semantics; not requested.
 - **Positives / What Went Well:** All gate findings closed or recorded before Phase 2 code starts.
 - **Next Steps:** Commit; start `M7` (design check for the Output window first).
+
+### 2026-12-11 13:13 +07:00 — M7 Partial Progress (Stopped by Operator) & Remaining Work
+- **Date & Time:** 2026-12-11 13:13 +07:00
+- **Category:** Feature (partial), Test, Decision
+- **Feature / Function:** `M7` — Real Audience Output Window & Monitor Routing (plan: `docs/specs/PLAN-M7.md`)
+- **Problem / Request:** Operator said "start M7", then "stop here, write worklog what hasn't done".
+- **Goal:** Record exactly what is built vs. missing so the next session resumes without re-planning.
+- **Decisions (operator):** `Window ▸ Output Display ▸` radio list now (persists `settings.machine.outputMonitor`); display unplugged → fall back to a movable 16:9 window, fullscreen again when it returns. `initialOutput` modelled as `OutputState.idleOutput` cleared on first present (plan decision).
+- **Details (DONE, uncommitted):**
+  - Design check: FigCraft `Audience Output (1920x1080)` (#3533) = full-bleed `<OutputView />`, no extra chrome.
+  - Step 1 ✅ `src/main/infra/displays.ts` (`pickOutputDisplay`, `computeWindowedOutputBounds`) + `tests/main/infra/displays.test.ts` (5) — red → green; vectors checked with node.
+  - Step 2 ✅ `tests/e2e/m7-output-window.spec.ts` written first; seen red (no second window).
+  - Step 3 ✅ (untested in E2E yet) `src/main/infra/output-window.ts` (create frameless sandboxed window, place via displays.ts, register `OutputSink` `output-1`, follow `screen` events, `onOpenChange`), `src/main/ipc/windows.ts` (`windows:toggle`, `windows:listDisplays`, `windows:setOutputDisplay`), wired in `src/main/index.ts` (push `windows:state`, dispose on Control close); `src/shared/types.ts` (`ScreenRect`, `DisplayInfo`, `WindowsOpenState`), `src/shared/ipc.ts` channels + bridge methods, `src/preload/index.ts` (`toggleWindow`, `listDisplays`, `setOutputDisplay`, `onWindowsState`). Node + web typecheck passed after this step.
+  - Step 4 ✅ `src/renderer/model/data/output.ts`, `src/renderer/views/output/OutputRoot.tsx` (newest-`rev`-wins, cursor none, drag region), `tests/renderer/views/output-root.test.tsx` (2) red → green; `src/renderer/main.tsx` routes `?window=output`.
+  - Step 5 (partial): `src/renderer/model/data/windows.ts` written; 2 failing store tests added (`useControlStore M7 output window` in `tests/renderer/stores/control-store.test.ts`, seen red).
+- **Gaps Still Existing (NOT done):**
+  1. **`src/renderer/model/stores/control-store.ts` is mid-edit and does NOT typecheck:** `toggleOutputWindow` / `handleWindowsState` / `loadDisplays` / `setOutputDisplay` implementations and interface fields are in, but still missing: imports (`hasWindowsBridge`, `toggleWindowViaIpc`, `fetchDisplays`, `setOutputDisplayViaIpc` from `../data/windows`; `DisplayInfo`, `WindowsOpenState` types), the `displays: []` initial value (near line 412 `liveSlide: null,`) and in `reset()` (near line 2082), and `loadDisplays()` in `initializeStudio`.
+  2. `ControlRoot.tsx`: subscribe `subscribeWindowsState` → `handleWindowsState`.
+  3. `TitleBar.tsx`: `Window ▸ Output Display ▸` radio submenu (`Automatic` + `displays`, value = `machine.outputMonitor ?? auto`); refresh displays when the Output opens.
+  4. Step 6 `idleOutput` not started: `OutputState.idleOutput`, seed from `settings.library.initialOutput`, clear on first `presentSlide`/`setBackground`, `OutputView` logo while `idleOutput === 'logo'`; tests in `output-store.test.ts` / `OutputView.test.tsx`.
+  5. Run the M7 E2E to green (expect: existing `m1` F2 test now spawns a real window — check it still passes); full gates (`typecheck`, `lint` — watch camelCase for function-typed vars, `check:deps`, both Vitest suites, `build` + `grep -c "class AppFailure" out/main/index.js` = 1, `test:e2e`).
+  6. Trackers: `TEST_CASES.md` (new rows for displays, output-root, store tests, M7 E2E; unchecked `M7-1` fullscreen on secondary display with no titlebar/cursor, `M7-2` Output Display menu + unplug fallback), `STATUS.md`, `DEPENDENCIES.md` (new files: `main/infra/displays.ts`, `main/infra/output-window.ts`, `main/ipc/windows.ts`, `renderer/model/data/output.ts`, `renderer/model/data/windows.ts`, `renderer/views/output/OutputRoot.tsx`).
+- **Why the Gap:** Operator stopped the session during step 5.
+- **Positives / What Went Well:** Riskless pure placement logic and the E2E landed first; main/renderer plumbing reused the existing OutputSink + `output:state` channel.
+- **Next Steps:** Finish gap 1 (store compiles, store tests green), then 2–6 in order; commit only after operator confirms `M7-1`..`M7-2`.
+
+### 2026-12-11 13:28 +07:00 — M7 Completed: Store/UI Wiring, Display Menu, idleOutput & Full Gates Green
+- **Date & Time:** 2026-12-11 13:28 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M7` — Real Audience Output Window & Monitor Routing (`control-store`, `ControlRoot`, `TitleBar`, `Menubar`, `OutputView`, `output-store`, `shared/types`, `main/infra/state`, `main/infra/output-window`)
+- **Problem / Request:** Operator asked to check the latest worklog and finish the remaining M7 gaps.
+- **Goal:** Complete gaps 1–6 from the 13:13 worklog so M7 passes all automated checks and is ready for manual operator verification (`M7-1`..`M7-2`).
+- **Details:**
+  - Gap 1 (`src/renderer/model/stores/control-store.ts`): Added missing imports (`DisplayInfo`, `WindowsOpenState`, `fetchDisplays`, `hasWindowsBridge`, `setOutputDisplayViaIpc`, `toggleWindowViaIpc`), initialized `displays: []` (initial state + `reset()`), and called `loadDisplays()` in `initializeStudio`. `control-store.test.ts` turned green (`27/27`).
+  - Gap 2–3 (`src/renderer/views/control/ControlRoot.tsx`, `src/renderer/views/ui/Menubar.tsx`, `src/renderer/views/control/TitleBar.tsx`, `tests/renderer/views/workspace-shell.test.tsx`): Added TDD test first (red → green); subscribed `subscribeWindowsState` in `ControlRoot` (syncing `outputsOpen` and refreshing displays on open); added optional `onValueChange` prop on `Menubar`; added `Window ▸ Output Display ▸` radio submenu (`Automatic` + connected displays) in `TitleBar` that persists `settings.machine.outputMonitor` and refreshes displays when `Window` opens or Output opens.
+  - Gap 4 (`src/shared/types.ts`, `src/main/infra/state.ts`, `src/renderer/model/stores/output-store.ts`, `src/renderer/model/stores/control-store.ts`, `src/renderer/render/OutputView.tsx`, `tests/renderer/stores/output-store.test.ts`, `tests/renderer/render/OutputView.test.tsx`, `tests/main/infra/state.test.ts`): Added failing tests first (red → green) for `OutputState.idleOutput?: InitialOutputMode | null`, seeded from `settings.library.initialOutput` in `createInitialOutputState` / `createAppState` / `initializeStudio`, cleared on first `presentSlide` or non-null `setBackground`, and rendered via `<OutputView />` logo layer while `idleOutput === 'logo'` (respecting `showState === 'black'` precedence and `isThumbnail` suppression).
+  - Gap 5 (cleanup & verification): Removed unused `DisplayInfo` import in `src/preload/index.ts`, renamed `unregister_sink` → `unregisterSink` in `src/main/infra/output-window.ts` for ESLint `naming-convention`. Verified all gates: `typecheck` (0 errors), `lint` (0 errors, 0 warnings), `check:deps` (105 files, 0 cycles), `test:renderer` (`196/196`), `test:main` (`75/75`), `build` (`class AppFailure` count = `1`), `test:e2e` (`19/19`, incl. `m7-output-window.spec.ts` and `m1-studio-shell.spec.ts`).
+  - Gap 6 (trackers): Updated `docs/specs/DEPENDENCIES.md`, `docs/tracking/TEST_CASES.md` (added `A16`, `C21`, `E19`, updated counts, added unchecked `[manual]` `M7-1`..`M7-2`), `docs/tracking/STATUS.md`, `docs/specs/PLAN-M7.md`, and `docs/tracking/WORKLOG.md`.
+- **Gaps Still Existing:** Manual checks `M7-1` and `M7-2` in `docs/tracking/TEST_CASES.md` remain unchecked pending operator verification in `npm run dev`; changes are uncommitted per commit flow.
+- **Why the Gap:** Operator must verify real multi-monitor fullscreen, cursor hiding, display switching, and unplug fallback before checking off `[manual]` items and committing.
+- **Positives / What Went Well:** All 6 remaining gaps landed cleanly in order; existing M1 F2 E2E passed with real Audience Output window spawning, and single-bundle `AppFailure` check held at 1.
+- **Next Steps:** Operator runs manual checks `M7-1` and `M7-2` in `npm run dev` and confirms; then mark `M7-1`..`M7-2` checked, move `M7` to Done in `STATUS.md`, commit `feat(M7): ...`, and start `M8`.

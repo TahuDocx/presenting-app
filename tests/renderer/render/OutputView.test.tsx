@@ -724,4 +724,41 @@ describe('OutputView', () => {
     expect(reduced_view.container.querySelector('[data-content-role="outgoing"]')).toBeNull();
     expect(screen.getByTestId('output-content-lines')).toHaveTextContent('B line');
   });
+
+  it('renders_logo_layer_while_idleOutput_is_logo_and_clears_when_live', () => {
+    const idle_logo = instant(
+      createInitialOutputState(
+        'slide',
+        null,
+        { kind: 'image', src: 'media://startup-logo.png', fit: 'contain' },
+        'logo'
+      )
+    );
+    const { container, rerender } = render(<OutputView state={idle_logo} />);
+    const logo_layer = screen.getByTestId('output-logo-layer');
+    expect(logo_layer.querySelector('img')).toHaveAttribute('src', 'media://startup-logo.png');
+
+    // Black override still takes precedence over idleOutput='logo'.
+    rerender(<OutputView state={{ ...idle_logo, showState: 'black', rev: 1 }} />);
+    expect(screen.getByTestId('output-black-layer')).toBeInTheDocument();
+    expect(container.querySelector('[data-testid="output-logo-layer"]')).toBeNull();
+
+    // Presenting content clears idleOutput -> logo disappears and slide text renders.
+    rerender(
+      <OutputView
+        state={{
+          ...idle_logo,
+          idleOutput: null,
+          content: { id: 's-live', lines: ['First Slide'], elements: [makeContentEl()] },
+          rev: 2
+        }}
+      />
+    );
+    expect(container.querySelector('[data-testid="output-logo-layer"]')).toBeNull();
+    expect(screen.getByTestId('output-content-lines')).toHaveTextContent('First Slide');
+
+    // Thumbnails never show the startup idle logo overlay.
+    const thumb = render(<OutputView state={idle_logo} isThumbnail />);
+    expect(thumb.container.querySelector('[data-testid="output-logo-layer"]')).toBeNull();
+  });
 });

@@ -9,7 +9,7 @@ import IconMoon from '@tabler/icons-react/icons/IconMoon';
 import IconSquare from '@tabler/icons-react/icons/IconSquare';
 import IconSun from '@tabler/icons-react/icons/IconSun';
 import IconX from '@tabler/icons-react/icons/IconX';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { PresenterBridge } from '../../../shared/ipc';
 import { formatShortcutLabel } from '../../../shared/shortcuts';
 import type { AppInfo, ShortcutActionId, StudioMode } from '../../../shared/types';
@@ -25,6 +25,8 @@ export interface TitleBarProps {
   appInfo?: AppInfo | null;
   onOpenErrorLog?: () => void;
 }
+
+const AUTO_OUTPUT_DISPLAY = '__auto__';
 
 const MODE_TABS: TabItem[] = [
   { value: 'show', label: 'Show' },
@@ -51,6 +53,9 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const toggleBottomBin = useControlStore((s) => s.toggleBottomBin);
   const toggleTheme = useControlStore((s) => s.toggleTheme);
   const toggleOutputWindow = useControlStore((s) => s.toggleOutputWindow);
+  const displays = useControlStore((s) => s.displays);
+  const loadDisplays = useControlStore((s) => s.loadDisplays);
+  const setOutputDisplay = useControlStore((s) => s.setOutputDisplay);
   const openImportSongModal = useControlStore((s) => s.openImportSongModal);
   const openNewSongModal = useControlStore((s) => s.openNewSongModal);
   const triggerForcedIpcError = useControlStore((s) => s.triggerForcedIpcError);
@@ -58,7 +63,14 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const setShortcutsModalOpen = useControlStore((s) => s.setShortcutsModalOpen);
   const dispatchShortcutAction = useControlStore((s) => s.dispatchShortcutAction);
   const theme = useSettingsStore((s) => s.library.theme);
+  const output_monitor = useSettingsStore((s) => s.machine.outputMonitor);
   const error_log = useToastsStore((s) => s.errorLog);
+
+  useEffect(() => {
+    if (outputs_open.output) {
+      void loadDisplays();
+    }
+  }, [outputs_open.output, loadDisplays]);
 
   const is_mac = isMacPlatform(platformOverride ?? appInfo?.platform);
   const mod_key = is_mac ? 'Cmd' : 'Ctrl';
@@ -217,6 +229,29 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
             }
           },
           {
+            id: 'win-output-display',
+            type: 'submenu',
+            label: 'Output Display',
+            items: [
+              {
+                id: 'win-output-display-radio',
+                type: 'radio-group',
+                value: output_monitor ?? AUTO_OUTPUT_DISPLAY,
+                onValueChange: (next_value) => {
+                  void setOutputDisplay(next_value === AUTO_OUTPUT_DISPLAY ? null : next_value);
+                },
+                options: [
+                  { value: AUTO_OUTPUT_DISPLAY, label: 'Automatic' },
+                  ...displays.map((display) => ({
+                    value: display.id,
+                    label: display.label
+                  }))
+                ]
+              }
+            ]
+          },
+          { type: 'separator', id: 'win-sep-1' },
+          {
             id: 'win-toggle-stage',
             label: 'Toggle Stage',
             shortcut: keyFor('toggleStageWindow'),
@@ -257,12 +292,15 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
     ];
   }, [
     dispatchShortcutAction,
+    displays,
     is_mac,
     mod_key,
     onOpenErrorLog,
     openImportSongModal,
     openNewSongModal,
+    output_monitor,
     setMode,
+    setOutputDisplay,
     setShortcutsModalOpen,
     shortcuts,
     toggleBottomBin,
@@ -286,7 +324,15 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
           P
         </span>
         <div className="studio-no-drag">
-          <Menubar menus={menus} ariaLabel="Application Menu" />
+          <Menubar
+            menus={menus}
+            ariaLabel="Application Menu"
+            onValueChange={(value) => {
+              if (value === 'window') {
+                void loadDisplays();
+              }
+            }}
+          />
         </div>
       </div>
 
