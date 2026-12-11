@@ -3,7 +3,11 @@
  * Layer: main/infra  Rank: 4  (imports shared/types, paths; zero electron imports)
  * Invariant: Main holds the single OutputState mirror and fans updates out to live sinks without owning renderer state.
  */
-import { createInitialOutputState, resolveEmptyBackground } from '../../shared/types';
+import {
+  createInitialOutputState,
+  resolveEmptyBackground,
+  resolveLogoMedia
+} from '../../shared/types';
 import type { OutputState, Settings } from '../../shared/types';
 import type { DataPaths } from './paths';
 
@@ -32,7 +36,11 @@ export function createAppState(paths: DataPaths, settings: Settings): AppState {
   return {
     paths,
     settings,
-    outputState: createInitialOutputState(settings.library.backgroundPriority, empty_background),
+    outputState: createInitialOutputState(
+      settings.library.backgroundPriority,
+      empty_background,
+      resolveLogoMedia(settings.library.logoMedia)
+    ),
     sinks: new Map<string, OutputSink>(),
     registeredMediaPaths: new Set<string>()
   };

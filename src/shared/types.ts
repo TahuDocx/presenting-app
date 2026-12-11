@@ -137,6 +137,41 @@ export interface AppInfo {
 
 export type ShowState = 'program' | 'logo' | 'black' | 'clear';
 
+export type ShortcutArrowPreset = 'leftRight' | 'upDown';
+
+export type ShortcutActionId =
+  | 'nextSlide'
+  | 'prevSlide'
+  | 'nextGroup'
+  | 'prevGroup'
+  | 'toggleBlack'
+  | 'toggleLogo'
+  | 'toggleClear'
+  | 'clearAll'
+  | 'toggleBottomBin'
+  | 'newSong'
+  | 'toggleCountdownOverlay'
+  | 'toggleOutputWindow'
+  | 'toggleStageWindow'
+  | 'toggleConfidenceWindow'
+  | 'countdownStartPause'
+  | 'countdownReset'
+  | 'quickTextSlide'
+  | 'jumpSection1'
+  | 'jumpSection2'
+  | 'jumpSection3'
+  | 'jumpSection4'
+  | 'jumpSection5'
+  | 'jumpSection6'
+  | 'jumpSection7'
+  | 'jumpSection8'
+  | 'jumpSection9';
+
+export interface ShortcutsConfig extends SchemaVersioned {
+  arrowPreset: ShortcutArrowPreset;
+  bindings: Record<ShortcutActionId, string[]>;
+}
+
 export interface BackgroundSpec {
   kind: 'image' | 'video';
   src: string;
@@ -552,6 +587,8 @@ export interface OutputState {
   background: BackgroundSpec | null;
   backgroundSource: BackgroundSource | null;
   emptyBackground: BackgroundSpec | null;
+  /** Resolved `settings.logoMedia` rendered when `showState === 'logo'` (null = built-in LOGO badge). */
+  logoMedia?: BackgroundSpec | null;
   backgroundPriority: BackgroundPriority;
   content: SlideContent;
   audio: AudioState;
@@ -611,6 +648,20 @@ function isVideoMediaSrc(media_src: string): boolean {
 /**
  * Resolve portable EmptyBackgroundSpec + logoMedia into a render-ready BackgroundSpec (or null for blank black).
  */
+export function resolveLogoMedia(logo_media: string | null | undefined): BackgroundSpec | null {
+  const trimmed_logo = logo_media?.trim();
+  if (!trimmed_logo) {
+    return null;
+  }
+  return {
+    kind: isVideoMediaSrc(trimmed_logo) ? 'video' : 'image',
+    src: trimmed_logo,
+    fit: 'contain',
+    muted: true,
+    loop: true
+  };
+}
+
 export function resolveEmptyBackground(
   spec: EmptyBackgroundSpec,
   logo_media: string | null
@@ -618,19 +669,8 @@ export function resolveEmptyBackground(
   switch (spec.mode) {
     case 'black':
       return null;
-    case 'logo': {
-      const trimmed_logo = logo_media?.trim();
-      if (!trimmed_logo) {
-        return null;
-      }
-      return {
-        kind: isVideoMediaSrc(trimmed_logo) ? 'video' : 'image',
-        src: trimmed_logo,
-        fit: 'contain',
-        muted: true,
-        loop: true
-      };
-    }
+    case 'logo':
+      return resolveLogoMedia(logo_media);
     case 'media':
       return spec.media;
   }
@@ -684,7 +724,8 @@ export function extractSlideBackground(
  */
 export function createInitialOutputState(
   background_priority: BackgroundPriority = 'slide',
-  empty_background: BackgroundSpec | null = null
+  empty_background: BackgroundSpec | null = null,
+  logo_media: BackgroundSpec | null = null
 ): OutputState {
   return {
     showState: 'program',
@@ -692,6 +733,7 @@ export function createInitialOutputState(
     background: null,
     backgroundSource: null,
     emptyBackground: empty_background,
+    logoMedia: logo_media,
     backgroundPriority: background_priority,
     content: {
       id: 'empty',

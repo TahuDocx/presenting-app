@@ -25,6 +25,7 @@ export interface DataPaths {
   libraryDb: string;
   libraryLock: string;
   sectionTypesFile: string;
+  shortcutsFile: string;
   recoveryFile: string;
 }
 
@@ -67,6 +68,7 @@ export function resolveDataPaths(app_data_dir: string, library_folder?: string |
     libraryDb: path.join(library_dir, 'library.sqlite'),
     libraryLock: path.join(library_dir, 'library.lock'),
     sectionTypesFile: path.join(library_dir, 'sectiontypes.json'),
+    shortcutsFile: path.join(library_dir, 'shortcuts.json'),
     recoveryFile: path.join(normalized_app_data, 'session.recovery.json')
   };
 }

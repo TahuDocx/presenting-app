@@ -52,6 +52,7 @@ export function PreviewPanel() {
   const outputs_open = useControlStore((s) => s.outputsOpen);
   const stepSlide = useControlStore((s) => s.stepSlide);
   const toggleOutputLock = useControlStore((s) => s.toggleOutputLock);
+  const setLogoMedia = useControlStore((s) => s.setLogoMedia);
 
   const has_slides = buildFlatDeckSlides(active_deck).length > 0;
   const is_clear_active = output_state.clearHeld ?? output_state.showState === 'clear';
@@ -81,7 +82,10 @@ export function PreviewPanel() {
       Boolean(output_state.props?.some((prop) => prop.visible)));
   const audio_active = !output_state.cleared.audio && output_state.audio.status !== 'idle';
 
-  const is_stage_live = output_state.showState === 'program' && (content_active || bg_active);
+  // Clear hides only text, so a background still on screen keeps the stage live.
+  const is_stage_live =
+    (output_state.showState === 'program' && (content_active || bg_active)) ||
+    (output_state.showState === 'clear' && bg_active);
   const active_layer_count = [
     content_active,
     bg_active,
@@ -159,6 +163,14 @@ export function PreviewPanel() {
       checked: is_clear_active,
       onCheckedChange: () => toggleClearHold()
     },
+    {
+      id: 'ctx-clear-logo-media',
+      label: 'Clear Logo Media',
+      disabled: !output_state.logoMedia,
+      onSelect: () => {
+        void setLogoMedia(null);
+      }
+    },
     { type: 'separator', id: 'ctx-sep-lock' },
     {
       type: 'checkbox',
@@ -169,11 +181,7 @@ export function PreviewPanel() {
     }
   ];
 
-  const output_badge_tone = outputs_open.output
-    ? 'success'
-    : is_stage_live
-      ? 'accent'
-      : 'neutral';
+  const output_badge_tone = outputs_open.output ? 'success' : is_stage_live ? 'accent' : 'neutral';
 
   return (
     <section className="studio-panel" data-testid="panel-preview" aria-label="Live Preview">

@@ -23,10 +23,7 @@ import {
   formatMediaResolution,
   getDroppedFilePaths
 } from '../../model/data/media';
-import {
-  clearServiceDragPayload,
-  writeServiceDragPayload
-} from '../../model/data/playlists';
+import { clearServiceDragPayload, writeServiceDragPayload } from '../../model/data/playlists';
 import { useControlStore } from '../../model/stores/control-store';
 import { useOutputStore } from '../../model/stores/output-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
@@ -61,11 +58,7 @@ function renderMediaPreviewStrip(
   if (item.kind === 'image') {
     return (
       <div className="studio-media-preview-stage">
-        <img
-          src={item.mediaUrl}
-          alt={item.name}
-          className="studio-media-preview-el"
-        />
+        <img src={item.mediaUrl} alt={item.name} className="studio-media-preview-el" />
       </div>
     );
   }
@@ -87,7 +80,13 @@ function renderMediaPreviewStrip(
         <IconButton
           size="md"
           label={playing ? 'Pause Audio Preview' : 'Play Audio Preview'}
-          icon={playing ? <IconPlayerPause size={16} stroke={2} /> : <IconPlayerPlay size={16} stroke={2} />}
+          icon={
+            playing ? (
+              <IconPlayerPause size={16} stroke={2} />
+            ) : (
+              <IconPlayerPlay size={16} stroke={2} />
+            )
+          }
           onClick={on_toggle_play}
         />
         <div className="studio-media-preview-scrub">
@@ -96,7 +95,12 @@ function renderMediaPreviewStrip(
             ariaLabel="Scrub audio preview"
             min={0}
             max={Math.max(1, Math.round(duration || item.durationSec || 1))}
-            value={[Math.min(Math.round(current_time), Math.max(1, Math.round(duration || item.durationSec || 1)))]}
+            value={[
+              Math.min(
+                Math.round(current_time),
+                Math.max(1, Math.round(duration || item.durationSec || 1))
+              )
+            ]}
             onValueChange={(vals) => on_seek(vals[0] ?? 0)}
           />
           <span className="studio-mono">{formatMediaDuration(duration || item.durationSec)}</span>
@@ -126,7 +130,13 @@ function renderMediaPreviewStrip(
         <IconButton
           size="sm"
           label={playing ? 'Pause Video Preview' : 'Play Video Preview'}
-          icon={playing ? <IconPlayerPause size={14} stroke={2} /> : <IconPlayerPlay size={14} stroke={2} />}
+          icon={
+            playing ? (
+              <IconPlayerPause size={14} stroke={2} />
+            ) : (
+              <IconPlayerPlay size={14} stroke={2} />
+            )
+          }
           onClick={on_toggle_play}
         />
         <span className="studio-mono">{formatMediaDuration(current_time)}</span>
@@ -135,7 +145,12 @@ function renderMediaPreviewStrip(
             ariaLabel="Scrub video preview"
             min={0}
             max={Math.max(1, Math.round(duration || item.durationSec || 1))}
-            value={[Math.min(Math.round(current_time), Math.max(1, Math.round(duration || item.durationSec || 1)))]}
+            value={[
+              Math.min(
+                Math.round(current_time),
+                Math.max(1, Math.round(duration || item.durationSec || 1))
+              )
+            ]}
             onValueChange={(vals) => on_seek(vals[0] ?? 0)}
           />
         </div>
@@ -166,6 +181,7 @@ export function MediaTab() {
   const setPreviewMediaId = useControlStore((s) => s.setPreviewMediaId);
   const setMediaClickBehavior = useControlStore((s) => s.setMediaClickBehavior);
   const presentMediaBackground = useControlStore((s) => s.presentMediaBackground);
+  const setLogoMedia = useControlStore((s) => s.setLogoMedia);
   const playMediaAudio = useControlStore((s) => s.playMediaAudio);
   const addMediaToService = useControlStore((s) => s.addMediaToService);
 
@@ -224,7 +240,8 @@ export function MediaTab() {
   }, [preview_item?.id, preview_item?.durationSec]);
 
   const handleTogglePreviewPlay = (): void => {
-    const el = preview_item?.kind === 'audio' ? audio_preview_ref.current : video_preview_ref.current;
+    const el =
+      preview_item?.kind === 'audio' ? audio_preview_ref.current : video_preview_ref.current;
     if (!el) {
       return;
     }
@@ -239,7 +256,8 @@ export function MediaTab() {
 
   const handleSeekPreview = (next_sec: number): void => {
     setPreviewTimeSec(next_sec);
-    const el = preview_item?.kind === 'audio' ? audio_preview_ref.current : video_preview_ref.current;
+    const el =
+      preview_item?.kind === 'audio' ? audio_preview_ref.current : video_preview_ref.current;
     if (el && Number.isFinite(next_sec)) {
       el.currentTime = next_sec;
     }
@@ -336,6 +354,17 @@ export function MediaTab() {
         }
       }
     ];
+
+    if (item.kind !== 'audio') {
+      entries.push({
+        id: `media-set-logo-${item.id}`,
+        label: 'Set as Logo',
+        icon: <IconPhoto size={14} stroke={2} />,
+        onSelect: () => {
+          void setLogoMedia(item.mediaUrl);
+        }
+      });
+    }
 
     if (item.isOutsideMediaFolder) {
       entries.push({
@@ -462,7 +491,11 @@ export function MediaTab() {
       </div>
 
       <div className="studio-media-layout">
-        <aside className="studio-media-sidebar" data-testid="media-sidebar" aria-label="Media Playlists">
+        <aside
+          className="studio-media-sidebar"
+          data-testid="media-sidebar"
+          aria-label="Media Playlists"
+        >
           <div className="studio-media-sidebar-label">PLAYLISTS</div>
 
           <div
@@ -516,7 +549,10 @@ export function MediaTab() {
             }}
           >
             <span>Outside</span>
-            <span className="studio-media-outside-count studio-mono" data-testid="media-outside-count">
+            <span
+              className="studio-media-outside-count studio-mono"
+              data-testid="media-outside-count"
+            >
               {outside_count > 0 ? `! ${outside_count}` : '0'}
             </span>
           </div>
@@ -555,7 +591,8 @@ export function MediaTab() {
                     variant="secondary"
                     onClick={() => {
                       const target_collection =
-                        active_collection !== COLLECTION_ALL && active_collection !== COLLECTION_OUTSIDE
+                        active_collection !== COLLECTION_ALL &&
+                        active_collection !== COLLECTION_OUTSIDE
                           ? active_collection
                           : undefined;
                       void pickAndImportMedia(target_collection);
@@ -581,7 +618,7 @@ export function MediaTab() {
                     : item.kind === 'audio'
                       ? 'AUD'
                       : item.codecStatus === 'needs-transcode'
-                        ? item.name.split('.').pop()?.toUpperCase() ?? 'VID'
+                        ? (item.name.split('.').pop()?.toUpperCase() ?? 'VID')
                         : 'LOOP';
                 const meta_right = job
                   ? `${job.percent}%`
@@ -638,8 +675,7 @@ export function MediaTab() {
                         <div className="studio-media-badges-top">
                           {item.isOutsideMediaFolder ? (
                             <Badge tone="warning">
-                              <IconAlertTriangle size={11} stroke={2} />
-                              ! outside
+                              <IconAlertTriangle size={11} stroke={2} />! outside
                             </Badge>
                           ) : (
                             <Badge tone="neutral">{type_label}</Badge>
@@ -724,7 +760,9 @@ export function MediaTab() {
                 </div>
                 <div className="studio-meta-label studio-mono">
                   {[
-                    preview_item.videoCodec?.toUpperCase() ?? preview_item.audioCodec?.toUpperCase() ?? preview_item.kind.toUpperCase(),
+                    preview_item.videoCodec?.toUpperCase() ??
+                      preview_item.audioCodec?.toUpperCase() ??
+                      preview_item.kind.toUpperCase(),
                     preview_item.kind === 'image'
                       ? formatMediaResolution(preview_item.width, preview_item.height)
                       : formatMediaDuration(preview_item.durationSec)
@@ -808,7 +846,10 @@ export function MediaTab() {
           </>
         }
       >
-        <form id="studio-new-media-collection-form" onSubmit={(e) => void handleCreateCollectionSubmit(e)}>
+        <form
+          id="studio-new-media-collection-form"
+          onSubmit={(e) => void handleCreateCollectionSubmit(e)}
+        >
           <TextInput
             label="Playlist Name"
             value={new_collection_name}

@@ -8,8 +8,11 @@ import IconTemplate from '@tabler/icons-react/icons/IconTemplate';
 import IconVolume from '@tabler/icons-react/icons/IconVolume';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { resolveShortcutAction } from '../../../shared/shortcuts';
 import type { AppInfo } from '../../../shared/types';
+import { isMacPlatform } from '../../lib/platform';
 import { subscribeMediaTranscodeProgress } from '../../model/data/media';
+import { shouldSuppressShortcut } from '../../model/data/shortcuts';
 import { useControlStore } from '../../model/stores/control-store';
 import { useOutputStore } from '../../model/stores/output-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
@@ -20,6 +23,7 @@ import { LibraryPanel } from './LibraryPanel';
 import { MediaTab } from './MediaTab';
 import { PreviewPanel } from './PreviewPanel';
 import { ServicePanel } from './ServicePanel';
+import { ShortcutsModal } from './ShortcutsModal';
 import { SlidesPanel } from './SlidesPanel';
 import { TitleBar } from './TitleBar';
 import { WorkspaceLayout } from './WorkspaceLayout';
@@ -30,41 +34,6 @@ import './studio.css';
 export interface ControlRootProps {
   lastShortcut?: string;
   appInfo?: AppInfo | null;
-}
-
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  const tag_name = target.tagName.toLowerCase();
-  return (
-    tag_name === 'input' ||
-    tag_name === 'textarea' ||
-    tag_name === 'select' ||
-    target.isContentEditable
-  );
-}
-
-function isArrowNavigationTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return Boolean(
-    target.closest(
-      '[role="tablist"], [role="menubar"], [role="menu"], [role="listbox"], [role="radiogroup"], [role="separator"], [role="slider"]'
-    )
-  );
-}
-
-function isSpaceActivationTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return Boolean(
-    target.closest(
-      'button, a[href], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="checkbox"], [role="switch"], [role="radio"], [role="option"], [role="combobox"], [role="tab"]'
-    )
-  );
 }
 
 function handleRootMouseClick(event: ReactMouseEvent<HTMLDivElement>): void {
@@ -178,7 +147,8 @@ function buildStudioPanelRegistry(): PanelRegistry {
 /**
  * Mount the Control Studio window root with integrated TitleBar, ProPresenter workspace,
  * mode views, non-blocking ToastHost, and Error Log modal.
- * Side effect: initializes studio settings via IPC and binds M1 menu accelerators (`Ctrl/Cmd+J`, `F2`-`F4`).
+ * Side effect: initializes studio settings via IPC and dispatches the stored `shortcuts.json` keymap on window keydown
+ * (suppressed while typing, recording, inside dialogs, or in arrow/Space-owning widgets).
  */
 export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRootProps) {
   const mode = useControlStore((s) => s.mode);
@@ -233,60 +203,25 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   }, [lastShortcut]);
 
   useEffect(() => {
+    const is_mac = isMacPlatform(appInfo?.platform);
     const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.repeat || isEditableTarget(event.target)) {
+      if (event.defaultPrevented || shouldSuppressShortcut(event)) {
         return;
       }
-      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
-        if (event.key.toLowerCase() === 'j') {
-          event.preventDefault();
-          void useControlStore.getState().toggleBottomBin();
-        } else if (event.key.toLowerCase() === 'n') {
-          event.preventDefault();
-          useControlStore.getState().openNewSongModal();
-        }
+      const store = useControlStore.getState();
+      const action_id = resolveShortcutAction(store.shortcuts, event, is_mac);
+      if (!action_id) {
         return;
       }
-      if (!event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
-        if (event.key === 'F2') {
-          event.preventDefault();
-          useControlStore.getState().toggleOutputWindow('output');
-        } else if (event.key === 'F3') {
-          event.preventDefault();
-          useControlStore.getState().toggleOutputWindow('stage');
-        } else if (event.key === 'F4') {
-          event.preventDefault();
-          useControlStore.getState().toggleOutputWindow('confidence');
-        } else if (
-          event.key === 'ArrowLeft' &&
-          !event.defaultPrevented &&
-          !isArrowNavigationTarget(event.target)
-        ) {
-          event.preventDefault();
-          useControlStore.getState().stepSlide('prev');
-        } else if (
-          event.key === 'ArrowRight' &&
-          !event.defaultPrevented &&
-          !isArrowNavigationTarget(event.target)
-        ) {
-          event.preventDefault();
-          useControlStore.getState().stepSlide('next');
-        } else if (
-          (event.key === ' ' || event.code === 'Space') &&
-          !event.defaultPrevented &&
-          !isSpaceActivationTarget(event.target)
-        ) {
-          event.preventDefault();
-          useControlStore.getState().stepSlide('next');
-        }
-      }
+      event.preventDefault();
+      store.dispatchShortcutAction(action_id);
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [appInfo?.platform]);
 
   return (
     <div
@@ -317,6 +252,7 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
 
       <ToastHost toasts={toasts} onDismiss={dismissToast} />
       <audio ref={audio_host_ref} data-testid="control-audio-host" style={{ display: 'none' }} />
+      <ShortcutsModal />
 
       <Modal
         open={error_log_open}
@@ -330,7 +266,10 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
         }
       >
         {error_log.length === 0 ? (
-          <EmptyState title="No errors recorded" description="All IPC and storage operations succeeded." />
+          <EmptyState
+            title="No errors recorded"
+            description="All IPC and storage operations succeeded."
+          />
         ) : (
           <div className="studio-error-log-list">
             {error_log.map((entry) => (

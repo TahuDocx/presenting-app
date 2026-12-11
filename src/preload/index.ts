@@ -17,6 +17,8 @@ import type {
   SectionTypeDef,
   ServiceItem,
   ServicePlaylist,
+  ShortcutArrowPreset,
+  ShortcutsConfig,
   UpdateSongPropertiesInput
 } from '../shared/types';
 
@@ -36,6 +38,11 @@ const bridge: PresenterBridge = {
   getSectionTypes: () => ipcRenderer.invoke(IPC_CHANNELS.SECTION_TYPES_GET),
   saveSectionTypes: (types: SectionTypeDef[]) =>
     ipcRenderer.invoke(IPC_CHANNELS.SECTION_TYPES_SAVE, types),
+  getShortcuts: () => ipcRenderer.invoke(IPC_CHANNELS.SHORTCUTS_GET),
+  saveShortcuts: (config: ShortcutsConfig) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SHORTCUTS_SAVE, config),
+  resetShortcuts: (preset?: ShortcutArrowPreset) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SHORTCUTS_RESET, preset),
   listSongs: () => ipcRenderer.invoke(IPC_CHANNELS.SONGS_LIST),
   readSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_READ, slug),
   saveSong: (input: SaveSongInput) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_SAVE, input),

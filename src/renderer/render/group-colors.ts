@@ -163,7 +163,7 @@ function resolveEndOfDeckDecision(end_of_deck_action: EndOfDeckAction): Transpor
 export function computeNextSlideAction(
   slides: readonly FlatDeckSlide[],
   current_index: number | null,
-  direction: 'prev' | 'next' | 'next-group',
+  direction: 'prev' | 'next' | 'next-group' | 'prev-group',
   end_of_deck_action: EndOfDeckAction
 ): TransportDecision {
   if (slides.length === 0) {
@@ -182,6 +182,28 @@ export function computeNextSlideAction(
 
   if (current_index === null || current_index < 0) {
     return { action: 'present', targetIndex: 0 };
+  }
+
+  if (direction === 'prev-group') {
+    if (current_index === 0) {
+      return { action: 'stop' };
+    }
+    const safe_index = Math.min(current_index, slides.length - 1);
+    const current_slide = slides[safe_index];
+    if (!current_slide.isSectionStart) {
+      // Mid-section: jump back to the start of the current section.
+      let start_index = safe_index;
+      while (start_index > 0 && !slides[start_index].isSectionStart) {
+        start_index -= 1;
+      }
+      return { action: 'present', targetIndex: start_index };
+    }
+    // On a section start: jump to the start of the previous section.
+    let prev_index = safe_index - 1;
+    while (prev_index > 0 && !slides[prev_index].isSectionStart) {
+      prev_index -= 1;
+    }
+    return { action: 'present', targetIndex: prev_index };
   }
 
   if (direction === 'next') {

@@ -4,10 +4,7 @@
  * Invariant: AppState initializes OutputState with null background, inherits backgroundPriority, and fans out to live sinks only.
  */
 import { describe, expect, it, vi } from 'vitest';
-import {
-  DEFAULT_LIBRARY_SETTINGS,
-  DEFAULT_MACHINE_SETTINGS
-} from '../../../src/main/infra/config';
+import { DEFAULT_LIBRARY_SETTINGS, DEFAULT_MACHINE_SETTINGS } from '../../../src/main/infra/config';
 import { resolveDataPaths } from '../../../src/main/infra/paths';
 import {
   broadcastOutputState,
@@ -72,6 +69,7 @@ describe('main/infra/state', () => {
       background: null,
       backgroundSource: null,
       emptyBackground: null,
+      logoMedia: null,
       backgroundPriority: 'slide',
       content: { id: 'empty', lines: [] },
       audio: { src: null, status: 'idle', volume: 1 },

@@ -4,10 +4,34 @@
  * Invariant: Verifies OutputView strictly obeys OutputState props without store imports.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInitialOutputState } from '../../../src/shared/types';
 import type { LayoutElement, OutputState } from '../../../src/shared/types';
 import { OutputView } from '../../../src/renderer/render/OutputView';
+
+/** Same state with transitions disabled so layer swaps are synchronous (used by non-transition tests). */
+function instant(state: OutputState): OutputState {
+  return { ...state, template: { ...state.template, transition: { type: 'none', durationMs: 0 } } };
+}
+
+function makeSlideState(id: string, lines: string[], rev: number, base?: OutputState): OutputState {
+  return {
+    ...(base ?? createInitialOutputState()),
+    content: { id, lines, elements: [makeContentEl()] },
+    rev
+  };
+}
+
+function roleStyle(container: HTMLElement, selector: string): CSSStyleDeclaration {
+  const found = container.querySelector(selector);
+  expect(found, `missing ${selector}`).not.toBeNull();
+  return (found as HTMLElement).style;
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 function makeSlideMediaBg(src: string): LayoutElement {
   return {
@@ -43,7 +67,7 @@ function makeContentEl(): LayoutElement {
 
 describe('OutputView', () => {
   it('renders_initial_null_background_and_hides_slide_bg_while_keeping_lyrics_on_clear_bg_D21', () => {
-    const initial = createInitialOutputState();
+    const initial = instant(createInitialOutputState());
     expect(initial.background).toBeNull();
     expect(initial.cleared.bg).toBe(false);
 
@@ -81,7 +105,9 @@ describe('OutputView', () => {
     rerender(<OutputView state={cleared_bg_state} />);
 
     expect(screen.getByTestId('output-content-lines')).toHaveTextContent('Holy, holy, holy');
-    expect(container.querySelector('[data-layer="background"] img, [data-layer="background"] video')).toBeNull();
+    expect(
+      container.querySelector('[data-layer="background"] img, [data-layer="background"] video')
+    ).toBeNull();
     expect(container.querySelector('[data-layer="content"] video')).toBeNull();
   });
 
@@ -199,7 +225,7 @@ describe('OutputView', () => {
   });
 
   it('handles_showStates_message_overlays_and_all_element_types', () => {
-    const state: OutputState = {
+    const state: OutputState = instant({
       ...createInitialOutputState(),
       background: { kind: 'image', src: 'media://sky.png' },
       content: {
@@ -283,7 +309,7 @@ describe('OutputView', () => {
           visible: true
         }
       ]
-    };
+    });
 
     const { container, rerender } = render(<OutputView state={state} />);
     expect(container.querySelector('[data-layer="content"]')).toHaveTextContent('Song Title');
@@ -292,18 +318,22 @@ describe('OutputView', () => {
       'src',
       'media://badge.png'
     );
-    expect(container.querySelector('[data-layer="message"]')).toHaveTextContent('Welcome to church');
+    expect(container.querySelector('[data-layer="message"]')).toHaveTextContent(
+      'Welcome to church'
+    );
     expect(container.querySelector('[data-layer="overlays"]')).toHaveTextContent(
       'Parent needed in Room 2'
     );
     expect(container.querySelector('[data-layer="overlays"]')).toHaveTextContent('Pastor Jane');
 
-    // Clear state hides foreground/message/overlays and background
+    // Clear hides only the slide text (content layer); message and overlays stay on screen
     rerender(<OutputView state={{ ...state, showState: 'clear' }} />);
     expect(screen.getByTestId('output-view')).toHaveAttribute('data-show-state', 'clear');
     expect(screen.queryByTestId('output-content-lines')).toBeNull();
-    expect(container.querySelector('[data-layer="message"]')?.textContent).toBe('');
-    expect(container.querySelector('[data-layer="overlays"]')?.textContent).toBe('');
+    expect(container.querySelector('[data-layer="message"]')).toHaveTextContent(
+      'Welcome to church'
+    );
+    expect(container.querySelector('[data-layer="overlays"]')).toHaveTextContent('Pastor Jane');
 
     // Black state
     rerender(<OutputView state={{ ...state, showState: 'black' }} />);
@@ -323,14 +353,14 @@ describe('OutputView', () => {
       fit: 'contain' as const
     };
 
-    const fallback_state: OutputState = {
+    const fallback_state: OutputState = instant({
       ...createInitialOutputState('media', empty_fallback),
       content: {
         id: 'slide-d23',
         lines: ['Soli Deo Gloria'],
         elements: [makeSlideMediaBg('media://slide-own-bg.mp4'), makeContentEl()]
       }
-    };
+    });
 
     const { container, rerender } = render(<OutputView state={fallback_state} />);
     const bg_wrap = container.querySelector('[data-layer="background"] [data-bg-source]');
@@ -372,7 +402,13 @@ describe('OutputView', () => {
   it('avoids_duplicate_video_when_slide_background_is_promoted_to_background_layer', () => {
     const promoted_state: OutputState = {
       ...createInitialOutputState(),
-      background: { kind: 'video', src: 'media://promoted-bg.mp4', fit: 'cover', muted: true, loop: true },
+      background: {
+        kind: 'video',
+        src: 'media://promoted-bg.mp4',
+        fit: 'cover',
+        muted: true,
+        loop: true
+      },
       backgroundSource: 'slide',
       content: {
         id: 'slide-promoted',
@@ -395,13 +431,25 @@ describe('OutputView', () => {
     try {
       const state_a: OutputState = {
         ...createInitialOutputState(),
-        background: { kind: 'video', src: 'media://bg-a.mp4', fit: 'cover', muted: true, loop: true },
+        background: {
+          kind: 'video',
+          src: 'media://bg-a.mp4',
+          fit: 'cover',
+          muted: true,
+          loop: true
+        },
         backgroundSource: 'media',
         rev: 1
       };
       const state_b: OutputState = {
         ...state_a,
-        background: { kind: 'video', src: 'media://bg-b.mp4', fit: 'cover', muted: true, loop: true },
+        background: {
+          kind: 'video',
+          src: 'media://bg-b.mp4',
+          fit: 'cover',
+          muted: true,
+          loop: true
+        },
         rev: 2
       };
 
@@ -415,13 +463,19 @@ describe('OutputView', () => {
       // Switching bg A -> bg B keeps A mounted underneath (outgoing opacity 1) while B decodes at opacity 0
       rerender(<OutputView state={state_b} />);
 
-      const active_wrap = container.querySelector('[data-layer="background"] [data-bg-role="active"]');
-      const outgoing_wrap = container.querySelector('[data-layer="background"] [data-bg-role="outgoing"]');
+      const active_wrap = container.querySelector(
+        '[data-layer="background"] [data-bg-role="active"]'
+      );
+      const outgoing_wrap = container.querySelector(
+        '[data-layer="background"] [data-bg-role="outgoing"]'
+      );
       expect(active_wrap).not.toBeNull();
       expect(outgoing_wrap).not.toBeNull();
       expect((active_wrap as HTMLElement).style.opacity).toBe('0');
       expect((outgoing_wrap as HTMLElement).style.opacity).toBe('1');
       expect(outgoing_wrap?.querySelector('video')).toHaveAttribute('src', 'media://bg-a.mp4');
+      // Same DOM node: a remounted <video> reloads from scratch and paints blank frames (visible blink).
+      expect(outgoing_wrap?.querySelector('video')).toBe(initial_video);
       expect(active_wrap?.querySelector('video')).toHaveAttribute('src', 'media://bg-b.mp4');
 
       // Once incoming B decodes & fires loadedData, B fades in cleanly to opacity 1
@@ -431,27 +485,243 @@ describe('OutputView', () => {
         if (incoming_video) {
           fireEvent.loadedData(incoming_video);
         }
-        vi.advanceTimersByTime(20);
+        vi.advanceTimersByTime(40);
       });
 
       expect((active_wrap as HTMLElement).style.opacity).toBe('1');
+      // Solid-then-remove: outgoing A stays fully opaque underneath while B fades in on top
+      expect((outgoing_wrap as HTMLElement).style.opacity).toBe('1');
+      expect((active_wrap as HTMLElement).style.zIndex).toBe('1');
+      expect((outgoing_wrap as HTMLElement).style.zIndex).toBe('0');
+      expect((active_wrap as HTMLElement).style.transitionDuration).toBe('300ms');
 
       // After transition duration elapses, outgoing A unmounts cleanly leaving only B
       act(() => {
         vi.advanceTimersByTime(350);
       });
-      expect(container.querySelector('[data-layer="background"] [data-bg-role="outgoing"]')).toBeNull();
-      expect(container.querySelector('[data-layer="background"] [data-bg-role="active"] video')).toHaveAttribute(
-        'src',
-        'media://bg-b.mp4'
-      );
+      expect(
+        container.querySelector('[data-layer="background"] [data-bg-role="outgoing"]')
+      ).toBeNull();
+      expect(
+        container.querySelector('[data-layer="background"] [data-bg-role="active"] video')
+      ).toHaveAttribute('src', 'media://bg-b.mp4');
 
-      // Clearing background clears immediately without holding outgoing layer
+      // Clearing background fades the previous background out (1 -> 0) instead of snapping, then unmounts
+      const live_b_video = container.querySelector('[data-layer="background"] video');
       rerender(<OutputView state={{ ...state_b, background: null, rev: 3 }} />);
-      expect(container.querySelector('[data-layer="background"] [data-bg-role="outgoing"]')).toBeNull();
+      const fading = container.querySelector(
+        '[data-layer="background"] [data-bg-role="fading-out"]'
+      );
+      expect(fading).not.toBeNull();
+      expect(fading?.querySelector('video')).toBe(live_b_video);
+      expect((fading as HTMLElement).style.opacity).toBe('1');
+      act(() => {
+        vi.advanceTimersByTime(40);
+      });
+      expect((fading as HTMLElement).style.opacity).toBe('0');
+      act(() => {
+        vi.advanceTimersByTime(350);
+      });
       expect(container.querySelector('[data-layer="background"] video')).toBeNull();
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('fades_a_background_in_from_empty_black_after_it_is_decoded_and_painted', () => {
+    vi.useFakeTimers();
+    const empty = createInitialOutputState();
+    const { container, rerender } = render(<OutputView state={empty} />);
+    expect(container.querySelector('[data-layer="background"] img')).toBeNull();
+
+    rerender(
+      <OutputView
+        state={{ ...empty, background: { kind: 'image', src: 'media://sunrise.jpg' }, rev: 1 }}
+      />
+    );
+    const active = container.querySelector('[data-layer="background"] [data-bg-role="active"]');
+    expect(active).not.toBeNull();
+    expect((active as HTMLElement).style.opacity).toBe('0');
+    expect(container.querySelector('[data-bg-role="outgoing"]')).toBeNull();
+
+    act(() => {
+      fireEvent.load(active?.querySelector('img') as HTMLImageElement);
+      vi.advanceTimersByTime(40);
+    });
+    expect((active as HTMLElement).style.opacity).toBe('1');
+  });
+
+  it('cross_dissolves_text_content_simultaneously_while_unchanged_backgrounds_stay_mounted', () => {
+    vi.useFakeTimers();
+    const base: OutputState = {
+      ...createInitialOutputState(),
+      background: { kind: 'video', src: 'media://global-bg.mp4' },
+      backgroundSource: 'media'
+    };
+    const state_1 = makeSlideState('slide-1', ['Verse 1 Line'], 1, base);
+    const { container, rerender } = render(<OutputView state={state_1} />);
+    const bg_before = container.querySelector('[data-layer="background"] video');
+    expect(bg_before).not.toBeNull();
+    expect(container.querySelector('[data-content-role="outgoing"]')).toBeNull();
+    expect(roleStyle(container, '[data-content-role="active"]').opacity).toBe('1');
+
+    rerender(<OutputView state={makeSlideState('slide-2', ['Verse 2 Line'], 2, base)} />);
+    const outgoing = '[data-content-role="outgoing"]';
+    const active = '[data-content-role="active"]';
+    expect(container.querySelector(outgoing)).toHaveTextContent('Verse 1 Line');
+    expect(container.querySelector(active)).toHaveTextContent('Verse 2 Line');
+    expect(screen.getByTestId('output-content-lines')).toHaveTextContent('Verse 2 Line');
+    expect(roleStyle(container, outgoing).opacity).toBe('1');
+    expect(roleStyle(container, active).opacity).toBe('0');
+    expect(roleStyle(container, outgoing).transitionDuration).toBe('300ms');
+    expect(roleStyle(container, active).transitionDuration).toBe('300ms');
+
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
+    // Same period: incoming 0 -> 1 while outgoing 1 -> 0
+    expect(roleStyle(container, outgoing).opacity).toBe('0');
+    expect(roleStyle(container, active).opacity).toBe('1');
+
+    act(() => {
+      vi.advanceTimersByTime(350);
+    });
+    expect(container.querySelector(outgoing)).toBeNull();
+    expect(container.querySelector('[data-layer="background"] video')).toBe(bg_before);
+  });
+
+  it('keeps_played_and_slide_owned_backgrounds_visible_while_clear_hides_text', () => {
+    const live: OutputState = {
+      ...makeSlideState('slide-1', ['Amazing grace'], 1),
+      background: { kind: 'image', src: 'media://played-bg.png', fit: 'cover' },
+      backgroundSource: 'media'
+    };
+    const { container, rerender } = render(<OutputView state={instant(live)} />);
+    rerender(<OutputView state={instant({ ...live, showState: 'clear', rev: 2 })} />);
+
+    const bg_img = container.querySelector('[data-layer="background"] [data-bg-role="active"] img');
+    expect(bg_img).toHaveAttribute('src', 'media://played-bg.png');
+    expect((bg_img?.parentElement as HTMLElement).style.opacity).toBe('1');
+    expect(screen.queryByTestId('output-content-lines')).toBeNull();
+  });
+
+  it('fades_content_out_on_clear_and_back_in_when_programmed_again', () => {
+    vi.useFakeTimers();
+    const live = makeSlideState('slide-1', ['Amazing grace'], 1);
+    const { container, rerender } = render(<OutputView state={live} />);
+
+    rerender(<OutputView state={{ ...live, showState: 'clear', rev: 2 }} />);
+    expect(roleStyle(container, '[data-content-role="outgoing"]').opacity).toBe('1');
+    expect(container.querySelector('[data-content-role="active"]')).toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
+    expect(roleStyle(container, '[data-content-role="outgoing"]').opacity).toBe('0');
+    act(() => {
+      vi.advanceTimersByTime(350);
+    });
+    expect(container.querySelector('[data-content-role]')).toBeNull();
+
+    rerender(<OutputView state={{ ...live, showState: 'program', rev: 3 }} />);
+    expect(roleStyle(container, '[data-content-role="active"]').opacity).toBe('0');
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
+    expect(roleStyle(container, '[data-content-role="active"]').opacity).toBe('1');
+  });
+
+  it('fades_black_over_held_layers_then_reveals_instantly_under_the_fading_black_overlay', () => {
+    vi.useFakeTimers();
+    const live = makeSlideState('slide-1', ['Holy holy holy'], 1);
+    const { container, rerender } = render(<OutputView state={live} />);
+
+    rerender(<OutputView state={{ ...live, showState: 'black', rev: 2 }} />);
+    expect(roleStyle(container, '[data-black-role="active"]').opacity).toBe('0');
+    // Held: lyrics stay fully opaque beneath the fading black so there is no brightness dip
+    expect(roleStyle(container, '[data-content-role="outgoing"]').opacity).toBe('1');
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
+    expect(screen.getByTestId('output-black-layer').style.opacity).toBe('1');
+    expect(roleStyle(container, '[data-content-role="outgoing"]').opacity).toBe('1');
+    act(() => {
+      vi.advanceTimersByTime(350);
+    });
+    expect(container.querySelector('[data-content-role]')).toBeNull();
+
+    // Leaving black: lyrics appear immediately underneath while the black overlay fades 1 -> 0
+    rerender(<OutputView state={{ ...live, showState: 'program', rev: 3 }} />);
+    expect(roleStyle(container, '[data-content-role="active"]').opacity).toBe('1');
+    expect(roleStyle(container, '[data-black-role="outgoing"]').opacity).toBe('1');
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
+    expect(roleStyle(container, '[data-black-role="outgoing"]').opacity).toBe('0');
+    act(() => {
+      vi.advanceTimersByTime(350);
+    });
+    expect(container.querySelector('[data-black-role]')).toBeNull();
+  });
+
+  it('renders_configured_logoMedia_or_fallback_badge_with_a_logo_fade', () => {
+    vi.useFakeTimers();
+    const live = makeSlideState('slide-1', ['Hello'], 1);
+    const { container, rerender } = render(<OutputView state={live} />);
+
+    rerender(<OutputView state={{ ...live, showState: 'logo', rev: 2 }} />);
+    const badge_layer = screen.getByTestId('output-logo-layer');
+    expect(badge_layer).toHaveTextContent('LOGO');
+    expect(badge_layer.style.opacity).toBe('0');
+    act(() => {
+      vi.advanceTimersByTime(40);
+    });
+    expect(screen.getByTestId('output-logo-layer').style.opacity).toBe('1');
+
+    rerender(
+      <OutputView
+        state={{
+          ...live,
+          showState: 'logo',
+          logoMedia: { kind: 'image', src: 'media://church-logo.png', fit: 'contain' },
+          rev: 3
+        }}
+      />
+    );
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    const logo_img = container.querySelector('[data-testid="output-logo-layer"] img');
+    expect(logo_img).toHaveAttribute('src', 'media://church-logo.png');
+    expect((logo_img as HTMLImageElement).style.objectFit).toBe('contain');
+  });
+
+  it('skips_all_fades_for_transition_none_reduced_motion_and_thumbnails', () => {
+    const slide_a = makeSlideState('slide-a', ['A line'], 1);
+    const slide_b = makeSlideState('slide-b', ['B line'], 2);
+
+    // transition type none
+    const none_view = render(<OutputView state={instant(slide_a)} />);
+    none_view.rerender(<OutputView state={instant(slide_b)} />);
+    expect(none_view.container.querySelector('[data-content-role="outgoing"]')).toBeNull();
+    expect(screen.getByTestId('output-content-lines')).toHaveTextContent('B line');
+    none_view.unmount();
+
+    // thumbnails never animate
+    const thumb_view = render(<OutputView state={slide_a} isThumbnail />);
+    thumb_view.rerender(<OutputView state={slide_b} isThumbnail />);
+    expect(thumb_view.container.querySelector('[data-content-role="outgoing"]')).toBeNull();
+    thumb_view.unmount();
+
+    // prefers-reduced-motion
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('prefers-reduced-motion'),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    }));
+    const reduced_view = render(<OutputView state={slide_a} />);
+    reduced_view.rerender(<OutputView state={slide_b} />);
+    expect(reduced_view.container.querySelector('[data-content-role="outgoing"]')).toBeNull();
+    expect(screen.getByTestId('output-content-lines')).toHaveTextContent('B line');
   });
 });

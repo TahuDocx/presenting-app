@@ -11,10 +11,10 @@ import IconSun from '@tabler/icons-react/icons/IconSun';
 import IconX from '@tabler/icons-react/icons/IconX';
 import { useMemo } from 'react';
 import type { PresenterBridge } from '../../../shared/ipc';
-import type { AppInfo, StudioMode } from '../../../shared/types';
+import { formatShortcutLabel } from '../../../shared/shortcuts';
+import type { AppInfo, ShortcutActionId, StudioMode } from '../../../shared/types';
 import { isMacPlatform } from '../../lib/platform';
 import { useControlStore } from '../../model/stores/control-store';
-import { useOutputStore } from '../../model/stores/output-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Badge, Button, Divider, IconButton, Menubar, Tabs } from '../ui';
@@ -54,14 +54,22 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const openImportSongModal = useControlStore((s) => s.openImportSongModal);
   const openNewSongModal = useControlStore((s) => s.openNewSongModal);
   const triggerForcedIpcError = useControlStore((s) => s.triggerForcedIpcError);
+  const shortcuts = useControlStore((s) => s.shortcuts);
+  const setShortcutsModalOpen = useControlStore((s) => s.setShortcutsModalOpen);
+  const dispatchShortcutAction = useControlStore((s) => s.dispatchShortcutAction);
   const theme = useSettingsStore((s) => s.library.theme);
   const error_log = useToastsStore((s) => s.errorLog);
 
   const is_mac = isMacPlatform(platformOverride ?? appInfo?.platform);
   const mod_key = is_mac ? 'Cmd' : 'Ctrl';
 
-  const menus: MenubarMenuSpec[] = useMemo(
-    () => [
+  const menus: MenubarMenuSpec[] = useMemo(() => {
+    // Menu badges show the first live binding so rebinding in the Shortcut Recorder updates menus too.
+    const keyFor = (action_id: ShortcutActionId): string | undefined => {
+      const binding = shortcuts.bindings[action_id][0];
+      return binding ? formatShortcutLabel(binding, is_mac) : undefined;
+    };
+    return [
       {
         id: 'file',
         label: 'File',
@@ -76,7 +84,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
           {
             id: 'file-new-song',
             label: 'New Song',
-            shortcut: `${mod_key}+N`,
+            shortcut: keyFor('newSong'),
             onSelect: () => {
               openNewSongModal();
             }
@@ -102,7 +110,15 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
         label: 'Edit',
         items: [
           { id: 'edit-undo', label: 'Undo', shortcut: `${mod_key}+Z`, disabled: true },
-          { id: 'edit-redo', label: 'Redo', shortcut: `${mod_key}+Shift+Z`, disabled: true }
+          { id: 'edit-redo', label: 'Redo', shortcut: `${mod_key}+Shift+Z`, disabled: true },
+          { type: 'separator', id: 'edit-sep-1' },
+          {
+            id: 'edit-keyboard-shortcuts',
+            label: 'Keyboard Shortcuts…',
+            onSelect: () => {
+              setShortcutsModalOpen(true);
+            }
+          }
         ]
       },
       {
@@ -134,7 +150,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
           {
             id: 'view-toggle-bottom-bin',
             label: 'Toggle Bottom Bin',
-            shortcut: `${mod_key}+J`,
+            shortcut: keyFor('toggleBottomBin'),
             onSelect: () => {
               void toggleBottomBin();
             }
@@ -155,31 +171,35 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
           {
             id: 'pres-clear',
             label: 'Clear',
+            shortcut: keyFor('toggleClear'),
             onSelect: () => {
-              useOutputStore.getState().setOutput({ showState: 'clear' });
+              dispatchShortcutAction('toggleClear');
             }
           },
           {
             id: 'pres-black',
             label: 'Black',
+            shortcut: keyFor('toggleBlack'),
             onSelect: () => {
-              useOutputStore.getState().setOutput({ showState: 'black' });
+              dispatchShortcutAction('toggleBlack');
             }
           },
           {
             id: 'pres-logo',
             label: 'Logo',
+            shortcut: keyFor('toggleLogo'),
             onSelect: () => {
-              useOutputStore.getState().setOutput({ showState: 'logo' });
+              dispatchShortcutAction('toggleLogo');
             }
           },
           { type: 'separator', id: 'pres-sep-1' },
           {
             id: 'pres-clear-all',
             label: 'Clear All',
+            shortcut: keyFor('clearAll'),
             danger: true,
             onSelect: () => {
-              useOutputStore.getState().resetOutput();
+              dispatchShortcutAction('clearAll');
             }
           }
         ]
@@ -191,7 +211,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
           {
             id: 'win-toggle-output',
             label: 'Toggle Output',
-            shortcut: 'F2',
+            shortcut: keyFor('toggleOutputWindow'),
             onSelect: () => {
               toggleOutputWindow('output');
             }
@@ -199,7 +219,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
           {
             id: 'win-toggle-stage',
             label: 'Toggle Stage',
-            shortcut: 'F3',
+            shortcut: keyFor('toggleStageWindow'),
             onSelect: () => {
               toggleOutputWindow('stage');
             }
@@ -207,7 +227,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
           {
             id: 'win-toggle-confidence',
             label: 'Toggle Confidence',
-            shortcut: 'F4',
+            shortcut: keyFor('toggleConfidenceWindow'),
             onSelect: () => {
               toggleOutputWindow('confidence');
             }
@@ -234,19 +254,22 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
           }
         ]
       }
-    ],
-    [
-      mod_key,
-      onOpenErrorLog,
-      openImportSongModal,
-      openNewSongModal,
-      setMode,
-      toggleBottomBin,
-      toggleOutputWindow,
-      toggleTheme,
-      triggerForcedIpcError
-    ]
-  );
+    ];
+  }, [
+    dispatchShortcutAction,
+    is_mac,
+    mod_key,
+    onOpenErrorLog,
+    openImportSongModal,
+    openNewSongModal,
+    setMode,
+    setShortcutsModalOpen,
+    shortcuts,
+    toggleBottomBin,
+    toggleOutputWindow,
+    toggleTheme,
+    triggerForcedIpcError
+  ]);
 
   return (
     <header
@@ -331,7 +354,9 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
           className="studio-theme-toggle"
           label={theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
           data-testid="theme-toggle"
-          icon={theme === 'dark' ? <IconSun size={14} stroke={2} /> : <IconMoon size={14} stroke={2} />}
+          icon={
+            theme === 'dark' ? <IconSun size={14} stroke={2} /> : <IconMoon size={14} stroke={2} />
+          }
           onClick={() => {
             void toggleTheme();
           }}

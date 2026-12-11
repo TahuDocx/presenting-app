@@ -22,6 +22,8 @@ import type {
   SaveSongInput,
   SectionTypeDef,
   ServiceItem,
+  ShortcutArrowPreset,
+  ShortcutsConfig,
   ServicePlaylist,
   Settings,
   Song,
@@ -41,6 +43,9 @@ export const IPC_CHANNELS = {
   SETTINGS_SAVE_LIBRARY: 'settings:saveLibrary',
   SECTION_TYPES_GET: 'sectionTypes:get',
   SECTION_TYPES_SAVE: 'sectionTypes:save',
+  SHORTCUTS_GET: 'shortcuts:get',
+  SHORTCUTS_SAVE: 'shortcuts:save',
+  SHORTCUTS_RESET: 'shortcuts:reset',
   SONGS_LIST: 'songs:list',
   SONGS_READ: 'songs:read',
   SONGS_SAVE: 'songs:save',
@@ -88,6 +93,9 @@ export interface PresenterBridge {
   saveLibrarySettings(patch: Partial<LibrarySettings>): Promise<IpcResult<LibrarySettings>>;
   getSectionTypes(): Promise<IpcResult<SectionTypeDef[]>>;
   saveSectionTypes(types: SectionTypeDef[]): Promise<IpcResult<SectionTypeDef[]>>;
+  getShortcuts(): Promise<IpcResult<ShortcutsConfig>>;
+  saveShortcuts(config: ShortcutsConfig): Promise<IpcResult<ShortcutsConfig>>;
+  resetShortcuts(preset?: ShortcutArrowPreset): Promise<IpcResult<ShortcutsConfig>>;
   listSongs(): Promise<IpcResult<SongListResult>>;
   readSong(slug: string): Promise<IpcResult<Song>>;
   saveSong(input: SaveSongInput): Promise<IpcResult<Song>>;

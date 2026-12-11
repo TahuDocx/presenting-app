@@ -31,6 +31,7 @@ export interface OutputStoreState {
   ) => void;
   setBackground: (background: BackgroundSpec | null, options?: PresentSlideOptions) => void;
   setEmptyBackground: (empty_background: BackgroundSpec | null) => void;
+  setLogoMedia: (logo_media: BackgroundSpec | null) => void;
   setBackgroundPriority: (priority: BackgroundPriority) => void;
   clearLayer: (target: ClearLayerTarget) => void;
   resetOutput: () => void;
@@ -193,6 +194,10 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
 
   setEmptyBackground: (empty_background) => {
     commitAndBroadcast(set, get, () => ({ emptyBackground: empty_background }));
+  },
+
+  setLogoMedia: (logo_media) => {
+    commitAndBroadcast(set, get, () => ({ logoMedia: logo_media }));
   },
 
   setBackgroundPriority: (priority) => {

@@ -204,4 +204,29 @@ describe('computeNextSlideAction', () => {
     });
     expect(computeNextSlideAction(slides, 3, 'next-group', 'stop')).toEqual({ action: 'stop' });
   });
+
+  it('handles_prev_group_jumping_to_previous_section_start_or_current_section_start', () => {
+    // From Bridge (3) -> Chorus start (2)
+    expect(computeNextSlideAction(slides, 3, 'prev-group', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 2
+    });
+    // From Chorus (2) -> Verse 1 start (0)
+    expect(computeNextSlideAction(slides, 2, 'prev-group', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 0
+    });
+    // From second slide inside Verse 1 (1) -> start of Verse 1 (0)
+    expect(computeNextSlideAction(slides, 1, 'prev-group', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 0
+    });
+    // From first slide (0) -> stop
+    expect(computeNextSlideAction(slides, 0, 'prev-group', 'stop')).toEqual({ action: 'stop' });
+    // No live slide yet -> slide 0
+    expect(computeNextSlideAction(slides, null, 'prev-group', 'stop')).toEqual({
+      action: 'present',
+      targetIndex: 0
+    });
+  });
 });

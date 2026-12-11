@@ -12,9 +12,15 @@ import type {
   MachineSettings,
   OutputState,
   SectionTypeDef,
-  Settings
+  Settings,
+  ShortcutArrowPreset,
+  ShortcutsConfig
 } from '../../../src/shared/types';
-import { DEFAULT_DEMO_DECK, useControlStore } from '../../../src/renderer/model/stores/control-store';
+import { createDefaultShortcutsConfig } from '../../../src/shared/shortcuts';
+import {
+  DEFAULT_DEMO_DECK,
+  useControlStore
+} from '../../../src/renderer/model/stores/control-store';
 import { useOutputStore } from '../../../src/renderer/model/stores/output-store';
 import {
   DEFAULT_LIBRARY_FALLBACK,
@@ -25,11 +31,19 @@ import { useToastsStore } from '../../../src/renderer/model/stores/toasts-store'
 
 function installControlMocks(): {
   getSettings: ReturnType<typeof vi.fn<() => Promise<IpcResult<Settings>>>>;
-  saveMachineSettings: ReturnType<typeof vi.fn<(patch: Partial<MachineSettings>) => Promise<IpcResult<MachineSettings>>>>;
-  saveLibrarySettings: ReturnType<typeof vi.fn<(patch: Partial<LibrarySettings>) => Promise<IpcResult<LibrarySettings>>>>;
-  broadcastOutput: ReturnType<typeof vi.fn<(state: OutputState) => Promise<IpcResult<OutputState>>>>;
+  saveMachineSettings: ReturnType<
+    typeof vi.fn<(patch: Partial<MachineSettings>) => Promise<IpcResult<MachineSettings>>>
+  >;
+  saveLibrarySettings: ReturnType<
+    typeof vi.fn<(patch: Partial<LibrarySettings>) => Promise<IpcResult<LibrarySettings>>>
+  >;
+  broadcastOutput: ReturnType<
+    typeof vi.fn<(state: OutputState) => Promise<IpcResult<OutputState>>>
+  >;
   forceTestError: ReturnType<typeof vi.fn<() => Promise<IpcResult<void>>>>;
-  logError: ReturnType<typeof vi.fn<(message: string, detail?: string) => Promise<IpcResult<void>>>>;
+  logError: ReturnType<
+    typeof vi.fn<(message: string, detail?: string) => Promise<IpcResult<void>>>
+  >;
 } {
   const getSettings = vi.fn(async (): Promise<IpcResult<Settings>> => ({
     ok: true,
@@ -392,9 +406,10 @@ describe('useControlStore', () => {
       { id: 'verse', label: 'Verse', colorToken: '--section-verse', customColor: '#112233' },
       { id: 'other', label: 'Other', colorToken: '--section-other' }
     ];
-    const getSectionTypes = vi.fn(
-      async (): Promise<IpcResult<SectionTypeDef[]>> => ({ ok: true, data: custom_types })
-    );
+    const getSectionTypes = vi.fn(async (): Promise<IpcResult<SectionTypeDef[]>> => ({
+      ok: true,
+      data: custom_types
+    }));
     const saveSectionTypes = vi.fn(
       async (types: SectionTypeDef[]): Promise<IpcResult<SectionTypeDef[]>> => ({
         ok: true,
@@ -457,5 +472,136 @@ describe('useControlStore', () => {
     useOutputStore.getState().setOutput({ showState: 'logo' });
     useControlStore.getState().presentSlideAt(5, { releaseClear: true });
     expect(useOutputStore.getState().outputState.showState).toBe('logo');
+  });
+});
+
+describe('useControlStore M6 shortcuts & show states', () => {
+  let mocks: ReturnType<typeof installControlMocks>;
+  let saveShortcuts: ReturnType<
+    typeof vi.fn<(config: ShortcutsConfig) => Promise<IpcResult<ShortcutsConfig>>>
+  >;
+
+  beforeEach(() => {
+    mocks = installControlMocks();
+    const stored = createDefaultShortcutsConfig('leftRight');
+    stored.bindings.toggleClear = ['Mod+Shift+C'];
+    saveShortcuts = vi.fn(async (config: ShortcutsConfig): Promise<IpcResult<ShortcutsConfig>> => ({
+      ok: true,
+      data: config
+    }));
+    Object.assign(window.presenter as unknown as Partial<PresenterBridge>, {
+      getShortcuts: vi.fn(async (): Promise<IpcResult<ShortcutsConfig>> => ({
+        ok: true,
+        data: stored
+      })),
+      saveShortcuts,
+      resetShortcuts: vi.fn(
+        async (preset?: ShortcutArrowPreset): Promise<IpcResult<ShortcutsConfig>> => ({
+          ok: true,
+          data: createDefaultShortcutsConfig(preset ?? 'leftRight')
+        })
+      )
+    });
+    useControlStore.getState().reset();
+    useSettingsStore.getState().reset();
+    useToastsStore.getState().reset();
+    useOutputStore.getState().resetOutput();
+  });
+
+  it('initializeStudio_loads_shortcuts_and_seeds_logoMedia_into_output_state', async () => {
+    await useControlStore.getState().initializeStudio();
+
+    expect(useControlStore.getState().shortcuts.bindings.toggleClear).toEqual(['Mod+Shift+C']);
+    expect(useOutputStore.getState().outputState.logoMedia).toMatchObject({
+      kind: 'image',
+      src: 'media://church-logo.png'
+    });
+  });
+
+  it('setShortcutArrowPreset_and_resetShortcuts_persist_through_ipc', async () => {
+    await useControlStore.getState().setShortcutArrowPreset('upDown');
+    expect(saveShortcuts).toHaveBeenCalledTimes(1);
+    expect(useControlStore.getState().shortcuts.arrowPreset).toBe('upDown');
+    expect(useControlStore.getState().shortcuts.bindings.nextSlide).toEqual(['Space', 'ArrowDown']);
+
+    await useControlStore.getState().resetShortcuts();
+    expect(useControlStore.getState().shortcuts.arrowPreset).toBe('leftRight');
+    expect(useControlStore.getState().shortcuts.bindings.nextSlide).toEqual([
+      'Space',
+      'ArrowRight'
+    ]);
+  });
+
+  it('saveShortcuts_reports_toast_and_keeps_previous_keymap_on_ipc_failure', async () => {
+    saveShortcuts.mockResolvedValueOnce({
+      ok: false,
+      error: { code: 'INTERNAL', message: 'disk full' }
+    });
+    const before = useControlStore.getState().shortcuts;
+    await useControlStore.getState().saveShortcuts(createDefaultShortcutsConfig('upDown'));
+    expect(useControlStore.getState().shortcuts).toBe(before);
+    expect(useToastsStore.getState().toasts.length).toBeGreaterThan(0);
+  });
+
+  it('dispatchShortcutAction_toggles_black_logo_clear_and_clearAll', () => {
+    const dispatch = useControlStore.getState().dispatchShortcutAction;
+    dispatch('toggleBlack');
+    expect(useOutputStore.getState().outputState.showState).toBe('black');
+    dispatch('toggleBlack');
+    expect(useOutputStore.getState().outputState.showState).toBe('program');
+
+    dispatch('toggleLogo');
+    expect(useOutputStore.getState().outputState.showState).toBe('logo');
+    dispatch('toggleClear');
+    expect(useOutputStore.getState().outputState.clearHeld).toBe(true);
+    expect(useOutputStore.getState().outputState.showState).toBe('logo');
+
+    dispatch('clearAll');
+    const state = useOutputStore.getState().outputState;
+    expect(state.showState).toBe('program');
+    expect(state.clearHeld).toBe(false);
+    expect(state.cleared).toEqual({
+      bg: true,
+      content: true,
+      message: true,
+      overlay: true,
+      audio: true
+    });
+  });
+
+  it('dispatchShortcutAction_drives_navigation_sections_windows_and_placeholders', () => {
+    const dispatch = useControlStore.getState().dispatchShortcutAction;
+    dispatch('nextSlide');
+    expect(useControlStore.getState().activeSlideIndex).toBe(0);
+    dispatch('jumpSection3');
+    expect(useControlStore.getState().activeSlideIndex).toBe(3);
+    dispatch('nextSlide');
+    expect(useControlStore.getState().activeSlideIndex).toBe(4);
+    dispatch('prevGroup');
+    expect(useControlStore.getState().activeSlideIndex).toBe(3);
+    dispatch('prevSlide');
+    expect(useControlStore.getState().activeSlideIndex).toBe(2);
+    dispatch('jumpSection9');
+    expect(useControlStore.getState().activeSlideIndex).toBe(2);
+
+    dispatch('toggleStageWindow');
+    expect(useControlStore.getState().outputsOpen.stage).toBe(true);
+    dispatch('newSong');
+    expect(useControlStore.getState().newSongModalOpen).toBe(true);
+    dispatch('countdownStartPause');
+    expect(useControlStore.getState().statusMessage).toMatch(/M18/);
+  });
+
+  it('setLogoMedia_persists_library_setting_and_updates_output_logo_and_empty_background', async () => {
+    await useControlStore.getState().initializeStudio();
+    await useControlStore.getState().setLogoMedia('media://new-logo.mp4');
+
+    expect(mocks.saveLibrarySettings).toHaveBeenCalledWith({ logoMedia: 'media://new-logo.mp4' });
+    const state = useOutputStore.getState().outputState;
+    expect(state.logoMedia).toMatchObject({ kind: 'video', src: 'media://new-logo.mp4' });
+    expect(state.emptyBackground).toMatchObject({ src: 'media://new-logo.mp4' });
+
+    await useControlStore.getState().setLogoMedia(null);
+    expect(useOutputStore.getState().outputState.logoMedia).toBeNull();
   });
 });

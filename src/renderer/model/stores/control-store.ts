@@ -24,11 +24,18 @@ import type {
   Slide,
   Song,
   SongEmptySlideMode,
+  ShortcutActionId,
+  ShortcutArrowPreset,
+  ShortcutsConfig,
   SongSummary,
   StudioMode,
   UpdateSongPropertiesInput
 } from '../../../shared/types';
-import { resolveEmptyBackground } from '../../../shared/types';
+import { resolveEmptyBackground, resolveLogoMedia } from '../../../shared/types';
+import {
+  applyArrowPresetToShortcuts,
+  createDefaultShortcutsConfig
+} from '../../../shared/shortcuts';
 import {
   DEFAULT_SECTION_TYPES,
   buildFlatDeckSlides,
@@ -60,6 +67,7 @@ import {
 } from '../data/playlists';
 import { formatVerseRangeRef, versesToDeckItem } from '../data/scripture';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
+import { fetchShortcuts, persistShortcuts, resetShortcutsViaIpc } from '../data/shortcuts';
 import {
   createSongViaIpc,
   deleteSongViaIpc,
@@ -188,7 +196,16 @@ export interface ControlStoreState {
   importSongDraft: ImportSongDraft | null;
   newSongModalOpen: boolean;
   songPropertiesTarget: Song | null;
+  shortcuts: ShortcutsConfig;
+  shortcutsModalOpen: boolean;
   initializeStudio: () => Promise<void>;
+  loadShortcuts: () => Promise<void>;
+  saveShortcuts: (config: ShortcutsConfig) => Promise<void>;
+  setShortcutArrowPreset: (preset: ShortcutArrowPreset) => Promise<void>;
+  resetShortcuts: () => Promise<void>;
+  setShortcutsModalOpen: (open: boolean) => void;
+  dispatchShortcutAction: (action_id: ShortcutActionId) => void;
+  setLogoMedia: (logo_media: string | null) => Promise<void>;
   loadSectionTypes: () => Promise<void>;
   saveSectionTypes: (types: SectionTypeDef[]) => Promise<void>;
   loadSongs: () => Promise<void>;
@@ -253,7 +270,7 @@ export interface ControlStoreState {
   revealSong: (slug: string) => Promise<void>;
   setActiveDeck: (deck: DeckItem | null) => void;
   presentSlideAt: (index: number, options?: PresentSlideOptions) => void;
-  stepSlide: (direction: 'prev' | 'next' | 'next-group') => void;
+  stepSlide: (direction: 'prev' | 'next' | 'next-group' | 'prev-group') => void;
   jumpToSection: (section_id: string) => void;
   setSectionType: (section_id: string, type_id: string) => void;
   duplicateSlide: (slide_id: string) => void;
@@ -366,6 +383,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   importSongDraft: null,
   newSongModalOpen: false,
   songPropertiesTarget: null,
+  shortcuts: createDefaultShortcutsConfig('leftRight'),
+  shortcutsModalOpen: false,
 
   initializeStudio: async () => {
     const res = await useSettingsStore.getState().loadSettings();
@@ -378,7 +397,12 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     output_store.setEmptyBackground(
       resolveEmptyBackground(library.emptyBackground, library.logoMedia)
     );
+    output_store.setLogoMedia(resolveLogoMedia(library.logoMedia));
     output_store.setBackgroundPriority(library.backgroundPriority);
+
+    if (typeof getPresenterBridge()?.getShortcuts === 'function') {
+      await get().loadShortcuts();
+    }
 
     if (getPresenterBridge()?.getSectionTypes) {
       await get().loadSectionTypes();
@@ -392,6 +416,125 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     if (getPresenterBridge()?.listPlaylists) {
       await get().loadPlaylists();
     }
+  },
+
+  loadShortcuts: async () => {
+    const res = await fetchShortcuts();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to load keyboard shortcuts');
+      return;
+    }
+    set({ shortcuts: res.data });
+  },
+
+  saveShortcuts: async (config) => {
+    const res = await persistShortcuts(config);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save keyboard shortcuts');
+      return;
+    }
+    set({ shortcuts: res.data });
+  },
+
+  setShortcutArrowPreset: async (preset) => {
+    await get().saveShortcuts(applyArrowPresetToShortcuts(get().shortcuts, preset));
+  },
+
+  resetShortcuts: async () => {
+    const res = await resetShortcutsViaIpc('leftRight');
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to reset keyboard shortcuts');
+      return;
+    }
+    set({ shortcuts: res.data });
+  },
+
+  setShortcutsModalOpen: (open) => {
+    set({ shortcutsModalOpen: open });
+  },
+
+  dispatchShortcutAction: (action_id) => {
+    const output_store = useOutputStore.getState();
+
+    switch (action_id) {
+      case 'nextSlide':
+        get().stepSlide('next');
+        return;
+      case 'prevSlide':
+        get().stepSlide('prev');
+        return;
+      case 'nextGroup':
+        get().stepSlide('next-group');
+        return;
+      case 'prevGroup':
+        get().stepSlide('prev-group');
+        return;
+      case 'toggleBlack':
+        output_store.toggleScreenOverride('black');
+        return;
+      case 'toggleLogo':
+        output_store.toggleScreenOverride('logo');
+        return;
+      case 'toggleClear':
+        output_store.toggleClearHold();
+        return;
+      case 'clearAll': {
+        // Clear All also releases Black/Logo/Clear holds so the next slide goes straight to program.
+        const prev = output_store.outputState;
+        if (prev.showState !== 'program' || prev.clearHeld) {
+          output_store.setOutput({ showState: 'program', clearHeld: false });
+        }
+        output_store.clearLayer('all');
+        return;
+      }
+      case 'toggleBottomBin':
+        void get().toggleBottomBin();
+        return;
+      case 'newSong':
+        get().openNewSongModal();
+        return;
+      case 'toggleOutputWindow':
+        get().toggleOutputWindow('output');
+        return;
+      case 'toggleStageWindow':
+        get().toggleOutputWindow('stage');
+        return;
+      case 'toggleConfidenceWindow':
+        get().toggleOutputWindow('confidence');
+        return;
+      case 'toggleCountdownOverlay':
+      case 'countdownStartPause':
+      case 'countdownReset':
+        set({ statusMessage: 'Countdown timers arrive in M18' });
+        return;
+      case 'quickTextSlide':
+        set({ statusMessage: 'Quick Text Slide arrives in M23.2' });
+        return;
+      default: {
+        // jumpSection1..9: Nth section start in deck (arrangement) order; missing sections are a no-op.
+        const section_number = Number(action_id.slice('jumpSection'.length));
+        const section_starts = buildFlatDeckSlides(get().activeDeck).filter(
+          (item) => item.isSectionStart
+        );
+        const target = section_starts[section_number - 1];
+        if (target) {
+          get().presentSlideAt(target.flatIndex);
+        }
+      }
+    }
+  },
+
+  setLogoMedia: async (logo_media) => {
+    const res = await useSettingsStore.getState().updateLibrarySettings({ logoMedia: logo_media });
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save logo media');
+      return;
+    }
+    const { library } = useSettingsStore.getState();
+    const output_store = useOutputStore.getState();
+    output_store.setLogoMedia(resolveLogoMedia(logo_media));
+    output_store.setEmptyBackground(resolveEmptyBackground(library.emptyBackground, logo_media));
+    set({ statusMessage: logo_media ? 'Logo media set' : 'Logo media cleared' });
   },
 
   loadSectionTypes: async () => {
@@ -640,7 +783,11 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
 
   handleMediaTranscodeProgress: (progress) => {
     set((state) => {
-      if (progress.status === 'completed' || progress.status === 'cancelled' || progress.status === 'error') {
+      if (
+        progress.status === 'completed' ||
+        progress.status === 'cancelled' ||
+        progress.status === 'error'
+      ) {
         const next_jobs = { ...state.transcodeJobs };
         delete next_jobs[progress.mediaId];
         return { transcodeJobs: next_jobs };
@@ -673,8 +820,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     const valid_playlists = res.data.playlists.filter((pl) => !pl.corrupt);
     if (library.reopenLastOnStartup && valid_playlists.length > 0 && !get().activePlaylist) {
       const preferred_id =
-        machine.lastPlaylistId &&
-        valid_playlists.some((pl) => pl.id === machine.lastPlaylistId)
+        machine.lastPlaylistId && valid_playlists.some((pl) => pl.id === machine.lastPlaylistId)
           ? machine.lastPlaylistId
           : valid_playlists[0].id;
       await get().openPlaylist(preferred_id);
@@ -803,7 +949,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       id: createServiceItemId(),
       kind: media_item.kind === 'audio' ? 'audio' : 'media',
       title: media_item.name,
-      subtitle: media_item.kind === 'image' ? 'Image' : media_item.kind === 'audio' ? 'Audio' : 'Video',
+      subtitle:
+        media_item.kind === 'image' ? 'Image' : media_item.kind === 'audio' ? 'Audio' : 'Video',
       mediaId: media_item.id,
       mediaKind: media_item.kind,
       mediaSrc: media_item.mediaUrl,
@@ -900,7 +1047,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
         ? get().mediaItems.find((m) => m.id === item.mediaId)
         : undefined;
       const media_click_behavior = useSettingsStore.getState().library.mediaClickBehavior;
-      const should_present = Boolean(options?.presentFirst) || media_click_behavior === 'singleClickShow';
+      const should_present =
+        Boolean(options?.presentFirst) || media_click_behavior === 'singleClickShow';
 
       if (matched) {
         set({ previewMediaId: matched.id });
@@ -1005,11 +1153,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       ...original,
       id: createServiceItemId()
     };
-    const next_items = [
-      ...current.items.slice(0, idx + 1),
-      copy,
-      ...current.items.slice(idx + 1)
-    ];
+    const next_items = [...current.items.slice(0, idx + 1), copy, ...current.items.slice(idx + 1)];
     const res = await savePlaylistViaIpc({ ...current, items: next_items });
     if (!res.ok) {
       useToastsStore.getState().reportError(res.error, 'Failed to duplicate service item');
@@ -1703,7 +1847,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   },
 
   toggleBottomBin: async () => {
-    const current_collapsed = useSettingsStore.getState().machine.workspaceLayout.bottomBinCollapsed;
+    const current_collapsed =
+      useSettingsStore.getState().machine.workspaceLayout.bottomBinCollapsed;
     await get().setBottomBinCollapsed(!current_collapsed);
   },
 
@@ -1791,7 +1936,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       importSongModalOpen: false,
       importSongDraft: null,
       newSongModalOpen: false,
-      songPropertiesTarget: null
+      songPropertiesTarget: null,
+      shortcuts: createDefaultShortcutsConfig('leftRight'),
+      shortcutsModalOpen: false
     });
   }
 }));

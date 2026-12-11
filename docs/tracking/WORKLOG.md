@@ -1037,12 +1037,110 @@ Append new entries chronologically at the bottom under `## Entries`:
 - **Next Steps:** Operator tests Preview resizing and media single-click preview / double-click output + `M5-1`..`M5-3` in `npm run dev`, then confirms committing `M5`.
 
 
+### 2026-12-11 09:44 +07:00 — Commit M5 & Scope Per-Layer Fade Transitions into M6
+- **Date & Time:** 2026-12-11 09:44 +07:00
+- **Category:** Decision, Docs, Chore
+- **Feature / Function:** `M5` release commit (`ca6669e`), `M6` Per-Layer Fade Transitions (`OutputView.tsx` spec)
+- **Problem / Request:** Operator requested committing `M5` and adding per-layer fade transitions to `M6` with distinct layer behavior: background transitions on top of the previous background and unmounts the previous only after reaching full solidity, while text transitions simultaneously (`0% -> 100%` incoming and `100% -> 0%` outgoing over the same period).
+- **Goal:** Finalize M5 trackers, land clean M5 commit, and specify both fade transition curves in `M6` docs before implementation.
+- **Details:**
+  - Updated `docs/tracking/STATUS.md` and `docs/tracking/TEST_CASES.md` (`137` renderer Vitest + `58` main Vitest + `16` E2E; `M5-1`..`M5-3` confirmed) and committed `M5` as `ca6669e` (`feat(M5): add media bin, ffmpeg transcode, and service playlists`, 48 files, not pushed).
+  - Updated `docs/specs/PLAN.md` (Section M & `M6` milestone spec), `docs/specs/PHASES.md` (`M6` summary & Phase 1 `[auto]`/`[manual]` gates), and `docs/tracking/STATUS.md` (`Next: M6`) to add per-layer fade transitions:
+    - **Background layer (layer-over, solid-then-remove):** Incoming background fades `0% -> 100%` opacity on top of the outgoing background held at `100%` underneath; outgoing unmounts only after incoming reaches `100%` solid (avoiding any mid-transition black dip), with clean fade-in from empty/black and fade-out on clear.
+    - **Text / Content, Message, Overlay & Show-State layers (simultaneous cross-dissolve):** Incoming fades `0% -> 100%` while outgoing fades `100% -> 0%` simultaneously over the same `durationMs`, keyed independently from unchanged backgrounds.
+  - **Files touched:** `docs/specs/PLAN.md`, `docs/specs/PHASES.md`, `docs/tracking/STATUS.md`, `docs/tracking/WORKLOG.md` (left uncommitted for M6 work/review).
+- **Gaps Still Existing:** M6 code implementation (`OutputView.tsx` text/content cross-dissolve, show-state fades, `shortcuts.json`, Shortcut Recorder UI) not yet started; `M6` doc edits remain intentionally uncommitted.
+- **Why the Gap:** Operator requested committing `M5` and scoping transitions into `M6` spec docs first.
+- **Positives / What Went Well:** Clear separation between background layer-over (already partially built in M5 `OutputView.tsx`) and text/content simultaneous cross-dissolve eliminates mid-transition black dips and instant lyric snaps.
+- **Next Steps:** Confirm starting `M6` implementation (TDD-first for show states, keyboard shortcuts, and per-layer fade transitions).
 
 
+### 2026-12-11 10:10 +07:00 — M6 Partial Progress (Stopped by Operator) & Remaining Work
+- **Date & Time:** 2026-12-11 10:10 +07:00
+- **Category:** Feature (partial), Test, Decision
+- **Feature / Function:** `M6` — Show States, Per-Layer Fade Transitions & Rebindable Keyboard Shortcuts
+- **Problem / Request:** Operator said "go" for `M6` after the gate check, then asked to stop and log what is not done.
+- **Goal:** Record exactly what is built and verified vs. what is still missing so the next session resumes without re-planning.
+- **Details (DONE, TDD red→green, uncommitted):**
+  - **Shared contracts:** `src/shared/types.ts` (`ShortcutArrowPreset`, `ShortcutActionId`, `ShortcutsConfig`, `OutputState.logoMedia`, `resolveLogoMedia`, 3rd param of `createInitialOutputState`), `src/shared/ipc.ts` (`shortcuts:get/save/reset` + bridge methods), `src/main/infra/paths.ts` (`shortcutsFile`), `src/main/infra/state.ts` (seeds `logoMedia`).
+  - **Pure keymap:** `src/shared/shortcuts.ts` (defaults, arrow preset swap, normalize/parse/match/resolve/format) and `src/renderer/model/data/shortcuts.ts` (IPC callers + `shouldSuppressShortcut`); `computeNextSlideAction` gained `'prev-group'` in `src/renderer/render/group-colors.ts`. Tests: `tests/renderer/lib/shortcuts.test.ts` (15), `tests/renderer/render/group-colors.test.ts` (+1) — green.
+  - **Main service:** `src/main/services/shortcuts.ts`, `src/main/ipc/shortcuts.ts`, registered in `src/main/index.ts`, exposed in `src/preload/index.ts`. Test: `tests/main/services/shortcuts.test.ts` (6) — green.
+  - **OutputView fades:** `src/renderer/render/OutputView.tsx` rewritten — background layer-over (incoming 0→1 on top, outgoing stays opaque, unmount after solid; fade-in from empty; fade-out on clear), simultaneous cross-dissolve for content/message/overlays/logo/black, hold-under-black and instant reveal when leaving black/logo, `logoMedia` rendering, reduced-motion/`none`/thumbnail bypass. Tests: `tests/renderer/render/OutputView.test.tsx` (14, incl. 6 new + existing ones switched to `instant()` states) — green.
+- **Gaps Still Existing (NOT done):**
+  1. `control-store`: `shortcuts` state, `loadShortcuts/saveShortcuts/setShortcutArrowPreset/resetShortcuts`, `shortcutsModalOpen`, `dispatchShortcutAction`, `setLogoMedia`, `stepSlide('prev-group')`, load in `initializeStudio()` (guard `typeof bridge.getShortcuts === 'function'` for partial test mocks). `output-store.setLogoMedia` missing.
+  2. `ShortcutsModal.tsx` (Shortcut Recorder, multi-binding add/remove, arrow-preset switch, Reset Defaults, `data-shortcut-recording`) + styles in `studio.css`.
+  3. `ControlRoot.tsx` still uses the hardcoded keydown handler — must switch to `resolveShortcutAction` + `shouldSuppressShortcut` + `dispatchShortcutAction` (also `Ctrl+B/L/K`, `1–9`, `F1`, `F5`, `Shift+F5`, `Ctrl+Shift+T`) and mount the modal.
+  4. `TitleBar.tsx`: `Edit ▸ Keyboard Shortcuts…`; fix `Presentation` menu (still raw `setOutput`/`resetOutput`; must use `toggleClearHold`/`toggleScreenOverride`/clear-all) and show dynamic shortcut badges.
+  5. `MediaTab.tsx` `Set as Logo` and `PreviewPanel.tsx` `Clear Logo Media` (writes `settings.library.logoMedia` + `OutputState.logoMedia`).
+  6. Tests not written yet: `tests/renderer/views/shortcuts-show-states.test.tsx` (component/integration) and `tests/e2e/m6-show-states-shortcuts.spec.ts` (Playwright incl. restart persistence).
+  7. Full gates not re-run after the OutputView rewrite: `npm run typecheck`/`lint`/`check:deps`/`test`/`build`/`test:e2e` (a run was started but not confirmed). Existing E2E (`m2`, `m3`, `m5`) rely on `output-content-lines`, `data-show-state`, `[data-layer="background"] img` and may need timing waits because layers now fade (outgoing slots linger ~330 ms).
+  8. Trackers not updated: `TEST_CASES.md` (new rows `A14`, `C17`, `C18`, `E17`, fix `C3 (8)` / `C16 (4)` counts, add unchecked `M6-1`..`M6-3`), `STATUS.md` (`M6` Done + `Next: M6.1`).
+  9. Known risk: `PreviewPanel`/Inspector layer tiles and the slide-thumbnail `OutputView` were not re-checked against the new DOM; background fade-in now needs a decode event (500 ms safety fallback) so a background may appear up to 0.5 s late if an image never fires `load`.
+- **Why the Gap:** Operator stopped the session mid-Stage 3/4; only Stages 1–3 of the plan (contracts + pure helpers, main service, OutputView) were completed.
+- **Positives / What Went Well:** New pure modules and the fade engine landed test-first with every new test green; hold/instant-reveal logic avoids the brightness dip when cross-fading with Black/Logo.
+- **Next Steps:** Resume at Stage 4 (store wiring → `ShortcutsModal` → `ControlRoot`/`TitleBar`/`MediaTab`/`PreviewPanel`), then Stage 5 (E2E, full gates, trackers). Do not commit until operator confirms `M6-1`..`M6-3`.
 
+- **Verification snapshot (10:05, after OutputView rewrite) — 2 open failures:**
+  - `npm run lint` fails: [shortcuts.test.ts](../../tests/renderer/lib/shortcuts.test.ts) line 20 helper `key_event` must be camelCase (`keyEvent`) per `@typescript-eslint/naming-convention`.
+  - `npm run test:main` fails: `tests/main/infra/state.test.ts` › `initializes_app_state_with_null_background_and_library_background_priority` — expected `OutputState` lacks the new `logoMedia: null` field; update the test expectation.
+  - Passing: `typecheck` (0 errors), renderer Vitest `159/159`, main Vitest `63/64`. `check:deps`, `build`, `test:e2e` not run.
+  - Lesson candidate (not yet written to `AGENTS.md`): run `npm run lint` and the full `test` suite right after adding a field to `OutputState`/`createInitialOutputState`; snake_case rule also covers test helper functions (camelCase for functions).
 
+### 2026-12-11 10:27 +07:00 — M6 Remaining Work Finished (Stage 4–5)
+- **Date & Time:** 2026-12-11 10:27 +07:00
+- **Category:** Feature, Test, Fix, Docs
+- **Feature / Function:** `M6` — store wiring, `ShortcutsModal` (Shortcut Recorder), keymap dispatcher, Presentation menu, logo media actions, E2E, trackers
+- **Problem / Request:** Operator asked to check this worklog for what is not done in `M6` and finish it.
+- **Goal:** Close gaps 1–8 of the 10:10 entry and get every `[auto]`/`[auto-e2e]` gate green before the operator's manual checks.
+- **Details:**
+  - Fixed the 10:05 open failures: `keyEvent` camelCase helper in `tests/renderer/lib/shortcuts.test.ts`; `logoMedia: null` in `tests/main/infra/state.test.ts`.
+  - `src/renderer/model/stores/output-store.ts`: `setLogoMedia(BackgroundSpec | null)`.
+  - `src/renderer/model/stores/control-store.ts`: `shortcuts`, `shortcutsModalOpen`, `loadShortcuts`/`saveShortcuts`/`setShortcutArrowPreset`/`resetShortcuts` (toast on IPC failure, keymap unchanged), `setShortcutsModalOpen`, `dispatchShortcutAction` (navigation incl. `prev-group`, Black/Logo/Clear toggles, Clear All releasing holds, Bottom Bin, New Song, F2–F4 windows, `1–9` = Nth section start, Countdown/Quick Text placeholders pointing at `M18`/`M23.2`), `setLogoMedia(string | null)` (persists `settings.library.logoMedia`, updates `OutputState.logoMedia` + `emptyBackground`); `initializeStudio` seeds `logoMedia` and loads shortcuts when the bridge has `getShortcuts`.
+  - `src/shared/shortcuts.ts`: pure `assignShortcutBinding` (steals the binding from other actions) and `removeShortcutBinding`, test-first.
+  - New `src/renderer/views/control/ShortcutsModal.tsx` + `studio.css` (`.studio-shortcut-*`): grouped rows, removable binding chips, `+ Add` recorder (window-capture keydown, Escape cancels without closing the dialog, bare modifiers ignored, blurs after recording), `Prev / Next arrows` radio preset, `Reset Defaults`.
+  - `ControlRoot.tsx`: hardcoded keydown handler replaced by `shouldSuppressShortcut` + `resolveShortcutAction` + `dispatchShortcutAction`; mounts `ShortcutsModal`.
+  - `TitleBar.tsx`: `Edit ▸ Keyboard Shortcuts…`; `Presentation` menu now toggles through `dispatchShortcutAction` (no raw `setOutput`/`resetOutput`); menu badges show the first live binding.
+  - `MediaTab.tsx` `Set as Logo` (image/video cards); `PreviewPanel.tsx` context menu `Clear Logo Media` (disabled when unset).
+  - Tests: `tests/renderer/stores/control-store.test.ts` (+6), `tests/renderer/lib/shortcuts.test.ts` (+2), new `tests/renderer/views/shortcuts-show-states.test.tsx` (6), new `tests/e2e/m6-show-states-shortcuts.spec.ts` (1, incl. restart persistence). Each was seen red for the right reason before implementation.
+  - Trackers: `TEST_CASES.md` (A14, C17, C18, E17; C2 14, C3 8, C7 19, C9 12, C16 4; unchecked `M6-1`..`M6-3`), `STATUS.md` (M6 status line), `CLAUDE.md` (2 lessons).
+  - Verified: `typecheck` 0 errors, `lint` clean, `check:deps` 0 cycles, `test:renderer` `173/173`, `test:main` `64/64`, `build` ok, `test:e2e` `17/17`.
+- **Gaps Still Existing:** `[manual]` `M6-1`..`M6-3` not run. No FigCraft frame exists for the Shortcut Recorder (only a `Settings Modal ▸ Shortcuts` tab stub, node 4119); the modal is built from existing UI primitives and tokens. Countdown (`F1`/`F5`/`Shift+F5`) and Quick Text Slide (`Ctrl+Shift+T`) are bound but only show a status message until `M18`/`M23.2`. E2E launches timed out in one run while the operator's `npm run dev` Electron (PID 17528) was open; the next two full runs passed `17/17`. Known risk from the 10:10 entry (background fade waits for image decode, 500 ms fallback) unchanged.
+- **Why the Gap:** Manual checks need the operator; the Shortcut Recorder frame was never designed in `.figcraft`; countdown/quick-text features belong to later milestones.
+- **Positives / What Went Well:** Store, modal, and dispatcher landed test-first; E2E caught the `lastShortcut` regression (now fixed, store no longer writes it).
+- **Next Steps:** Operator runs `M6-1`..`M6-3` in `npm run dev`; optionally add a Shortcut Recorder frame to `design/presenting-app.figcraft`; on "done", commit `feat(M6): ...` and move `STATUS.md` `Next` to `M6.1`.
 
+### 2026-12-11 10:42 +07:00 — Fix Background Blink Before Fade (Outgoing Slot Remount)
+- **Date & Time:** 2026-12-11 10:42 +07:00
+- **Category:** Fix, Test
+- **Feature / Function:** `M6` per-layer background fade — `src/renderer/render/OutputView.tsx`
+- **Problem / Request:** Operator saw a blink in Preview when changing background, before the fade started.
+- **Goal:** Find the root cause with evidence and remove the blink.
+- **Details:**
+  - Measured with a temporary Playwright probe (CDP `Page.startScreencast`, pixel sampling of the Preview stage; deleted after use). Images red -> blue: clean fade. Videos red -> blue: ~100 ms of black frames, then the old video reappeared and the fade ran.
+  - Root cause: active and outgoing background wrappers used different React keys (`bg-<n>` vs `bg-out-<key>`), so on every switch React unmounted the live element and mounted a new `<video>` for the outgoing slot, which reloaded from scratch (blank frames, restart at 0) underneath the incoming fade.
+  - Fix: both wrappers now use one key per slot (`bg-slot-<slotKey>`), outgoing rendered before active, so the live element is reused as the outgoing one. Old outgoing block removed.
+  - Test: `tests/renderer/render/OutputView.test.tsx` asserts the outgoing (and fading-out) `<video>` is the same DOM node as the previously active one (seen red first).
+  - Verified: probe after fix shows red held solid then a smooth red -> blue fade with zero black frames; `typecheck`, `lint`, `check:deps`, `test:renderer` `173/173`, `test:main` `64/64`, `test:e2e` `17/17`. Lesson added to `CLAUDE.md`.
+- **Gaps Still Existing:** Not re-checked in the Output window by eye (same component, same fix). The probe found the blink with videos only, so if your blink was with images, it is not reproduced yet.
+- **Why the Gap:** Output window needs the operator's `npm run dev` with a second screen; image path showed no blink in 35 sampled frames.
+- **Positives / What Went Well:** Real-frame capture turned a vague visual report into a measured, reproducible defect.
+- **Next Steps:** Operator re-checks background switches in `npm run dev` (part of `M6-2`).
 
-
-
+### 2026-12-11 11:20 +07:00 — Decision: `Clear` Hides Only Text; E2E Launch Failures Root-Caused
+- **Date & Time:** 2026-12-11 11:20 +07:00
+- **Category:** Decision, Fix, Test, Docs
+- **Feature / Function:** `M6` show state `clear` (`OutputView.tsx`, `PreviewPanel.tsx`); E2E build hygiene
+- **Problem / Request:** Operator: the `Clear` button above `Black`/`Logo` should only clear the text. Since `M0.1`, `OutputView` treated `showState: 'clear'` as "not program" and hid background, text, message, and overlays.
+- **Goal:** `Clear` hides only the slide text; everything else stays on screen.
+- **Details:**
+  - `src/renderer/render/OutputView.tsx`: new `shows_stage = program || clear` gates the background (played + slide-owned `isBackground`), message, and overlays; the content (text) layer stays gated on `program`. Clear hold/toggle rules from 2026-12-09 unchanged.
+  - `src/renderer/views/control/PreviewPanel.tsx`: amber live ring stays on during `Clear` while a background is on screen.
+  - Tests (`tests/renderer/render/OutputView.test.tsx`): the show-state test now expects message/overlays to stay under `Clear`; new `keeps_played_and_slide_owned_backgrounds_visible_while_clear_hides_text`. Both seen red first.
+  - `docs/specs/PLAN.md` M6: records the decision. `TEST_CASES.md` C2 → 15.
+  - E2E root cause: all-launch timeouts this session were not flakes. The operator's `npm run dev` rewrites `out/` from a lowercase `c:\` cwd; that bundle contains two copies of the main infra modules (`AppFailure$1`/`AppFailure2`), so `loadMachineSettings` misses `instanceof AppFailure` on `NOT_FOUND` and a fresh test profile crashes before any window opens. A Bash-run `npm run build` produces one copy. This corrects the 10:27 entry, which called it contention with the dev app. Lesson added to `CLAUDE.md`.
+  - Verified: `typecheck`, `lint` clean, `test:renderer` `174/174`, `build`, `test:e2e` `17/17` (one earlier full run had an `M5` `toBeVisible` failure that passed alone and in the next full run).
+- **Gaps Still Existing:** Slide foreground images/badges on the content layer also hide under `Clear` (treated as slide text). The dev-mode duplicate-module bundle still exists under a lowercase cwd (only affects first-run profiles started from `npm run dev`). Intermittent `M5` E2E failure not root-caused (locator not captured).
+- **Why the Gap:** "Text" read as the whole slide foreground; the bundling issue is in electron-vite/Rollup path casing, out of M6 scope.
+- **Positives / What Went Well:** `DEBUG=pw:browser` turned a vague timeout into an exact main-process stack.
+- **Next Steps:** Operator confirms `Clear` behavior (part of `M6-1`); decide whether to harden the dev build against drive-letter casing.
 

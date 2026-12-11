@@ -24,6 +24,7 @@ import { registerOutputIpc } from './ipc/output';
 import { registerPlaylistsIpc } from './ipc/playlists';
 import { registerSectionTypesIpc } from './ipc/section-types';
 import { registerSettingsIpc } from './ipc/settings';
+import { registerShortcutsIpc } from './ipc/shortcuts';
 import { registerSongsIpc } from './ipc/songs';
 import { ensureBundledBibles } from './services/bible';
 import { getRegisteredMediaFilePaths } from './services/media';
@@ -149,6 +150,7 @@ if (!has_single_instance_lock) {
     registerOutputIpc(app_state, onIpcError);
     registerSettingsIpc(app_state, onIpcError);
     registerSectionTypesIpc(app_state, onIpcError);
+    registerShortcutsIpc(app_state, onIpcError);
     registerSongsIpc(app_state, onIpcError);
     registerBibleIpc(app_state, onIpcError);
     registerMediaIpc(app_state, onIpcError);
