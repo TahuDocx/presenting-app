@@ -207,12 +207,60 @@ export interface Template extends SchemaVersioned {
   elements: LayoutElement[];
 }
 
+export interface VerseSpan {
+  verseNumber?: number;
+  text: string;
+}
+
+export interface BibleTranslationInfo {
+  id: string;
+  name: string;
+  abbreviation: string;
+  language: string;
+  bookCount: number;
+}
+
+export interface BibleBook {
+  id: number;
+  name: string;
+  shortName: string;
+  aliases: string[];
+  chapterCount: number;
+}
+
+export interface BibleVerse {
+  bookId: number;
+  bookName: string;
+  chapter: number;
+  verse: number;
+  text: string;
+}
+
+export interface ParsedBibleReference {
+  bookId: number;
+  bookName: string;
+  chapter: number;
+  verseStart: number;
+  verseEnd?: number;
+  wholeChapter: boolean;
+  normalizedRef: string;
+}
+
+export interface BibleLookupResult {
+  translationId: string;
+  translationAbbreviation: string;
+  reference: ParsedBibleReference;
+  verses: BibleVerse[];
+}
+
 export interface Slide {
   id: string;
   lines: string[];
   notes?: string;
   dwellMs?: number;
   elements?: LayoutElement[];
+  verseSpans?: VerseSpan[];
+  reference?: string;
 }
 
 export interface Section {
@@ -323,6 +371,8 @@ export interface SlideContent {
   lines: string[];
   copyright?: string;
   elements?: LayoutElement[];
+  verseSpans?: VerseSpan[];
+  reference?: string;
 }
 
 export interface AudioState {

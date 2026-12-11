@@ -13,6 +13,7 @@ export interface ToggleProps {
   onCheckedChange?: (checked: boolean) => void;
   disabled?: boolean;
   label?: string;
+  ariaLabel?: string;
   state?: string;
   id?: string;
   className?: string;
@@ -27,6 +28,7 @@ export const Toggle = ({
   onCheckedChange,
   disabled,
   label,
+  ariaLabel,
   state,
   id,
   className
@@ -42,6 +44,7 @@ export const Toggle = ({
       defaultChecked={defaultChecked}
       onCheckedChange={onCheckedChange}
       disabled={disabled}
+      aria-label={ariaLabel}
       data-ui-state={state}
       className={label ? 'ui-toggle-root' : className ? `ui-toggle-root ${className}` : 'ui-toggle-root'}
     >

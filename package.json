@@ -17,6 +17,7 @@
     "test:main": "node scripts/test-main.mjs",
     "test": "npm run test:renderer && npm run test:main",
     "test:e2e": "playwright test",
+    "build:bibles": "node scripts/run-build-bibles.mjs",
     "postinstall": "electron-builder install-app-deps",
     "package:win": "electron-builder --win",
     "package:mac": "electron-builder --mac",

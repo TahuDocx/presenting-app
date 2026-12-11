@@ -3,6 +3,7 @@
  * Layer: main  Rank: 7  (composition root; imports shared/* and main/infra/*)
  * Invariant: Two-phase startup resolves appDataDir -> machine settings -> DataPaths -> library settings before opening Control.
  */
+import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { app, BrowserWindow, ipcMain, protocol, session } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
@@ -17,10 +18,23 @@ import {
   registerMediaProtocol,
   setupApplicationMenu
 } from './infra/windows';
+import { registerBibleIpc } from './ipc/bible';
 import { registerOutputIpc } from './ipc/output';
 import { registerSectionTypesIpc } from './ipc/section-types';
 import { registerSettingsIpc } from './ipc/settings';
 import { registerSongsIpc } from './ipc/songs';
+import { ensureBundledBibles } from './services/bible';
+
+function resolveBundledBiblesDir(): string {
+  const candidates = app.isPackaged
+    ? [path.join(process.resourcesPath, 'resources', 'bibles')]
+    : [
+        path.join(app.getAppPath(), 'resources', 'bibles'),
+        path.resolve(__dirname, '../../resources/bibles'),
+        path.join(process.cwd(), 'resources', 'bibles')
+      ];
+  return candidates.find((candidate) => fs.existsSync(candidate)) ?? candidates[0];
+}
 
 const custom_user_data = process.env.PRESENTING_APP_USER_DATA?.trim();
 if (custom_user_data) {
@@ -94,6 +108,18 @@ if (!has_single_instance_lock) {
     });
     const logger = createLogger(data_paths.logsDir);
 
+    const bundled_bibles_dir = resolveBundledBiblesDir();
+    try {
+      const copied_bibles = await ensureBundledBibles(data_paths, bundled_bibles_dir);
+      if (copied_bibles.length > 0) {
+        logger.info('Provisioned bundled Bible databases', { files: copied_bibles });
+      }
+    } catch (err) {
+      logger.warn('Failed to provision bundled Bible databases on startup', {
+        detail: err instanceof Error ? err.message : String(err)
+      });
+    }
+
     registerMediaProtocol(() => [
       data_paths.libraryDir,
       ...(library_settings.mediaFolder ? [library_settings.mediaFolder] : [])
@@ -115,6 +141,7 @@ if (!has_single_instance_lock) {
     registerSettingsIpc(app_state, onIpcError);
     registerSectionTypesIpc(app_state, onIpcError);
     registerSongsIpc(app_state, onIpcError);
+    registerBibleIpc(app_state, onIpcError);
 
     ipcMain.handle(IPC_CHANNELS.APP_INFO, () =>
       handleIpc<AppInfo>(

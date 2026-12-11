@@ -3,7 +3,6 @@
  * Layer: renderer/views/control  Rank: 6  (composes TitleBar, WorkspaceLayout, PanelRegistry, ToastHost, Modal, and stores)
  * Invariant: Initializes studio settings once on mount, registers all 10 core panels, and wires non-blocking error reporting.
  */
-import IconBook from '@tabler/icons-react/icons/IconBook';
 import IconClock from '@tabler/icons-react/icons/IconClock';
 import IconPhoto from '@tabler/icons-react/icons/IconPhoto';
 import IconTemplate from '@tabler/icons-react/icons/IconTemplate';
@@ -14,6 +13,7 @@ import type { AppInfo } from '../../../shared/types';
 import { useControlStore } from '../../model/stores/control-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Button, EmptyState, Modal, ToastHost } from '../ui';
+import { BibleTab } from './BibleTab';
 import { InspectorPanel } from './InspectorPanel';
 import { LibraryPanel } from './LibraryPanel';
 import { PreviewPanel } from './PreviewPanel';
@@ -134,15 +134,7 @@ function buildStudioPanelRegistry(): PanelRegistry {
       id: 'bible',
       title: 'Bible',
       defaultZone: 'bottom-bin',
-      render: () => (
-        <div data-testid="bottom-panel-bible">
-          <EmptyState
-            icon={<IconBook size={24} stroke={1.75} />}
-            title="Bible Bin"
-            description="Offline KJV and WEB SQLite FTS5 scripture lookup connects in M4."
-          />
-        </div>
-      )
+      render: () => <BibleTab />
     },
     {
       id: 'audio',

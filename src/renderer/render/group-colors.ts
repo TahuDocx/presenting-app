@@ -131,7 +131,9 @@ export function buildFlatDeckSlides(deck: DeckItem | null): FlatDeckSlide[] {
           sectionLabel: section.label,
           lines: slide.lines,
           copyright: deck.copyright,
-          elements: slide.elements
+          elements: slide.elements,
+          ...(slide.verseSpans ? { verseSpans: slide.verseSpans } : {}),
+          ...(slide.reference ? { reference: slide.reference } : {})
         }
       });
     }

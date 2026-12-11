@@ -5,6 +5,10 @@
  */
 import type {
   AppInfo,
+  BibleBook,
+  BibleLookupResult,
+  BibleTranslationInfo,
+  BibleVerse,
   CreateSongInput,
   ImportSongInput,
   IpcResult,
@@ -41,6 +45,10 @@ export const IPC_CHANNELS = {
   SONGS_DELETE: 'songs:delete',
   SONGS_SET_SECTION_TYPE: 'songs:setSectionType',
   SONGS_REVEAL: 'songs:reveal',
+  BIBLE_LIST_TRANSLATIONS: 'bible:listTranslations',
+  BIBLE_GET_BOOKS: 'bible:getBooks',
+  BIBLE_GET_CHAPTER: 'bible:getChapter',
+  BIBLE_LOOKUP_REFERENCE: 'bible:lookupReference',
   OUTPUT_BROADCAST: 'output:broadcast',
   OUTPUT_GET: 'output:get',
   OUTPUT_STATE: 'output:state'
@@ -68,6 +76,10 @@ export interface PresenterBridge {
   deleteSong(slug: string): Promise<IpcResult<void>>;
   setSongSectionType(slug: string, section_label: string, type_id: string): Promise<IpcResult<Song>>;
   revealSong(slug: string): Promise<IpcResult<void>>;
+  listBibleTranslations(): Promise<IpcResult<BibleTranslationInfo[]>>;
+  getBibleBooks(translation_id: string): Promise<IpcResult<BibleBook[]>>;
+  getBibleChapter(translation_id: string, book_id: number, chapter: number): Promise<IpcResult<BibleVerse[]>>;
+  lookupBibleReference(translation_id: string, reference_query: string): Promise<IpcResult<BibleLookupResult>>;
   broadcastOutput(state: OutputState): Promise<IpcResult<OutputState>>;
   getOutputState(): Promise<IpcResult<OutputState>>;
   onOutputState(listener: (state: OutputState) => void): () => void;

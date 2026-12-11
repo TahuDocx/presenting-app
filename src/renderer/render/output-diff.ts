@@ -11,7 +11,8 @@ import type {
   PropItem,
   TextStyle,
   TickerState,
-  TimerState
+  TimerState,
+  VerseSpan
 } from '../../shared/types';
 
 export interface OutputDiffResult {
@@ -179,6 +180,29 @@ function arePropsEqual(a: readonly PropItem[] | undefined, b: readonly PropItem[
   return true;
 }
 
+function areVerseSpansEqual(
+  a: readonly VerseSpan[] | undefined,
+  b: readonly VerseSpan[] | undefined
+): boolean {
+  if (a === b) {
+    return true;
+  }
+  const list_a = a ?? [];
+  const list_b = b ?? [];
+  if (list_a.length !== list_b.length) {
+    return false;
+  }
+  for (let i = 0; i < list_a.length; i += 1) {
+    if (
+      list_a[i].verseNumber !== list_b[i].verseNumber ||
+      list_a[i].text !== list_b[i].text
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function getActiveElements(state: OutputState): readonly LayoutElement[] {
   return state.content.elements ?? state.template.elements;
 }
@@ -224,7 +248,9 @@ export function diffOutputState(prev: OutputState | null, next: OutputState): Ou
     prev.template.id !== next.template.id ||
     prev.content.id !== next.content.id ||
     prev.content.copyright !== next.content.copyright ||
+    prev.content.reference !== next.content.reference ||
     !areStringArraysEqual(prev.content.lines, next.content.lines) ||
+    !areVerseSpansEqual(prev.content.verseSpans, next.content.verseSpans) ||
     !areLayoutElementsEqual(prev_fg_elements, next_fg_elements);
 
   const slide_background_changed = !areStringArraysEqual(

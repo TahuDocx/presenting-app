@@ -88,3 +88,9 @@ Before ending any task or turn that makes a **decision**, **adds** or **edits** 
 - **Modular Panel Registry**: Leaf workspace panels (`Library`, `Service`, `Slides`, `Preview`, `Inspector`, `Bible`, `Media`, `Audio`, `Timers`, `Templates`) register via `PanelRegistry`; `BottomBin` composes `Media · Bible · Audio · Templates · Timers` as tabs, so MVP's ProPresenter 3-column + collapsible bottom-bin layout upgrades cleanly into `M38.2` OBS/Adobe-style dockable & floating windows.
 - **No lightweight compromises**: Bundled `ffmpeg-static` + `ffprobe-static` handle non-Chromium codecs (MOV/ProRes/MKV/HEVC) offline in `M5` (packaged via `asarUnpack`; `infra/ffmpeg.ts` rewrites `app.asar` → `app.asar.unpacked`; `postinstall` runs `electron-builder install-app-deps` for the Electron-ABI `better-sqlite3`); full presentation font families and pre-built SQLite FTS5 Bibles (`kjv.sqlite`, `web.sqlite`) ship in `resources/`.
 - **Canonical plain files + rebuildable SQLite index**: Songs (`songs/<slug>/lyrics.txt` + `song.json`) and Presentations (`presentations/<slug>/presentation.json`) are canonical on disk; `library.sqlite` (FTS5) is always rebuildable; the automatic close-backup is a `.zip` of canonical text/JSON only (no `media/`, `bibles/`, or `library.sqlite`). Every JSON file carries `schemaVersion` + ordered migrators; settings split into per-machine `settings.machine.json` and portable `settings.library.json`.
+
+---
+
+## Lessons
+
+- 2026-12-11: Always set `flex-shrink: 0` (plus `min-height`) on scrollable vertical list items inside flex-column containers, and always inspect the full-window FigCraft screen frame alongside isolated component frames before coding a workspace panel. Why: `.studio-bible-item` defaulted to `flex-shrink: 1` inside `.studio-bible-col`, squashing rows to slivers, and exporting only the panel frame placed `BottomBin` full-width instead of inside the center column between Left and Right panels.

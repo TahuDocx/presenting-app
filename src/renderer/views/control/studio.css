@@ -186,6 +186,10 @@
   min-height: 120px;
 }
 
+.studio-pane-slot--slides {
+  min-height: 160px;
+}
+
 /* Splitters */
 .studio-splitter {
   flex-shrink: 0;
@@ -994,8 +998,175 @@
 .studio-bottom-bin-content {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
-  padding: var(--spacing-10);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-8);
+}
+
+/* BottomBin BibleTab */
+.studio-bible-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.studio-bible {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  height: 100%;
+  min-height: 0;
+}
+
+.studio-bible-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-6);
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.studio-bible-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.studio-bible-translations,
+.studio-bible-options,
+.studio-bible-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-6);
+  flex-shrink: 0;
+}
+
+.studio-bible-ref-form {
+  flex: 1 1 140px;
+  min-width: 110px;
+}
+
+.studio-bible-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(104px, 144px) 66px 70px minmax(160px, 1fr);
+  gap: var(--spacing-6);
+  overflow: hidden;
+}
+
+.studio-bible-col {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-4);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: var(--stroke-hairline) solid var(--border-subtle);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.studio-bible-col::-webkit-scrollbar,
+.studio-bible-preview::-webkit-scrollbar {
+  width: 6px;
+}
+
+.studio-bible-col::-webkit-scrollbar-track,
+.studio-bible-preview::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-bible-col::-webkit-scrollbar-thumb,
+.studio-bible-preview::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+.studio-bible-col::-webkit-scrollbar-thumb:hover,
+.studio-bible-preview::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+.studio-bible-item {
+  flex-shrink: 0;
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  padding: var(--spacing-4) var(--spacing-8);
+  border-radius: var(--radius-sm);
+  border: var(--stroke-hairline) solid transparent;
+  font-size: var(--font-size-12);
+  line-height: 1.35;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-bible-item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.studio-bible-item[data-selected='true'] {
+  background: var(--select-bg);
+  border-color: var(--select-border);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.studio-bible-item:focus-visible {
+  outline: 2px solid var(--ring-focus);
+  outline-offset: -2px;
+}
+
+.studio-bible-preview {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--spacing-8) var(--spacing-10);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: var(--stroke-hairline) solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.studio-bible-preview-ref {
+  font-size: var(--font-size-12);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.studio-bible-preview-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+  font-size: var(--font-size-13);
+  line-height: 1.45;
+  color: var(--text-primary);
+  user-select: text;
+}
+
+.studio-bible-preview-num {
+  font-size: 0.72em;
+  vertical-align: super;
+  margin-right: var(--spacing-4);
+  color: var(--text-muted);
 }
 
 /* Mode placeholder views (Edit / Stage) */

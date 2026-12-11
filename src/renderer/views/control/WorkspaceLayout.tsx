@@ -1,5 +1,5 @@
 /**
- * renderer/views/control/WorkspaceLayout -- ProPresenter 7 three-column and collapsible bottom-bin layout with persisted splitters.
+ * renderer/views/control/WorkspaceLayout -- ProPresenter 7 three-column layout with collapsible BottomBin docked in the center column between Left and Right panels.
  * Layer: renderer/views/control  Rank: 5  (composes PanelRegistry, BottomBin, lib/resize, and settings-store)
  * Invariant: Clamps every drag/keyboard resize through lib/resize and persists to settings.machine.json on commit.
  */
@@ -299,9 +299,30 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
           onKeyDown={(event) => handleSplitterKeyDown('left-col', event)}
         />
 
-        {/* Center Column: Slides */}
+        {/* Center Column: Slides + Collapsible BottomBin Drawer */}
         <main className="studio-center-column">
-          {panelRegistry.get('slides')?.render()}
+          <div className="studio-pane-slot studio-pane-slot--fill studio-pane-slot--slides">
+            {panelRegistry.get('slides')?.render()}
+          </div>
+
+          {!layout.bottomBinCollapsed && (
+            <div
+              role="separator"
+              tabIndex={0}
+              aria-orientation="horizontal"
+              aria-label="Resize Bottom Bin"
+              className="studio-splitter"
+              onPointerDown={(event) => startSplitterDrag('bottom-bin', event)}
+              onKeyDown={(event) => handleSplitterKeyDown('bottom-bin', event)}
+            />
+          )}
+
+          <BottomBin
+            panelRegistry={panelRegistry}
+            heightPx={layout.bottomBinHeightPx}
+            collapsed={layout.bottomBinCollapsed}
+            activeTab={layout.activeBottomTab}
+          />
         </main>
 
         <div
@@ -329,25 +350,6 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
           </div>
         </div>
       </div>
-
-      {!layout.bottomBinCollapsed && (
-        <div
-          role="separator"
-          tabIndex={0}
-          aria-orientation="horizontal"
-          aria-label="Resize Bottom Bin"
-          className="studio-splitter"
-          onPointerDown={(event) => startSplitterDrag('bottom-bin', event)}
-          onKeyDown={(event) => handleSplitterKeyDown('bottom-bin', event)}
-        />
-      )}
-
-      <BottomBin
-        panelRegistry={panelRegistry}
-        heightPx={layout.bottomBinHeightPx}
-        collapsed={layout.bottomBinCollapsed}
-        activeTab={layout.activeBottomTab}
-      />
     </div>
   );
 }

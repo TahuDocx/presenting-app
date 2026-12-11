@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import type { PresenterBridge } from '../../../shared/ipc';
 import { songToDeckItem } from '../../../shared/lyrics';
 import type {
+  BibleVerse,
   BottomBinTabId,
   CreateSongInput,
   DeckItem,
@@ -27,6 +28,7 @@ import {
   buildFlatDeckSlides,
   computeNextSlideAction
 } from '../../render/group-colors';
+import { formatVerseRangeRef, versesToDeckItem } from '../data/scripture';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
 import {
   createSongViaIpc,
@@ -53,6 +55,12 @@ export interface OutputsOpenState {
 export interface ImportSongDraft {
   lyricsText: string;
   titleFallback: string;
+}
+
+export interface ActiveBiblePassage {
+  translationId: string;
+  translationAbbreviation: string;
+  verses: BibleVerse[];
 }
 
 export const DEFAULT_DEMO_DECK: DeckItem = {
@@ -136,6 +144,7 @@ export interface ControlStoreState {
   songs: SongSummary[];
   activeSongSlug: string | null;
   activeSong: Song | null;
+  activeBiblePassage: ActiveBiblePassage | null;
   importSongModalOpen: boolean;
   importSongDraft: ImportSongDraft | null;
   newSongModalOpen: boolean;
@@ -146,6 +155,17 @@ export interface ControlStoreState {
   loadSongs: () => Promise<void>;
   selectSong: (slug: string, options?: { presentFirst?: boolean }) => Promise<void>;
   setDefaultSongEmptySlide: (mode: SongEmptySlideMode) => Promise<void>;
+  presentBibleVerses: (
+    verses: BibleVerse[],
+    translation_id: string,
+    translation_abbr: string,
+    options?: { presentFirst?: boolean }
+  ) => void;
+  setBibleDisplaySettings: (patch: {
+    versesPerSlide?: number;
+    showVerseNumbers?: boolean;
+  }) => Promise<void>;
+  queueBibleToService: (verses: readonly BibleVerse[], translation_abbr: string) => void;
   openImportSongModal: (draft?: ImportSongDraft) => void;
   closeImportSongModal: () => void;
   importSong: (input: ImportSongInput) => Promise<boolean>;
@@ -259,6 +279,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   songs: [],
   activeSongSlug: null,
   activeSong: null,
+  activeBiblePassage: null,
   importSongModalOpen: false,
   importSongDraft: null,
   newSongModalOpen: false,
@@ -341,6 +362,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({
       activeSongSlug: res.data.slug,
       activeSong: res.data,
+      activeBiblePassage: null,
       activeDeck: deck,
       activeSlideIndex: null,
       selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null,
@@ -372,6 +394,85 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
   },
 
+  presentBibleVerses: (verses, translation_id, translation_abbr, options) => {
+    if (verses.length === 0) {
+      return;
+    }
+    const { versesPerSlide, showVerseNumbers } = useSettingsStore.getState().library;
+    const deck = versesToDeckItem(verses, {
+      translationId: translation_id,
+      translationAbbreviation: translation_abbr,
+      versesPerSlide,
+      showVerseNumbers
+    });
+    set({
+      activeSongSlug: null,
+      activeSong: null,
+      activeBiblePassage: {
+        translationId: translation_id,
+        translationAbbreviation: translation_abbr,
+        verses: [...verses]
+      },
+      activeDeck: deck,
+      activeSlideIndex: null,
+      selectedSlideIndex: deck.sections[0]?.slides.length ? 0 : null,
+      statusMessage: `Loaded: ${deck.title}`
+    });
+    if (options?.presentFirst) {
+      get().presentSlideAt(0);
+    }
+  },
+
+  setBibleDisplaySettings: async (patch) => {
+    const res = await useSettingsStore.getState().updateLibrarySettings(patch);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save Bible display settings');
+      return;
+    }
+
+    const passage = get().activeBiblePassage;
+    if (!passage) {
+      return;
+    }
+    const { versesPerSlide, showVerseNumbers } = useSettingsStore.getState().library;
+    const deck = versesToDeckItem(passage.verses, {
+      translationId: passage.translationId,
+      translationAbbreviation: passage.translationAbbreviation,
+      versesPerSlide,
+      showVerseNumbers
+    });
+    const total = deck.sections.reduce((acc, sec) => acc + sec.slides.length, 0);
+    const prev_active = get().activeSlideIndex;
+    const prev_selected = get().selectedSlideIndex;
+
+    set({
+      activeDeck: deck,
+      selectedSlideIndex:
+        prev_selected !== null && total > 0
+          ? Math.min(prev_selected, total - 1)
+          : total > 0
+            ? 0
+            : null
+    });
+
+    if (prev_active !== null && total > 0) {
+      get().presentSlideAt(Math.min(prev_active, total - 1));
+    }
+  },
+
+  queueBibleToService: (verses, translation_abbr) => {
+    const ref_label = formatVerseRangeRef(verses, translation_abbr);
+    if (!ref_label) {
+      return;
+    }
+    useToastsStore.getState().pushToast({
+      tone: 'info',
+      title: 'Added to Service queue (M5)',
+      detail: `${ref_label} will insert directly into Service Playlists in M5.`
+    });
+    set({ statusMessage: `Queued: ${ref_label}` });
+  },
+
   openImportSongModal: (draft) => {
     set({
       importSongModalOpen: true,
@@ -400,6 +501,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({
       activeSongSlug: res.data.slug,
       activeSong: res.data,
+      activeBiblePassage: null,
       activeDeck: deck,
       activeSlideIndex: null,
       selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null,
@@ -432,6 +534,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({
       activeSongSlug: res.data.slug,
       activeSong: res.data,
+      activeBiblePassage: null,
       activeDeck: deck,
       activeSlideIndex: null,
       selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null,
@@ -558,6 +661,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({
       activeSongSlug: null,
       activeSong: null,
+      activeBiblePassage: null,
       activeDeck: deck,
       activeSlideIndex: null,
       selectedSlideIndex: deck && deck.sections.length > 0 ? 0 : null
@@ -900,6 +1004,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       songs: [],
       activeSongSlug: null,
       activeSong: null,
+      activeBiblePassage: null,
       importSongModalOpen: false,
       importSongDraft: null,
       newSongModalOpen: false,

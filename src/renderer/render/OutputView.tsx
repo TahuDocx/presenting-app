@@ -139,9 +139,39 @@ function renderLayoutElement(
             ...text_style
           }}
         >
-          {state.content.lines.map((line, line_idx) => (
-            <div key={line_idx}>{line}</div>
-          ))}
+          {state.content.verseSpans && state.content.verseSpans.length > 0
+            ? state.content.verseSpans.map((span, span_idx) => (
+                <div key={span_idx}>
+                  {span.verseNumber !== undefined && (
+                    <sup
+                      data-testid="output-verse-number"
+                      style={{
+                        fontSize: '0.58em',
+                        verticalAlign: 'super',
+                        marginRight: '0.26em',
+                        opacity: 0.82
+                      }}
+                    >
+                      {span.verseNumber}
+                    </sup>
+                  )}
+                  {span.text}
+                </div>
+              ))
+            : state.content.lines.map((line, line_idx) => <div key={line_idx}>{line}</div>)}
+          {state.content.reference && (
+            <div
+              data-testid="output-scripture-ref"
+              style={{
+                fontSize: '0.5em',
+                fontWeight: 500,
+                opacity: 0.85,
+                marginTop: '0.55em'
+              }}
+            >
+              {state.content.reference}
+            </div>
+          )}
         </div>
       );
 

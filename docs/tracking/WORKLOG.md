@@ -848,6 +848,77 @@ Append new entries chronologically at the bottom under `## Entries`:
 - **Next Steps:** Review and confirm `M4` Check Gate (`Bible Bin — Pre-Built SQLite FTS5 Bibles`) before writing any `M4` code.
 
 
+### 2026-12-10 21:25 +07:00 — Implement & Verify M4 Bible Bin (Pre-Built SQLite FTS5 Bibles)
+- **Date & Time:** 2026-12-10 21:25 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M4` (`db.ts`, `build-bibles.ts`, `services/bible.ts`, `ipc/bible.ts`, `scripture.ts`, `BibleTab.tsx`, `<OutputView />` superscripts)
+- **Problem / Request:** User approved `M4` Check Gate (`"go"`) after committing `M3.1` (`3b9deb7`) to add offline pre-built SQLite FTS5 Bibles (`KJV` + `WEB`), typed reference parsing, Book/Chapter/Verse browsing, `versesPerSlide` splitting, and superscript verse numbers.
+- **Goal:** Ship bundled public-domain `kjv.sqlite` and `web.sqlite`, provision them to `<library>/bibles/` on first launch, implement accent/case-insensitive book-table reference parsing & read-only SQLite queries, render superscript verse numbers + passage references identically across `<OutputView />` preview/thumbnails, and build Bottom Bin `BibleTab.tsx` matching FigCraft frame `1278`.
+- **Details:**
+  - Contracts & Preload: added `VerseSpan`, `BibleTranslationInfo`, `BibleBook`, `BibleVerse`, `ParsedBibleReference`, `BibleLookupResult` (`src/shared/types.ts`), 4 `bible:*` channels (`src/shared/ipc.ts`, `src/preload/index.ts`), and `verseSpans`/`reference` forwarding + diffing + superscript/`output-scripture-ref` rendering (`src/renderer/render/{group-colors,output-diff,OutputView}`).
+  - Pre-Built Bibles & DB Infra: created `src/main/infra/db.ts` (`openSqliteDatabase`, shared `M4`/`M16` schema with `unicode61 remove_diacritics 2` FTS5, `validateBibleDatabase`), `scripts/build-bibles.ts` + `scripts/run-build-bibles.mjs` (`build:bibles`), generating `resources/bibles/kjv.sqlite` (66 books, 31,102 verses), `resources/bibles/web.sqlite` (66 books, 31,103 verses), and `resources/bibles/SOURCES.md`.
+  - Main Service & IPC: created `src/main/services/bible.ts` (`ensureBundledBibles`, `normalizeBibleLookupToken`, `parseReference`, `listBibleTranslations`, `getBibleBooks`, `getBibleChapter`, `lookupBibleReference`) and `src/main/ipc/bible.ts`; wired first-run provisioning via `resolveBundledBiblesDir()` in `src/main/index.ts`.
+  - Renderer Data/Store/UI: created `src/renderer/model/data/scripture.ts` (`formatVerseRangeRef`, `versesToSlides`, `versesToDeckItem`, `formatCopyPassageText`, IPC wrappers), added `activeBiblePassage` / `presentBibleVerses` / `setBibleDisplaySettings` / `queueBibleToService` in `src/renderer/model/stores/control-store.ts`, added optional `ariaLabel` to `Toggle.tsx`, built `src/renderer/views/control/BibleTab.tsx`, replaced Bible placeholder in `ControlRoot.tsx`, and added `.studio-bible-*` CSS in `studio.css`.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (83 files, 0 cycles), `npm run test` (`131` renderer + `46` main = `177` Vitest passed), `npm run build` (0), and `npm run test:e2e` (`15/15` Electron E2E passed in 15.2s with `BypassSandbox: true`).
+  - **Files touched:** `package.json`, `scripts/{build-bibles.ts,run-build-bibles.mjs}`, `resources/bibles/{kjv.sqlite,web.sqlite,SOURCES.md}`, `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/{index,infra/db,services/bible,ipc/bible}.ts`, `src/renderer/render/{group-colors.ts,output-diff.ts,OutputView.tsx}`, `src/renderer/model/{data/scripture,stores/control-store}.ts`, `src/renderer/views/{ui/Toggle.tsx,control/BibleTab.tsx,control/ControlRoot.tsx,control/studio.css}`, `tests/main/services/bible.test.ts`, `tests/renderer/{lib/scripture.test.ts,views/bible-tab.test.tsx}`, `tests/e2e/m4-bible-bin.spec.ts`, `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M4-1`..`M4-2` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; `M4` stays uncommitted (and the 3 unrelated M19 Phone Remote spec/design files remain untouched).
+- **Why the Gap:** Operator tests live KJV/WEB lookup, column selection, superscript toggles, and verse `<ContextMenu>` in `npm run dev` before committing `M4`.
+- **Positives / What Went Well:** Real-app E2E immediately caught `app.getAppPath()` pointing to `out/main` when launched via Electron CLI so `resolveBundledBiblesDir()` now handles packaged, `electron-vite dev`, and E2E paths reliably.
+- **Next Steps:** Operator checks `M4-1`..`M4-2` in `npm run dev`, confirms `M4` commit, and reviews `M5` Check Gate.
+
+
+### 2026-12-11 07:20 +07:00 — Fix BottomBin Center-Column Placement & BibleTab Squashed List Rows
+- **Date & Time:** 2026-12-11 07:20 +07:00
+- **Category:** Fix, Test, Docs
+- **Feature / Function:** `WorkspaceLayout`, `BottomBin`, `BibleTab` (`src/renderer/views/control/{WorkspaceLayout.tsx,BibleTab.tsx,studio.css}`), `AGENTS.md` `## Lessons`
+- **Problem / Request:** Operator screenshot showed Bible book/chapter/verse rows squashed into tiny vertical slivers and pointed out that in `design/presenting-app.figcraft` (`04 Screens` frame `1748`) `BottomBin` sits in the center column between Left and Right panels rather than spanning full window width.
+- **Goal:** Match FigCraft frame `1748` by docking `BottomBin` + its horizontal splitter inside `.studio-center-column` beneath `SlidesPanel`, prevent list items from shrinking inside scrollable flex columns, refine `BibleTab` two-row compact header + slim dark scrollbars for the narrower center drawer, and guard both layout invariants in real-Electron E2E.
+- **Details:**
+  - Moved `BottomBin` and its conditional `Resize Bottom Bin` splitter into `<main className="studio-center-column">` inside `WorkspaceLayout.tsx` so `Library`/`Service` (Left) and `Preview`/`Inspector` (Right) span full workspace height.
+  - Added `flex-shrink: 0; min-height: 26px; display: flex; align-items: center; line-height: 1.35;` on `.studio-bible-item`, changed `.studio-bottom-bin-content` to `overflow: hidden; display: flex; flex-direction: column;`, moved `Verses per slide` + `Superscript` onto a compact `.studio-bible-subbar` row in `BibleTab.tsx`, tightened `.studio-bible-grid` column widths, and added slim dark scrollbar styling (`6px` `--border-strong` thumb) on `.studio-bible-col` & `.studio-bible-preview`.
+  - Extended `tests/e2e/m4-bible-bin.spec.ts` (`E15` in `TEST_CASES.md`) with computed bounding-box checks verifying `bottom-bin` sits strictly between `panel-library` and `panel-preview` and that book/chapter/verse rows render at `height >= 22px`.
+  - Appended `## Lessons` rule in `AGENTS.md` and refreshed `docs/tracking/{TEST_CASES,WORKLOG}.md`.
+  - **Files touched:** `src/renderer/views/control/{WorkspaceLayout.tsx,BibleTab.tsx,studio.css}`, `tests/e2e/m4-bible-bin.spec.ts`, `AGENTS.md`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M4-1`..`M4-2` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; `M4` stays uncommitted.
+- **Why the Gap:** Operator needs to visually confirm the fixed center-column `BibleTab` look in `npm run dev` before committing `M4`.
+- **Positives / What Went Well:** Exporting full screen frame `1748` alongside `1278` immediately revealed both root causes (`WorkspaceLayout` drawer placement + flex-column `flex-shrink: 1` row squashing).
+- **Next Steps:** Operator verifies `M4-1`..`M4-2` visually in `npm run dev` and confirms committing `M4`.
+
+
+### 2026-12-11 07:36 +07:00 — Add M45 Extended Community Bible Importers to End of Roadmap
+- **Date & Time:** 2026-12-11 07:36 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** `M45` — Beblia XML & OpenLP `.sqlite` user-imported Bible converters (`docs/specs/PLAN.md`, `docs/specs/PHASES.md`)
+- **Problem / Request:** User asked to add Beblia XML (`Beblia/Holy-Bible-XML-Format`) and OpenLP `.sqlite` Indonesian Bible support (`"indonesian is not built in, m19 is already commited, put it on very last"`).
+- **Goal:** Document user-imported (never bundled) Beblia XML and OpenLP `.sqlite` importers as `M45` at the end of Phase 10 after verifying copyright (`IndonesianBible.xml` copyright notice) and schemas.
+- **Details:**
+  - Added `[Deferred — M45]` in Section C (`Bible`) and `- **M45 — Extended Community Bible Importers (Beblia XML & OpenLP \`.sqlite\`, User-Imported Only)**` under Phase 10 in `docs/specs/PLAN.md` (covering `<bible><testament><book number>` parsing with localized English + Indonesian `Kejadian`–`Wahyu` book tables + OpenLP `.sqlite` conversion into shared `M4`/`M16` FTS5 `.sqlite`).
+  - Added `M45` to Phase 10 (`M43`, `M44`, `M45`) and the Phase Review Log table in `docs/specs/PHASES.md`.
+  - Appended this entry to `docs/tracking/WORKLOG.md`.
+  - **Files touched:** `docs/specs/{PLAN,PHASES}.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `M4` remains uncommitted awaiting operator visual sign-off on `M4-1`..`M4-2` in `npm run dev`.
+- **Why the Gap:** Only spec planning requested for `M45`; code awaits `M4` sign-off/commit.
+- **Positives / What Went Well:** Clear copyright boundary keeps repo strictly public-domain (`KJV`, `WEB`) while enabling one-click import for Indonesian church OpenLP/Beblia files at `M45`.
+- **Next Steps:** Operator verifies `M4-1`..`M4-2` visually in `npm run dev` and confirms committing `M4` + `M45` spec updates.
+
+
+### 2026-12-11 07:40 +07:00 — Sign Off M4 Manual Checks & Commit M4
+- **Date & Time:** 2026-12-11 07:40 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M4` sign-off (`M4-1`..`M4-2` confirmed `[x]` in `TEST_CASES.md`, `STATUS.md` finalized, `M4` commit)
+- **Problem / Request:** Operator confirmed `M4-1`..`M4-2` in `TEST_CASES.md` (`[x]`) and requested committing `M4` (`"commit m4"`).
+- **Goal:** Refresh `STATUS.md` `M4` Done bullet (center-column `BottomBin` fix + `M4-1`..`M4-2` confirmed), append sign-off log, and commit all remaining `M4` changes cleanly.
+- **Details:**
+  - Updated `docs/tracking/STATUS.md` `M4` bullet under `## Done`.
+  - Appended this sign-off entry to `docs/tracking/WORKLOG.md`.
+  - Staged and committed all `M4` files (`AGENTS.md`, `resources/bibles/`, `scripts/`, `src/`, `tests/`, `docs/tracking/`).
+  - **Files touched:** `docs/tracking/{STATUS,WORKLOG}.md`
+- **Gaps Still Existing:** None for `M4`.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** Clean two-commit separation (`docs(M45)` `4b243e2` and `feat(M4)`).
+- **Next Steps:** Open `M5` Check Gate (Media Bin, Bundled FFmpeg Pipeline & Service Playlists) when ready.
+
+
 
 
 

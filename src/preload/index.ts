@@ -45,6 +45,13 @@ const bridge: PresenterBridge = {
   setSongSectionType: (slug: string, section_label: string, type_id: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.SONGS_SET_SECTION_TYPE, slug, section_label, type_id),
   revealSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_REVEAL, slug),
+  listBibleTranslations: () => ipcRenderer.invoke(IPC_CHANNELS.BIBLE_LIST_TRANSLATIONS),
+  getBibleBooks: (translation_id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.BIBLE_GET_BOOKS, translation_id),
+  getBibleChapter: (translation_id: string, book_id: number, chapter: number) =>
+    ipcRenderer.invoke(IPC_CHANNELS.BIBLE_GET_CHAPTER, translation_id, book_id, chapter),
+  lookupBibleReference: (translation_id: string, reference_query: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.BIBLE_LOOKUP_REFERENCE, translation_id, reference_query),
   broadcastOutput: (state: OutputState) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_BROADCAST, state),
   getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET),
   onOutputState: (listener: (state: OutputState) => void) => {
