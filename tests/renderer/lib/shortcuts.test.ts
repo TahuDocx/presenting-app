@@ -49,8 +49,8 @@ describe('createDefaultShortcutsConfig', () => {
     expect(config.bindings.toggleOutputWindow).toEqual(['F2']);
     expect(config.bindings.toggleStageWindow).toEqual(['F3']);
     expect(config.bindings.toggleConfidenceWindow).toEqual(['F4']);
-    expect(config.bindings.countdownStartPause).toEqual(['F5']);
-    expect(config.bindings.countdownReset).toEqual(['Shift+F5']);
+    expect(config.bindings.countdownStartPause).toEqual(['Mod+F5']);
+    expect(config.bindings.countdownReset).toEqual(['Mod+Shift+F5']);
     expect(config.bindings.quickTextSlide).toEqual(['Mod+Shift+T']);
     expect(config.bindings.jumpSection1).toEqual(['1']);
     expect(config.bindings.jumpSection9).toEqual(['9']);
@@ -160,19 +160,28 @@ describe('matchesShortcutBinding and resolveShortcutAction', () => {
     ).toBe(true);
   });
 
-  it('resolves_multiple_bindings_per_action_and_distinguishes_F5_from_Shift_F5', () => {
+  it('resolves_multiple_bindings_per_action_and_keeps_bare_F5_clicker_keys_unbound', () => {
     const config = createDefaultShortcutsConfig('leftRight');
     expect(resolveShortcutAction(config, keyEvent({ key: ' ', code: 'Space' }), false)).toBe(
       'nextSlide'
     );
     expect(resolveShortcutAction(config, keyEvent({ key: 'ArrowRight' }), false)).toBe('nextSlide');
     expect(resolveShortcutAction(config, keyEvent({ key: 'ArrowLeft' }), false)).toBe('prevSlide');
-    expect(resolveShortcutAction(config, keyEvent({ key: 'F5', code: 'F5' }), false)).toBe(
-      'countdownStartPause'
-    );
+    expect(
+      resolveShortcutAction(config, keyEvent({ key: 'F5', code: 'F5', ctrlKey: true }), false)
+    ).toBe('countdownStartPause');
+    expect(
+      resolveShortcutAction(
+        config,
+        keyEvent({ key: 'F5', code: 'F5', ctrlKey: true, shiftKey: true }),
+        false
+      )
+    ).toBe('countdownReset');
+    // Presenter clickers send bare F5 / Shift+F5 from their "start slideshow" button: never bound by default.
+    expect(resolveShortcutAction(config, keyEvent({ key: 'F5', code: 'F5' }), false)).toBeNull();
     expect(
       resolveShortcutAction(config, keyEvent({ key: 'F5', code: 'F5', shiftKey: true }), false)
-    ).toBe('countdownReset');
+    ).toBeNull();
     expect(resolveShortcutAction(config, keyEvent({ key: '3', code: 'Digit3' }), false)).toBe(
       'jumpSection3'
     );

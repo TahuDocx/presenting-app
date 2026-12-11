@@ -592,7 +592,7 @@ describe('useControlStore M6 shortcuts & show states', () => {
     dispatch('newSong');
     expect(useControlStore.getState().newSongModalOpen).toBe(true);
     dispatch('countdownStartPause');
-    expect(useControlStore.getState().statusMessage).toMatch(/M18/);
+    expect(useControlStore.getState().statusMessage).toMatch(/M10/);
   });
 
   it('setLogoMedia_persists_library_setting_and_updates_output_logo_and_empty_background', async () => {
@@ -714,6 +714,31 @@ describe('useControlStore M6.1 library organization', () => {
 
     useControlStore.getState().stepSlide('next');
     expect(useControlStore.getState().activeSlideIndex).toBe(1);
+  });
+
+  it('keeps_the_live_song_marked_live_when_it_is_clicked_again_or_reopened_after_another_song', async () => {
+    await useControlStore.getState().loadSongs();
+    await useControlStore.getState().selectSong('grace', { presentFirst: true });
+    useControlStore.getState().stepSlide('next');
+    const live_index = useControlStore.getState().activeSlideIndex;
+    expect(live_index).not.toBeNull();
+
+    // Single click on the song that is on air keeps its live slide.
+    await useControlStore.getState().selectSong('grace');
+    expect(useControlStore.getState().activeSlideIndex).toBe(live_index);
+
+    // Previewing another song shows nothing live there; going back restores the on-air slide.
+    bridge_mocks.readSong.mockResolvedValueOnce({ ok: true, data: { ...GRACE, slug: 'hope', title: 'Hope' } });
+    await useControlStore.getState().selectSong('hope');
+    expect(useControlStore.getState().activeSlideIndex).toBeNull();
+    await useControlStore.getState().selectSong('grace');
+    expect(useControlStore.getState().activeSlideIndex).toBe(live_index);
+
+    // Next advances from the restored live slide instead of re-presenting the first one.
+    const rev_before = useOutputStore.getState().outputState.rev;
+    useControlStore.getState().stepSlide('prev');
+    expect(useControlStore.getState().activeSlideIndex).toBe((live_index as number) - 1);
+    expect(useOutputStore.getState().outputState.rev).toBe(rev_before + 1);
   });
 
   it('sets_song_collections_and_updates_the_library_summary', async () => {

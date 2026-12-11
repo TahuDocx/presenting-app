@@ -1265,3 +1265,37 @@ rst.
 - **Why the Gap:** N/A.
 - **Positives / What Went Well:** Reused D21/D22 instead of adding a second priority setting.
 - **Next Steps:** Phase 2 Gate Review (will include this M11 addition).
+
+### 2026-12-11 12:52 +07:00 — Decision: Presenter Clicker Rejection (two-tier) + Countdown Keys Moved Off F5
+- **Date & Time:** 2026-12-11 12:52 +07:00
+- **Category:** Decision, Docs, Edit, Test
+- **Feature / Function:** Presenter clicker rejection (`M11` tier 1, `M35.1` tier 2); default keymap (`src/shared/shortcuts.ts`)
+- **Problem / Request:** Operator (Phase 2 Gate Review): the "pointer" is a wireless laser-pointer clicker held by the speaker; other software changes the song when the speaker presses Next; unplugging the dongle is unreliable. Wants a Settings option to reject it.
+- **Goal:** Resolve the open PHASES.md deferred decision with facts about what is possible.
+- **Details:**
+  - Facts given: app keydown cannot tell devices apart; clickers usually send `PageUp`/`PageDown`/`F5`/`Esc`/`B`/`.` (assumed common behavior, not verified per model), some send arrows; default keymap had no `PageUp`/`PageDown` but bound `F5`/`Shift+F5` to countdown (verified in `src/shared/shortcuts.ts`).
+  - Operator decisions: two-tier (tier 1 `M11`: `Settings ▸ Presenter Clicker` toggle + Detect keys + conflict warning + "Clicker ignored" indicator; tier 2 `M35.1`: native per-device rejection); always ignore while enabled; move countdown defaults to `Ctrl/Cmd+F5` / `Ctrl/Cmd+Shift+F5`.
+  - Docs: `docs/specs/PLAN.md` (feature line replaced, `M6` keymap, `M11` bullet + verify, `M35.1` rewritten, lockdown note), `docs/specs/PHASES.md` (deferred decision resolved, `M11` summary), `AGENTS.md` (lockdown invariant), `docs/tracking/TEST_CASES.md` (E5).
+  - Code: `src/shared/shortcuts.ts` defaults `countdownStartPause: ['Mod+F5']`, `countdownReset: ['Mod+Shift+F5']`; tests updated first (red, then green) in `tests/renderer/lib/shortcuts.test.ts` (bare `F5`/`Shift+F5` now resolve to nothing); `tests/e2e/m0-lockdown.spec.ts` E5 also presses `Ctrl/Cmd+F5` (reaches renderer, no reload).
+  - Verified: `test:renderer` `188/188`, `typecheck`, `lint`, `build` (1 `AppFailure` copy), `test:e2e` `18/18` + M0 spec `5/5` after the E5 change.
+- **Gaps Still Existing:** An existing `shortcuts.json` (created on first launch) keeps `F5`/`Shift+F5` until the operator presses `Reset Defaults` or rebinds; no migration added. Tier 1 itself is built in `M11`. Phase 2 Gate Review confirmation still pending.
+- **Why the Gap:** `shortcuts.json` stores the user's keymap and is not silently rewritten.
+- **Positives / What Went Well:** Found the F5 collision before any clicker reached the countdown.
+- **Next Steps:** Operator confirms Phase 2 and the single-click-on-live question; then record the gate and start `M7`.
+
+### 2026-12-11 12:57 +07:00 — Phase 2 Gate Review Approved; Live Item Stays Marked Live; Countdown Message Fix
+- **Date & Time:** 2026-12-11 12:57 +07:00
+- **Category:** Decision, Fix, Test, Docs
+- **Feature / Function:** Phase Gate (Phase 1 → Phase 2); `control-store.selectSong` / `presentSlideAt` live marker; countdown placeholder text
+- **Problem / Request:** Operator: "phase 2 confirmed, keep live item marked live".
+- **Goal:** Record the gate, close the open items found during the review, and start `M7`.
+- **Details:**
+  - `docs/specs/PHASES.md`: Phase 1 row → Complete (2026-12-11) with deviations and carried gaps; Phase 2 row → Approved (2026-12-11) with scope added at the gate and decisions; Phase 1 `M6.1` text corrected (`fs.watch`, merged filters, Library panel only).
+  - Live marker: new store field `liveSlide { songSlug, index }` set in `presentSlideAt` (cleared for non-song decks and the end-of-deck clear); `selectSong` restores `activeSlideIndex`/`selectedSlideIndex` when the reopened song is the one on air (bounds-checked). Test first: `keeps_the_live_song_marked_live_when_it_is_clicked_again_or_reopened_after_another_song` (red → green).
+  - Countdown placeholder text "arrive in M18" → "arrive in M10 (overlay in M13)"; store test expectation changed first (red → green).
+  - `docs/tracking/STATUS.md` Next = `M7` with its spec; `TEST_CASES.md` C7 → 25.
+  - Verified: `test:renderer` `189/189` (full gates re-run before commit).
+- **Gaps Still Existing:** Clear All / clearing the content layer does not clear `liveSlide` (same as `activeSlideIndex` before; reopening the song shows its last live slide marked).
+- **Why the Gap:** Matches existing Clear All semantics; not requested.
+- **Positives / What Went Well:** All gate findings closed or recorded before Phase 2 code starts.
+- **Next Steps:** Commit; start `M7` (design check for the Output window first).

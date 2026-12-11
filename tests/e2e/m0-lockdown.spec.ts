@@ -178,15 +178,15 @@ test.describe('M0 Electron Shell & Anti-Website Lockdown', () => {
 
     await page.keyboard.press(`${accel_prefix}+r`);
     await page.waitForTimeout(250);
-    expect(
-      await page.evaluate(() => (window as unknown as M0BrowserWindow).__m0SessionToken)
-    ).toBe(token_before);
+    expect(await page.evaluate(() => (window as unknown as M0BrowserWindow).__m0SessionToken)).toBe(
+      token_before
+    );
 
     await page.keyboard.press(`${accel_prefix}+Shift+r`);
     await page.waitForTimeout(250);
-    expect(
-      await page.evaluate(() => (window as unknown as M0BrowserWindow).__m0SessionToken)
-    ).toBe(token_before);
+    expect(await page.evaluate(() => (window as unknown as M0BrowserWindow).__m0SessionToken)).toBe(
+      token_before
+    );
   });
 
   test('f5_and_ctrl_f_reach_renderer_without_reloading', async () => {
@@ -200,17 +200,26 @@ test.describe('M0 Electron Shell & Anti-Website Lockdown', () => {
 
     await page.keyboard.press('F5');
     await expect(page.getByTestId('last-shortcut')).toHaveText('F5');
-    expect(
-      await page.evaluate(() => (window as unknown as M0BrowserWindow).__m0SessionToken)
-    ).toBe(token_before);
+    expect(await page.evaluate(() => (window as unknown as M0BrowserWindow).__m0SessionToken)).toBe(
+      token_before
+    );
 
     const accel_prefix = process.platform === 'darwin' ? 'Meta' : 'Control';
     const expected_find_label = process.platform === 'darwin' ? 'Cmd+F' : 'Ctrl+F';
 
     await page.keyboard.press(`${accel_prefix}+f`);
     await expect(page.getByTestId('last-shortcut')).toHaveText(expected_find_label);
-    expect(
-      await page.evaluate(() => (window as unknown as M0BrowserWindow).__m0SessionToken)
-    ).toBe(token_before);
+    expect(await page.evaluate(() => (window as unknown as M0BrowserWindow).__m0SessionToken)).toBe(
+      token_before
+    );
+
+    // Ctrl/Cmd+F5 is the default countdown key (moved off bare F5 for presenter clickers): reaches the app, no reload.
+    await page.keyboard.press(`${accel_prefix}+F5`);
+    await expect(page.getByTestId('last-shortcut')).toHaveText(
+      process.platform === 'darwin' ? 'Cmd+F5' : 'Ctrl+F5'
+    );
+    expect(await page.evaluate(() => (window as unknown as M0BrowserWindow).__m0SessionToken)).toBe(
+      token_before
+    );
   });
 });

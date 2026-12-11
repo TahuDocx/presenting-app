@@ -206,6 +206,8 @@ export interface ControlStoreState {
   libraryCollection: string | null;
   /** Song already recorded as presented for the current run; re-marked when another song goes live in between. */
   lastMarkedSongSlug: string | null;
+  /** Song slide currently on air; restores the LIVE marker when that song's deck is opened again. */
+  liveSlide: { songSlug: string; index: number } | null;
   initializeStudio: () => Promise<void>;
   setLibrarySmartFilter: (filter: LibrarySmartFilter) => void;
   setLibraryCollection: (collection: string | null) => void;
@@ -403,6 +405,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   librarySmartFilter: { kind: 'all' },
   libraryCollection: null,
   lastMarkedSongSlug: null,
+  liveSlide: null,
 
   setLibrarySmartFilter: (filter) => {
     set({ librarySmartFilter: filter });
@@ -568,7 +571,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       case 'toggleCountdownOverlay':
       case 'countdownStartPause':
       case 'countdownReset':
-        set({ statusMessage: 'Countdown timers arrive in M18' });
+        set({ statusMessage: 'Countdown timers arrive in M10 (overlay in M13)' });
         return;
       case 'quickTextSlide':
         set({ statusMessage: 'Quick Text Slide arrives in M23.2' });
@@ -1294,13 +1297,20 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
 
     const empty_mode = useSettingsStore.getState().library.defaultSongEmptySlide;
     const deck = songToDeckItem(res.data, { emptySlide: empty_mode });
+    // Reopening the song that is on air (single click, or back from previewing another song) keeps its LIVE slide.
+    const live_slide = get().liveSlide;
+    const restored_index =
+      live_slide?.songSlug === res.data.slug && live_slide.index < buildFlatDeckSlides(deck).length
+        ? live_slide.index
+        : null;
     set({
       activeSongSlug: res.data.slug,
       activeSong: res.data,
       activeBiblePassage: null,
       activeDeck: deck,
-      activeSlideIndex: null,
-      selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null,
+      activeSlideIndex: restored_index,
+      selectedSlideIndex:
+        restored_index ?? (deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null),
       statusMessage: `Loaded: ${res.data.title}`
     });
 
@@ -1670,6 +1680,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     useOutputStore.getState().presentSlide(target.content, next?.content, options);
 
     const live_song_slug = get().activeSongSlug;
+    set({ liveSlide: live_song_slug ? { songSlug: live_song_slug, index } : null });
     if (live_song_slug && live_song_slug !== get().lastMarkedSongSlug) {
       set({ lastMarkedSongSlug: live_song_slug });
       void markSongPresentedViaIpc(live_song_slug).then((res) => {
@@ -1710,6 +1721,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
         useOutputStore.getState().clearLayer('content');
         set({
           activeSlideIndex: null,
+          liveSlide: null,
           statusMessage: 'End of deck (cleared)'
         });
         break;
@@ -2028,7 +2040,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       shortcutsModalOpen: false,
       librarySmartFilter: { kind: 'all' },
       libraryCollection: null,
-      lastMarkedSongSlug: null
+      lastMarkedSongSlug: null,
+      liveSlide: null
     });
   }
 }));
