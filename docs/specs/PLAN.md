@@ -111,6 +111,7 @@ Tags: **[Core / MVP]** (included in the first release cut), **[Deferred]** (post
 - **[Core / MVP]** **Translation-driven book names**: each `.sqlite` carries its own ordered book table so non-English Bibles (e.g., Indonesian TB `Kejadian`) render native book names everywhere.
 - **[Core / MVP]** Verse ranges, `settings.versesPerSlide` (default 1), superscript verse numbers (`settings.showVerseNumbers`, overridable per template), scripture default template.
 - **[Deferred — M16]** **Bible FTS text search + XML import** (Zefania / OSIS / USFX → `bibles/<name>.sqlite`).
+- **[Deferred — M45]** **Extended community Bible importers (user-imported only, never bundled)**: Beblia XML (`<bible><testament><book number>` with built-in localized English + Indonesian `Kejadian`–`Wahyu` book tables) and OpenLP `.sqlite` packages → `bibles/<name>.sqlite`.
 - **[Deferred — M16.1]** **Parallel translations** side-by-side; reading plans / verse-of-day; search history; red-letter toggle.
 - **[Online/Late]** Online Bible translation catalog download.
 
@@ -485,6 +486,7 @@ presenting-app/
 #### Phase 10 — Release Engineering, Localization & Accessibility Polish
 - **M43 — Auto-Update & Code Signing** (`electron-updater` offline-safe opt-in check + signed installers across Win/Mac/Linux).
 - **M44 — Full UI Localization (i18n), High-Contrast Theme & Performance Audit**.
+- **M45 — Extended Community Bible Importers (Beblia XML & OpenLP `.sqlite`, User-Imported Only)**: User-side importers converting Beblia XML (`https://github.com/Beblia/Holy-Bible-XML-Format`, `<bible><testament><book number>` with built-in localized English + Indonesian `Kejadian`–`Wahyu` 66-book name/alias tables since Beblia XML omits book names) and OpenLP `.sqlite` Bible files (e.g., user-supplied Indonesian TB/TJL OpenLP packages such as `https://drive.google.com/drive/folders/1JcRPQrKYrRvNLOiCAXgpk1pAVC54W2ln`) into our shared `M4`/`M16` FTS5 `.sqlite` schema. Indonesian translations are strictly user-imported (never bundled in the `GPL-3.0` repo).
 
 ---
 

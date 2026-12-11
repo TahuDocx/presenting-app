@@ -167,11 +167,11 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
 
 ---
 
-### Phase 10 — Release Engineering, Localization & Accessibility Polish (`M43`, `M44`)
+### Phase 10 — Release Engineering, Localization & Accessibility Polish (`M43`, `M44`, `M45`)
 
 - **Goal:** Make public distribution seamless, trusted, accessible, and localized worldwide.
-- **What should be done:** Offline-safe opt-in `electron-updater` + code signing/notarization across Windows, macOS, and Linux (`M43`); full UI i18n localization, high-contrast theme, and performance audit (`M44`).
-- **What needs checking:** `[auto]` i18n key completeness & fallback tests, updater offline-safe guard; `[manual]` signed installer update flow across Win/Mac/Linux, live UI language switching, high-contrast legibility check, large-library frame-rate/memory audit.
+- **What should be done:** Offline-safe opt-in `electron-updater` + code signing/notarization across Windows, macOS, and Linux (`M43`); full UI i18n localization, high-contrast theme, and performance audit (`M44`); extended community Bible importers for Beblia XML (`<bible><testament><book number>` with localized English + Indonesian `Kejadian`–`Wahyu` book tables) and OpenLP `.sqlite` packages converting user-supplied files into `bibles/*.sqlite` (`M45`, Indonesian Bibles strictly user-imported, never bundled).
+- **What needs checking:** `[auto]` i18n key completeness & fallback tests, updater offline-safe guard, Beblia XML & OpenLP `.sqlite` importer tests (`M45`); `[manual]` signed installer update flow across Win/Mac/Linux, live UI language switching, high-contrast legibility check, large-library frame-rate/memory audit, import user-supplied Beblia XML & OpenLP `.sqlite` Indonesian Bibles.
 - **Not the main focus:** New major presentation features — strictly hardening, distribution, accessibility, and performance.
 
 ---
@@ -216,4 +216,4 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
 | Phase 7 (`M28`–`M33.3`) | Not started | — |
 | Phase 8 (`M34`–`M38.2`) | Not started | — |
 | Phase 9 (`M39`–`M41`) | Not started | — |
-| Phase 10 (`M43`–`M44`) | Not started | — |
+| Phase 10 (`M43`–`M45`) | Not started | — |
