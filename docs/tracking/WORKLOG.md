@@ -1249,3 +1249,19 @@ rst.
 - **Why the Gap:** Behavior choice, not a bug fix.
 - **Positives / What Went Well:** Phase 1 closed with every `[auto]`, `[auto-e2e]`, and `[manual]` item green.
 - **Next Steps:** Phase 2 Gate Review (manual gatekeep, Phase 1 review, Phase 2 proposal) before `M7`.
+
+### 2026-12-11 12:39 +07:00 — Plan: Per-Slide Song Backgrounds (M11)
+- **Date & Time:** 2026-12-11 12:39 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** `M11` — per-slide song backgrounds; D22 `backgroundPriority`
+- **Problem / Request:** Operator: each song slide can have its own background, applied by drag and drop; when live, clicking a lyric with its own background shows either the played media or the lyric's background, configurable in Settings.
+- **Goal:** Record the feature in the plan without duplicating what already exists.
+- **Details:**
+  - Checked first: the "played media vs lyric background" choice already exists as D22 `settings.library.backgroundPriority` (`'slide'` default | `'media'`; store logic since `M0.1`, Settings UI planned in `M11` `Display/Output`). No new setting added.
+  - New: `song.json` `slideBackgrounds` keyed `"<section label>#<slide number>"` (operator choice: survives reordering/adding other sections; repeated sections share it); drag a Media card onto a slide card, plus `Set Slide Background` / `Clear Slide Background` menus; `songToDeckItem` attaches it as a slide-owned background so D21/D22 apply unchanged.
+  - Placed in `M11` (operator choice; Phase 1 stays closed).
+  - Files: `docs/specs/PLAN.md` (Song schema adds `lastPresentedAt`, `slideBackgrounds`; Core/MVP feature line; `M11` bullet + Verify items), `docs/specs/PHASES.md` (`M11` summary).
+- **Gaps Still Existing:** None for planning; implementation in `M11`. Phase 2 Gate Review still pending before `M7`.
+- **Why the Gap:** N/A.
+- **Positives / What Went Well:** Reused D21/D22 instead of adding a second priority setting.
+- **Next Steps:** Phase 2 Gate Review (will include this M11 addition).
