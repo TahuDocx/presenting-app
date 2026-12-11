@@ -5,9 +5,9 @@ Milestone progress log for `presenting-app`. Append a done-summary per landed mi
 - Design system (FigCraft): [DESIGN.md](../specs/DESIGN.md)
 - Test tracker: [TEST_CASES.md](TEST_CASES.md)
 
-## Next: Phase 2 Gate Review, then M7
+## Next: M7
 
-Phase 1 (`M1`–`M6.1`) is complete. Before `M7` (Output window), run the Phase Gate Rule in `AGENTS.md`: manual-check gatekeep, review Phase 1 against PHASES/PLAN, present Phase 2 (goal, milestones, checks, non-focus) and wait for operator confirmation.
+Phase 2 approved 2026-12-11 (see PHASES.md review log). **Real Audience Output Window & Monitor Routing**: `infra/windows.ts` spawns/closes a frameless fullscreen `output-1` on the secondary display (movable 16:9 window on single-monitor setups), `settings.outputMonitor` override, `settings.initialOutput` (`black`/`logo`) until content is presented. Verify: **[auto-e2e]** toggling Output spawns a second window receiving `OutputState`; **[manual]** fullscreen on the secondary display with no titlebar/cursor clutter.
 
 ## Done
 
