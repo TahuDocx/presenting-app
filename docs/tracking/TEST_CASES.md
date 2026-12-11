@@ -11,7 +11,7 @@ Legend:
 - 🔲 **Manual — operator runs & checks** (never pre-checked by an agent!)
 - ⬜ **Not built yet**
 
-Last run: *2026-12-11 — `typecheck`, `lint`, `check:deps` (105 files, 0 cycles), `build` green; `196` renderer Vitest + `75` main Vitest + `19` Electron E2E passing (`M0`–`M6.1` automated & manual green; `M7` automated green, manual checks `M7-1`..`M7-2` pending).*
+Last run: *2026-12-11 — `typecheck`, `lint`, `check:deps` (105 files, 0 cycles), `build` green; `196` renderer Vitest + `75` main Vitest + `19` Electron E2E passing (`M0`–`M7` automated & manual green).*
 
 ---
 
@@ -164,6 +164,6 @@ Last run: *2026-12-11 — `typecheck`, `lint`, `check:deps` (105 files, 0 cycles
 ## ⬜ Not Built Yet
 
 - **Phase 1**: none (complete; all automated and manual checks confirmed).
-- **Phase 2 (MVP)**: `M7` (built; manual checks `M7-1`..`M7-2` pending), `M8` (Stage window), `M8.1` (Confidence window), `M9` (Template Edit mode + auto-shrink), `M23` (Rich Slide Editor), `M23.2` (Generic Presentations + Quick Text Slide), `M10` (Stage editor + countdown), `M11` (Quick-edit + arrangements + Settings modal + `library.lock`), `M33` (Undo/Redo + Autosave + Backup/Restore + Crash Recovery).
+- **Phase 2 (MVP)**: `M8` (Stage window), `M8.1` (Confidence window), `M9` (Template Edit mode + auto-shrink), `M23` (Rich Slide Editor), `M23.2` (Generic Presentations + Quick Text Slide), `M10` (Stage editor + countdown), `M11` (Quick-edit + arrangements + Settings modal + `library.lock`), `M33` (Undo/Redo + Autosave + Backup/Restore + Crash Recovery).
 - **Phase 3 (MVP)**: `M12` (Multi-screen output), `M13` (Countdown overlay), `M14` (Running-message ticker), `M15` (SQLite FTS5 Search), `M18–M19` (LAN Wireless Phone Remote), `M42` (Windows + macOS + Linux packaging & verification).
 - **Post-MVP (Phases 4–10)**: `M16–M17.2`, `M20–M22`, `M23.1`, `M24–M32.1`, `M33.1–M41`, `M43–M44` (including `M38.2` OBS/Adobe-style dockable & floating workspace panels).

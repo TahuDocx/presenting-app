@@ -1,5 +1,5 @@
 # Plan: M7 — Real Audience Output Window & Monitor Routing
-Date: 2026-12-11. Status: implemented (automated gates green; awaiting operator manual M7-1..M7-2)
+Date: 2026-12-11. Status: done (2026-12-11, e502104; manual M7-1..M7-2 confirmed)
 
 Goal: `F2` / the titlebar `Output` toggle opens a real Audience Output window that renders the live `OutputState`
 fullscreen on the chosen display (movable 16:9 window when only one display exists), and closes it again.

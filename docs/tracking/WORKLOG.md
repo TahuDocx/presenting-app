@@ -1341,3 +1341,19 @@ rst.
 - **Why the Gap:** Operator must verify real multi-monitor fullscreen, cursor hiding, display switching, and unplug fallback before checking off `[manual]` items and committing.
 - **Positives / What Went Well:** All 6 remaining gaps landed cleanly in order; existing M1 F2 E2E passed with real Audience Output window spawning, and single-bundle `AppFailure` check held at 1.
 - **Next Steps:** Operator runs manual checks `M7-1` and `M7-2` in `npm run dev` and confirms; then mark `M7-1`..`M7-2` checked, move `M7` to Done in `STATUS.md`, commit `feat(M7): ...`, and start `M8`.
+
+### 2026-12-11 13:45 +07:00 — Docs: Mark M7 Done in STATUS.md, TEST_CASES.md & PLAN-M7.md
+- **Date & Time:** 2026-12-11 13:45 +07:00
+- **Category:** Docs
+- **Feature / Function:** `M7` milestone completion trackers (`STATUS.md`, `TEST_CASES.md`, `PLAN-M7.md`)
+- **Problem / Request:** Operator confirmed `M7` is done (`e502104` already committed & pushed with `M7-1`..`M7-2` checked), noticed `STATUS.md` was not updated, and chose a follow-up commit instead of amending pushed `origin/main`.
+- **Goal:** Move `M7` to `Done`, advance `Next` to `M8`, and clear leftover `pending` text across trackers without rewriting remote git history.
+- **Details:**
+  - `docs/tracking/STATUS.md`: moved `M7` into `## Done` (citing `e502104` and verified counts + confirmed `M7-1`..`M7-2`), advanced `## Next` to `M8`.
+  - `docs/tracking/TEST_CASES.md`: refreshed `Last run:` header to `M0`–`M7` automated & manual green, removed `M7` from `Not Built Yet`.
+  - `docs/specs/PLAN-M7.md`: updated Status to `done (2026-12-11, e502104; manual M7-1..M7-2 confirmed)`.
+  - Committed as `docs(M7): mark M7 done in status and trackers` (unpushed).
+- **Gaps Still Existing:** None.
+- **Why the Gap:** N/A.
+- **Positives / What Went Well:** Checked `origin/main` before amending and avoided force-pushing `main`.
+- **Next Steps:** Start `M8` (Stage Display Window) when ready; push `main` whenever desired.
