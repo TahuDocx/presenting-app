@@ -17,11 +17,15 @@ const BLOCKED_ACCEL_KEYS = new Set(['r', 'p', '=', '+', '-', '_', '0']);
 
 const MIME_TYPES: Record<string, string> = {
   '.aac': 'audio/aac',
+  '.avi': 'video/x-msvideo',
+  '.avif': 'image/avif',
+  '.bmp': 'image/bmp',
   '.flac': 'audio/flac',
   '.gif': 'image/gif',
   '.jpeg': 'image/jpeg',
   '.jpg': 'image/jpeg',
   '.m4a': 'audio/mp4',
+  '.m4v': 'video/mp4',
   '.mkv': 'video/x-matroska',
   '.mov': 'video/quicktime',
   '.mp3': 'audio/mpeg',
@@ -31,7 +35,8 @@ const MIME_TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.wav': 'audio/wav',
   '.webm': 'video/webm',
-  '.webp': 'image/webp'
+  '.webp': 'image/webp',
+  '.wmv': 'video/x-ms-wmv'
 };
 
 /**
@@ -179,11 +184,22 @@ function parseByteRange(
   return { start, end };
 }
 
+function isSameNormalizedPath(left_path: string, right_path: string): boolean {
+  const resolved_left = path.resolve(left_path);
+  const resolved_right = path.resolve(right_path);
+  return process.platform === 'win32'
+    ? resolved_left.toLowerCase() === resolved_right.toLowerCase()
+    : resolved_left === resolved_right;
+}
+
 /**
- * Register the custom `media://` protocol handler with root allow-list enforcement and HTTP 206 Range support.
+ * Register the custom `media://` protocol handler with root & registered-file allow-list enforcement and HTTP 206 Range support.
  * Side effect: binds `protocol.handle('media', ...)` on Electron's default session.
  */
-export function registerMediaProtocol(get_allowed_roots: () => string[]): void {
+export function registerMediaProtocol(
+  get_allowed_roots: () => string[],
+  get_allowed_files?: () => Iterable<string>
+): void {
   protocol.handle('media', async (request) => {
     const resolved_file = resolveMediaRequestPath(request.url);
     if (!resolved_file) {
@@ -191,10 +207,17 @@ export function registerMediaProtocol(get_allowed_roots: () => string[]): void {
     }
 
     const allowed_roots = get_allowed_roots().filter((root_dir) => root_dir.trim().length > 0);
-    const is_lexically_allowed = allowed_roots.some((root_dir) =>
+    const allowed_files = get_allowed_files
+      ? Array.from(get_allowed_files()).filter((file_path) => file_path.trim().length > 0)
+      : [];
+
+    const is_lexically_in_root = allowed_roots.some((root_dir) =>
       isPathInsideRoot(resolved_file, root_dir)
     );
-    if (!is_lexically_allowed) {
+    const is_lexically_registered = allowed_files.some((allowed_file) =>
+      isSameNormalizedPath(resolved_file, allowed_file)
+    );
+    if (!is_lexically_in_root && !is_lexically_registered) {
       return new Response('Forbidden', { status: 403 });
     }
 
@@ -227,7 +250,24 @@ export function registerMediaProtocol(get_allowed_roots: () => string[]): void {
       )
     ).filter((root_dir): root_dir is string => root_dir !== null);
 
-    if (!real_roots.some((root_dir) => isPathInsideRoot(real_file, root_dir))) {
+    const real_registered_files = (
+      await Promise.all(
+        allowed_files.map(async (file_path) => {
+          try {
+            return await fs.promises.realpath(file_path);
+          } catch {
+            return null;
+          }
+        })
+      )
+    ).filter((file_path): file_path is string => file_path !== null);
+
+    const is_real_in_root = real_roots.some((root_dir) => isPathInsideRoot(real_file, root_dir));
+    const is_real_registered = real_registered_files.some((allowed_file) =>
+      isSameNormalizedPath(real_file, allowed_file)
+    );
+
+    if (!is_real_in_root && !is_real_registered) {
       return new Response('Forbidden', { status: 403 });
     }
 

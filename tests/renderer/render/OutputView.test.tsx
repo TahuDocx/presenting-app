@@ -3,8 +3,8 @@
  * Layer: tests/renderer  Rank: test  (renders OutputView with jsdom + React Testing Library)
  * Invariant: Verifies OutputView strictly obeys OutputState props without store imports.
  */
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { createInitialOutputState } from '../../../src/shared/types';
 import type { LayoutElement, OutputState } from '../../../src/shared/types';
 import { OutputView } from '../../../src/renderer/render/OutputView';
@@ -388,5 +388,70 @@ describe('OutputView', () => {
       'media://promoted-bg.mp4'
     );
     expect(container.querySelector('[data-layer="content"] video')).toBeNull();
+  });
+
+  it('holds_previous_background_underneath_during_background_transition_until_incoming_is_ready', () => {
+    vi.useFakeTimers();
+    try {
+      const state_a: OutputState = {
+        ...createInitialOutputState(),
+        background: { kind: 'video', src: 'media://bg-a.mp4', fit: 'cover', muted: true, loop: true },
+        backgroundSource: 'media',
+        rev: 1
+      };
+      const state_b: OutputState = {
+        ...state_a,
+        background: { kind: 'video', src: 'media://bg-b.mp4', fit: 'cover', muted: true, loop: true },
+        rev: 2
+      };
+
+      const { container, rerender } = render(<OutputView state={state_a} />);
+      const initial_video = container.querySelector('[data-layer="background"] video');
+      expect(initial_video).toHaveAttribute('src', 'media://bg-a.mp4');
+      if (initial_video) {
+        fireEvent.loadedData(initial_video);
+      }
+
+      // Switching bg A -> bg B keeps A mounted underneath (outgoing opacity 1) while B decodes at opacity 0
+      rerender(<OutputView state={state_b} />);
+
+      const active_wrap = container.querySelector('[data-layer="background"] [data-bg-role="active"]');
+      const outgoing_wrap = container.querySelector('[data-layer="background"] [data-bg-role="outgoing"]');
+      expect(active_wrap).not.toBeNull();
+      expect(outgoing_wrap).not.toBeNull();
+      expect((active_wrap as HTMLElement).style.opacity).toBe('0');
+      expect((outgoing_wrap as HTMLElement).style.opacity).toBe('1');
+      expect(outgoing_wrap?.querySelector('video')).toHaveAttribute('src', 'media://bg-a.mp4');
+      expect(active_wrap?.querySelector('video')).toHaveAttribute('src', 'media://bg-b.mp4');
+
+      // Once incoming B decodes & fires loadedData, B fades in cleanly to opacity 1
+      const incoming_video = active_wrap?.querySelector('video');
+      expect(incoming_video).not.toBeNull();
+      act(() => {
+        if (incoming_video) {
+          fireEvent.loadedData(incoming_video);
+        }
+        vi.advanceTimersByTime(20);
+      });
+
+      expect((active_wrap as HTMLElement).style.opacity).toBe('1');
+
+      // After transition duration elapses, outgoing A unmounts cleanly leaving only B
+      act(() => {
+        vi.advanceTimersByTime(350);
+      });
+      expect(container.querySelector('[data-layer="background"] [data-bg-role="outgoing"]')).toBeNull();
+      expect(container.querySelector('[data-layer="background"] [data-bg-role="active"] video')).toHaveAttribute(
+        'src',
+        'media://bg-b.mp4'
+      );
+
+      // Clearing background clears immediately without holding outgoing layer
+      rerender(<OutputView state={{ ...state_b, background: null, rev: 3 }} />);
+      expect(container.querySelector('[data-layer="background"] [data-bg-role="outgoing"]')).toBeNull();
+      expect(container.querySelector('[data-layer="background"] video')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

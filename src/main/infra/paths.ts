@@ -19,6 +19,7 @@ export interface DataPaths {
   templatesDir: string;
   playlistsDir: string;
   mediaDir: string;
+  mediaFile: string;
   stageLayoutsDir: string;
   confidenceLayoutsDir: string;
   libraryDb: string;
@@ -60,6 +61,7 @@ export function resolveDataPaths(app_data_dir: string, library_folder?: string |
     templatesDir: path.join(library_dir, 'templates'),
     playlistsDir: path.join(library_dir, 'playlists'),
     mediaDir: path.join(library_dir, 'media'),
+    mediaFile: path.join(library_dir, 'media.json'),
     stageLayoutsDir: path.join(library_dir, 'stagelayouts'),
     confidenceLayoutsDir: path.join(library_dir, 'confidencelayouts'),
     libraryDb: path.join(library_dir, 'library.sqlite'),

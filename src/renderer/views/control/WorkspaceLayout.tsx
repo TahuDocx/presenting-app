@@ -55,19 +55,32 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
     }
 
     const transport_el = col.querySelector<HTMLElement>('[data-testid="preview-transport-group"]');
-    const states_el = col.querySelector<HTMLElement>('[data-testid="preview-states"]');
-    const transport_w = transport_el
-      ? Math.max(transport_el.scrollWidth, transport_el.getBoundingClientRect().width)
-      : 0;
-    const states_w = states_el
-      ? Math.max(states_el.offsetWidth, states_el.getBoundingClientRect().width)
-      : 0;
-
-    if (transport_w <= 0 || states_w <= 0) {
+    if (!transport_el) {
       return WORKSPACE_LIMITS.rightMinPx;
     }
 
-    return Math.max(WORKSPACE_LIMITS.rightMinPx, Math.ceil(transport_w + states_w + 32));
+    const parsed_gap = Number.parseFloat(getComputedStyle(transport_el).columnGap);
+    const gap_px = Number.isFinite(parsed_gap) ? parsed_gap : 6;
+    const children = Array.from(transport_el.children).filter(
+      (child): child is HTMLElement => child instanceof HTMLElement
+    );
+
+    let child_sum = 0;
+    for (const child of children) {
+      const intrinsic = child.querySelector<HTMLElement>('[data-transport-intrinsic="true"]');
+      if (intrinsic) {
+        child_sum += Math.ceil(intrinsic.getBoundingClientRect().width) + 22;
+      } else {
+        child_sum += Math.ceil(child.getBoundingClientRect().width);
+      }
+    }
+
+    if (child_sum <= 0) {
+      return WORKSPACE_LIMITS.rightMinPx;
+    }
+
+    const total_min_px = child_sum + Math.max(0, children.length - 1) * gap_px + 24;
+    return Math.max(WORKSPACE_LIMITS.rightMinPx, Math.ceil(total_min_px));
   };
 
   const layout = drag_layout ?? persisted_layout;

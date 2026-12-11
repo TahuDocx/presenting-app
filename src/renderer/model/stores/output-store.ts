@@ -29,7 +29,7 @@ export interface OutputStoreState {
     next_preview?: SlideContent,
     options?: PresentSlideOptions
   ) => void;
-  setBackground: (background: BackgroundSpec | null) => void;
+  setBackground: (background: BackgroundSpec | null, options?: PresentSlideOptions) => void;
   setEmptyBackground: (empty_background: BackgroundSpec | null) => void;
   setBackgroundPriority: (priority: BackgroundPriority) => void;
   clearLayer: (target: ClearLayerTarget) => void;
@@ -165,12 +165,30 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
     });
   },
 
-  setBackground: (background) => {
-    commitAndBroadcast(set, get, (prev) => ({
-      background,
-      backgroundSource: background === null ? null : 'media',
-      cleared: { ...prev.cleared, bg: true }
-    }));
+  setBackground: (background, options) => {
+    commitAndBroadcast(set, get, (prev) => {
+      const prev_clear = prev.clearHeld ?? prev.showState === 'clear';
+      const should_release_clear =
+        background !== null &&
+        Boolean(options?.releaseClear) &&
+        prev.showState !== 'black' &&
+        prev.showState !== 'logo';
+      const next_clear_held = should_release_clear ? false : prev_clear;
+      const next_show_state =
+        prev.showState === 'black' || prev.showState === 'logo'
+          ? prev.showState
+          : next_clear_held
+            ? 'clear'
+            : 'program';
+
+      return {
+        showState: next_show_state,
+        clearHeld: next_clear_held,
+        background,
+        backgroundSource: background === null ? null : 'media',
+        cleared: { ...prev.cleared, bg: true }
+      };
+    });
   },
 
   setEmptyBackground: (empty_background) => {

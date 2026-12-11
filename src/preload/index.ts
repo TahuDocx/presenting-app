@@ -3,7 +3,7 @@
  * Layer: preload  Rank: 0  (imports electron and shared/* only)
  * Invariant: Raw ipcRenderer is never exposed to renderer contexts.
  */
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 import type { PresenterBridge } from '../shared/ipc';
 import type {
@@ -11,9 +11,12 @@ import type {
   ImportSongInput,
   LibrarySettings,
   MachineSettings,
+  MediaTranscodeProgress,
   OutputState,
   SaveSongInput,
   SectionTypeDef,
+  ServiceItem,
+  ServicePlaylist,
   UpdateSongPropertiesInput
 } from '../shared/types';
 
@@ -52,6 +55,38 @@ const bridge: PresenterBridge = {
     ipcRenderer.invoke(IPC_CHANNELS.BIBLE_GET_CHAPTER, translation_id, book_id, chapter),
   lookupBibleReference: (translation_id: string, reference_query: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.BIBLE_LOOKUP_REFERENCE, translation_id, reference_query),
+  listMedia: () => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_LIST),
+  importMediaFiles: (file_paths: string[], collection?: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.MEDIA_IMPORT_FILES, file_paths, collection),
+  pickMediaFiles: () => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_PICK_FILES),
+  copyMediaToFolder: (media_id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.MEDIA_COPY_TO_FOLDER, media_id),
+  transcodeMedia: (media_id: string, keep_original?: boolean) =>
+    ipcRenderer.invoke(IPC_CHANNELS.MEDIA_TRANSCODE, media_id, keep_original),
+  cancelMediaTranscode: (media_id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.MEDIA_CANCEL_TRANSCODE, media_id),
+  createMediaCollection: (name: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.MEDIA_CREATE_COLLECTION, name),
+  setMediaCollections: (media_id: string, collections: string[]) =>
+    ipcRenderer.invoke(IPC_CHANNELS.MEDIA_SET_COLLECTIONS, media_id, collections),
+  revealMedia: (media_id: string) => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_REVEAL, media_id),
+  removeMedia: (media_id: string) => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_REMOVE, media_id),
+  onMediaTranscodeProgress: (listener: (progress: MediaTranscodeProgress) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, progress: MediaTranscodeProgress): void => {
+      listener(progress);
+    };
+    ipcRenderer.on(IPC_CHANNELS.MEDIA_TRANSCODE_PROGRESS, wrapped);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.MEDIA_TRANSCODE_PROGRESS, wrapped);
+    };
+  },
+  getPathForFile: (file: File) => webUtils.getPathForFile(file),
+  listPlaylists: () => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_LIST),
+  readPlaylist: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_READ, id),
+  createPlaylist: (name: string, items?: ServiceItem[]) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_CREATE, name, items),
+  savePlaylist: (playlist: ServicePlaylist) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_SAVE, playlist),
+  deletePlaylist: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_DELETE, id),
   broadcastOutput: (state: OutputState) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_BROADCAST, state),
   getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET),
   onOutputState: (listener: (state: OutputState) => void) => {

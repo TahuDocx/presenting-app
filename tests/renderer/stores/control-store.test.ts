@@ -283,7 +283,7 @@ describe('useControlStore', () => {
     await useSettingsStore.getState().updateLibrarySettings({ endOfDeckAction: 'advance' });
     useControlStore.getState().stepSlide('next-group');
     expect(useControlStore.getState().activeSlideIndex).toBe(5);
-    expect(useControlStore.getState().statusMessage).toBe('End of deck (next service item in M5)');
+    expect(useControlStore.getState().statusMessage).toBe('End of service playlist');
 
     // Policy: 'clear'
     await useSettingsStore.getState().updateLibrarySettings({ endOfDeckAction: 'clear' });

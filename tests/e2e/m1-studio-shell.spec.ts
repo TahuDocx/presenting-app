@@ -193,8 +193,37 @@ test.describe('M1 Studio Shell, Persistence & Error Toast', () => {
     await page.keyboard.press('Control+j');
     await expect(page.getByTestId('bottom-bin')).toHaveAttribute('data-collapsed', 'false');
 
-    // Drag Right sidebar splitter far RIGHT (shrinking right column) -> locks once Next Group meets stage right edge
+    // Drag Right sidebar splitter LEFT (-120px) then RIGHT (+120px) -> column tracks mouse cleanly both ways without ratcheting
+    const initial_preview_box = await page.getByTestId('panel-preview').boundingBox();
+    expect(initial_preview_box).not.toBeNull();
     const right_col_splitter = page.getByRole('separator', { name: 'Resize Right sidebar' });
+    const initial_splitter_box = await right_col_splitter.boundingBox();
+    expect(initial_splitter_box).not.toBeNull();
+
+    if (initial_preview_box && initial_splitter_box) {
+      const mid_y = initial_splitter_box.y + initial_splitter_box.height / 2;
+      await page.mouse.move(initial_splitter_box.x + initial_splitter_box.width / 2, mid_y);
+      await page.mouse.down();
+      await page.mouse.move(initial_splitter_box.x - 120, mid_y, { steps: 6 });
+      await page.mouse.up();
+
+      const widened_mid_box = await page.getByTestId('panel-preview').boundingBox();
+      expect(widened_mid_box).not.toBeNull();
+      expect(widened_mid_box!.width).toBeGreaterThanOrEqual(initial_preview_box.width + 100);
+
+      const widened_splitter_box = await right_col_splitter.boundingBox();
+      expect(widened_splitter_box).not.toBeNull();
+      await page.mouse.move(widened_splitter_box!.x + widened_splitter_box!.width / 2, mid_y);
+      await page.mouse.down();
+      await page.mouse.move(widened_splitter_box!.x + 120, mid_y, { steps: 6 });
+      await page.mouse.up();
+
+      const restored_preview_box = await page.getByTestId('panel-preview').boundingBox();
+      expect(restored_preview_box).not.toBeNull();
+      expect(Math.abs(restored_preview_box!.width - initial_preview_box.width)).toBeLessThanOrEqual(6);
+    }
+
+    // Drag Right sidebar splitter far RIGHT (+220px) to shrink right column -> clamps at intrinsic transport floor
     const right_splitter_box = await right_col_splitter.boundingBox();
     expect(right_splitter_box).not.toBeNull();
     if (right_splitter_box) {
@@ -209,41 +238,49 @@ test.describe('M1 Studio Shell, Persistence & Error Toast', () => {
       await page.mouse.up();
     }
 
+    const narrowed_preview_box = await page.getByTestId('panel-preview').boundingBox();
+    expect(narrowed_preview_box).not.toBeNull();
+    if (initial_preview_box && narrowed_preview_box) {
+      expect(narrowed_preview_box.width).toBeLessThan(initial_preview_box.width);
+    }
+
     const narrowed_stage_box = await page.getByTestId('preview-stage').boundingBox();
+    const narrowed_states_box = await page.getByTestId('preview-states').boundingBox();
     const narrowed_prev_box = await page.getByRole('button', { name: 'Prev' }).boundingBox();
     const narrowed_next_group_box = await page.getByRole('button', { name: 'Next Group' }).boundingBox();
     const narrowed_clear_all_box = await page.getByRole('button', { name: 'Clear All' }).boundingBox();
     const lock_box = await page.getByRole('button', { name: 'Output Lock (M2)' }).boundingBox();
     expect(narrowed_stage_box).not.toBeNull();
+    expect(narrowed_states_box).not.toBeNull();
     expect(narrowed_prev_box).not.toBeNull();
     expect(narrowed_next_group_box).not.toBeNull();
     expect(narrowed_clear_all_box).not.toBeNull();
     expect(lock_box).not.toBeNull();
     if (
       narrowed_stage_box &&
+      narrowed_states_box &&
       narrowed_prev_box &&
       narrowed_next_group_box &&
       narrowed_clear_all_box &&
       lock_box
     ) {
       expect(Math.abs(narrowed_prev_box.x - narrowed_stage_box.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(narrowed_states_box.height - narrowed_stage_box.height)).toBeLessThanOrEqual(4);
       expect(narrowed_next_group_box.x + narrowed_next_group_box.width).toBeLessThanOrEqual(
-        narrowed_stage_box.x + narrowed_stage_box.width + 1
+        lock_box.x
       );
-      expect(narrowed_next_group_box.x + narrowed_next_group_box.width).toBeLessThanOrEqual(
-        narrowed_clear_all_box.x
-      );
-      expect(lock_box.y - (narrowed_clear_all_box.y + narrowed_clear_all_box.height)).toBeGreaterThanOrEqual(4);
-      expect(lock_box.y - (narrowed_clear_all_box.y + narrowed_clear_all_box.height)).toBeLessThanOrEqual(10);
-      expect(Math.abs(lock_box.x - narrowed_clear_all_box.x)).toBeLessThanOrEqual(2);
-      expect(Math.abs(lock_box.width - narrowed_clear_all_box.width)).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs(
+          lock_box.x + lock_box.width - (narrowed_states_box.x + narrowed_states_box.width)
+        )
+      ).toBeLessThanOrEqual(2);
+      expect(Math.abs(lock_box.y - narrowed_next_group_box.y)).toBeLessThanOrEqual(2);
+      expect(narrowed_clear_all_box.y).toBeGreaterThan(lock_box.y + lock_box.height);
     }
 
     // Confirm Preview panel hugs its items tightly right above Inspector (no vertical dead space)
-    const narrowed_preview_box = await page.getByTestId('panel-preview').boundingBox();
     const narrowed_layer_row_box = await page.getByTestId('preview-layer-clear-row').boundingBox();
     const narrowed_inspector_box = await page.getByTestId('panel-inspector').boundingBox();
-    expect(narrowed_preview_box).not.toBeNull();
     expect(narrowed_layer_row_box).not.toBeNull();
     expect(narrowed_inspector_box).not.toBeNull();
     if (
@@ -277,6 +314,7 @@ test.describe('M1 Studio Shell, Persistence & Error Toast', () => {
 
     const preview_panel_box = await page.getByTestId('panel-preview').boundingBox();
     const stage_box = await page.getByTestId('preview-stage').boundingBox();
+    const states_box = await page.getByTestId('preview-states').boundingBox();
     const clear_all_box = await page.getByRole('button', { name: 'Clear All' }).boundingBox();
     const wide_prev_box = await page.getByRole('button', { name: 'Prev' }).boundingBox();
     const wide_next_group_box = await page.getByRole('button', { name: 'Next Group' }).boundingBox();
@@ -285,6 +323,7 @@ test.describe('M1 Studio Shell, Persistence & Error Toast', () => {
     const inspector_box = await page.getByTestId('panel-inspector').boundingBox();
     expect(preview_panel_box).not.toBeNull();
     expect(stage_box).not.toBeNull();
+    expect(states_box).not.toBeNull();
     expect(clear_all_box).not.toBeNull();
     expect(wide_prev_box).not.toBeNull();
     expect(wide_next_group_box).not.toBeNull();
@@ -295,6 +334,7 @@ test.describe('M1 Studio Shell, Persistence & Error Toast', () => {
       preview_panel_box &&
       narrowed_stage_box &&
       stage_box &&
+      states_box &&
       clear_all_box &&
       wide_prev_box &&
       wide_next_group_box &&
@@ -307,12 +347,12 @@ test.describe('M1 Studio Shell, Persistence & Error Toast', () => {
       expect(wide_prev_box.y - (stage_box.y + stage_box.height)).toBeLessThanOrEqual(20);
       expect(Math.abs(wide_prev_box.x - stage_box.x)).toBeLessThanOrEqual(2);
       expect(wide_next_group_box.x + wide_next_group_box.width).toBeLessThanOrEqual(
-        stage_box.x + stage_box.width + 1
+        wide_lock_box.x
       );
-      expect(wide_lock_box.y - (clear_all_box.y + clear_all_box.height)).toBeGreaterThanOrEqual(4);
-      expect(wide_lock_box.y - (clear_all_box.y + clear_all_box.height)).toBeLessThanOrEqual(10);
-      expect(Math.abs(wide_lock_box.x - clear_all_box.x)).toBeLessThanOrEqual(2);
-      expect(Math.abs(wide_lock_box.width - clear_all_box.width)).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs(wide_lock_box.x + wide_lock_box.width - (states_box.x + states_box.width))
+      ).toBeLessThanOrEqual(2);
+      expect(clear_all_box.y).toBeGreaterThan(wide_lock_box.y + wide_lock_box.height);
       expect(
         inspector_box.y - (wide_layer_row_box.y + wide_layer_row_box.height)
       ).toBeLessThanOrEqual(20);

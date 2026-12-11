@@ -18,6 +18,7 @@ export interface AppState {
   settings: Settings;
   outputState: OutputState;
   sinks: Map<string, OutputSink>;
+  registeredMediaPaths: Set<string>;
 }
 
 /**
@@ -32,8 +33,17 @@ export function createAppState(paths: DataPaths, settings: Settings): AppState {
     paths,
     settings,
     outputState: createInitialOutputState(settings.library.backgroundPriority, empty_background),
-    sinks: new Map<string, OutputSink>()
+    sinks: new Map<string, OutputSink>(),
+    registeredMediaPaths: new Set<string>()
   };
+}
+
+/**
+ * Replace the main-process allow-list of registered media file paths served via `media://`.
+ * Side effect: mutates `app_state.registeredMediaPaths`.
+ */
+export function setRegisteredMediaPaths(app_state: AppState, file_paths: Iterable<string>): void {
+  app_state.registeredMediaPaths = new Set(file_paths);
 }
 
 /**

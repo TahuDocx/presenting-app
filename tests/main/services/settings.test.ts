@@ -204,17 +204,27 @@ describe('main/services/settings', () => {
       versesPerSlide: 10,
       autoShrinkMinPt: 72,
       autosaveIntervalMs: 60000,
-      defaultSongEmptySlide: 'both'
+      defaultSongEmptySlide: 'both',
+      mediaClickBehavior: 'singleClickShow'
     });
     expect(boundary.maxLinesPerSlide).toBe(16);
     expect(boundary.versesPerSlide).toBe(10);
     expect(boundary.autoShrinkMinPt).toBe(72);
     expect(boundary.autosaveIntervalMs).toBe(60000);
     expect(boundary.defaultSongEmptySlide).toBe('both');
+    expect(boundary.mediaClickBehavior).toBe('singleClickShow');
 
     await expect(
       updateLibrarySettings(data_paths, initial, {
         defaultSongEmptySlide: 'invalid-mode' as LibrarySettings['defaultSongEmptySlide']
+      })
+    ).rejects.toSatisfy(
+      (err: unknown) => err instanceof AppFailure && err.appError.code === 'INVALID_INPUT'
+    );
+
+    await expect(
+      updateLibrarySettings(data_paths, initial, {
+        mediaClickBehavior: 'invalid-click' as LibrarySettings['mediaClickBehavior']
       })
     ).rejects.toSatisfy(
       (err: unknown) => err instanceof AppFailure && err.appError.code === 'INVALID_INPUT'

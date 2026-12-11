@@ -20,6 +20,7 @@ const CURRENT_LIBRARY_SETTINGS_VERSION = 1;
 export const DEFAULT_MACHINE_SETTINGS: MachineSettings = {
   schemaVersion: CURRENT_MACHINE_SETTINGS_VERSION,
   libraryFolder: null,
+  lastPlaylistId: null,
   outputMonitor: null,
   stageMonitor: null,
   confidenceMonitor: null,

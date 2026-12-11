@@ -76,8 +76,8 @@ export function InspectorPanel() {
     !output_state.cleared.content &&
     (output_state.content.lines.length > 0 || (output_state.content.elements?.length ?? 0) > 0);
   const bg_live =
-    !output_state.cleared.bg &&
-    (output_state.background !== null || output_state.emptyBackground !== null);
+    output_state.background !== null ||
+    (!output_state.cleared.bg && output_state.emptyBackground !== null);
   const message_live = !output_state.cleared.message && Boolean(output_state.message?.visible);
   const ticker_live =
     message_live && output_state.message?.mode === 'scroll';

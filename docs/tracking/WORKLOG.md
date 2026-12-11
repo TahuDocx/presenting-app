@@ -919,6 +919,124 @@ Append new entries chronologically at the bottom under `## Entries`:
 - **Next Steps:** Open `M5` Check Gate (Media Bin, Bundled FFmpeg Pipeline & Service Playlists) when ready.
 
 
+### 2026-12-11 08:06 +07:00 — Implement & Verify M5 Media Bin, Bundled FFmpeg Pipeline & Service Playlists
+- **Date & Time:** 2026-12-11 08:06 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M5` (`infra/ffmpeg.ts`, `services/media.ts`, `services/playlists.ts`, `MediaTab.tsx`, `ServicePanel.tsx`, `endOfDeckAction: 'advance'`)
+- **Problem / Request:** User approved `M5` Check Gate (`"go"`) after `M4` commit (`8141e5d`) to build the referenced Media Bin, bundled FFmpeg/FFprobe pipeline, and persistent Service Playlists.
+- **Goal:** Provide offline media probing and H.264/AAC MP4 transcoding (`ffmpeg-static`/`ffprobe-static` with `asar.unpacked` rewriting), safe out-of-folder `media://` serving + Copy-in, ProPresenter-style `MediaTab` + scrubbable `PREVIEW · 1×` strip, `ServicePanel` with mixed item types + reorder + operator notes + `reopenLastOnStartup`, and cross-item `endOfDeckAction: 'advance'`.
+- **Details:**
+  - Contracts & Preload: created `src/main/types/ffprobe-static.d.ts`, extended `MachineSettings` (`lastPlaylistId`), Media, and Service Playlist types (`src/shared/types.ts`), added `mediaFile` (`src/main/infra/paths.ts`), `lastPlaylistId: null` (`src/main/infra/config.ts`), `registeredMediaPaths` allow-list (`src/main/infra/state.ts`), `media:*` & `playlists:*` IPC + `webUtils.getPathForFile` (`src/shared/ipc.ts`, `src/preload/index.ts`).
+  - Main Infra, Services & IPC: created `src/main/infra/ffmpeg.ts` (`resolveUnpackedBinaryPath`, `classifyMediaCodec`, `probeMediaFile`, `transcodeMediaToMp4`), `src/main/services/media.ts` (`media.json`, outside-folder flag, collision-safe copy-in, keep/replace transcode, collections, non-destructive remove), `src/main/services/playlists.ts` (`playlists/<id>.json` CRUD with corrupt-file flagging), `src/main/ipc/{media,playlists}.ts`; updated `registerMediaProtocol` in `src/main/infra/windows.ts` to allow explicitly registered out-of-folder files + dynamic `mediaFolder`; wired everything in `src/main/index.ts`.
+  - Renderer Data, Store & Views: created `src/renderer/model/data/{media,playlists}.ts`, extended `src/renderer/model/stores/control-store.ts` (`loadMedia`, `importMediaPaths`, `copyMediaToFolder`, `transcodeMedia`, `presentMediaBackground`, `playMediaAudio`, `loadPlaylists`, `createPlaylist`, `addSongToService`, upgraded `queueBibleToService`, `addMediaToService`, `addNoteToService`, `reorderServiceItem`, `moveServiceItem`, `updateServiceItemNote`, `endOfDeckAction: 'advance'`), implemented `src/renderer/views/control/MediaTab.tsx` (matching FigCraft `1355`) and `src/renderer/views/control/ServicePanel.tsx` (matching FigCraft `1043`), wired `Add to Service` in `LibraryPanel.tsx` & `BibleTab.tsx`, mounted `<MediaTab />`, progress subscription, and single Control `<audio>` host in `ControlRoot.tsx`, and added `.studio-media-*`/`.studio-service-*` token styles in `studio.css`.
+  - Verification results: `npm run typecheck` (0 errors), `npm run lint` (0 errors/warnings), `npm run check:deps` (92 files, 0 cycles), `npm run test` (`133` renderer + `58` main = `191` Vitest passed), `npm run build` (clean), and `npm run test:e2e` (`16/16` Electron E2E passed in 29.6s with `BypassSandbox: true`).
+  - **Files touched:** `src/main/types/ffprobe-static.d.ts`, `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/{index,infra/paths,infra/config,infra/state,infra/windows,infra/ffmpeg,services/media,services/playlists,ipc/media,ipc/playlists}.ts`, `src/renderer/model/{data/media,data/playlists,stores/control-store}.ts`, `src/renderer/views/control/{MediaTab,ServicePanel,LibraryPanel,BibleTab,ControlRoot}.tsx`, `src/renderer/views/control/studio.css`, `tests/main/{infra/ffmpeg,services/media,services/playlists}.test.ts`, `tests/renderer/{stores/control-store.test.ts,views/media-playlists.test.tsx}`, `tests/e2e/m5-media-playlists.spec.ts`, `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M5-1`..`M5-3` in `docs/tracking/TEST_CASES.md` await human operator verification in `npm run dev`; `M5` remains uncommitted until confirmed.
+- **Why the Gap:** Manual checks require operator sign-off before committing `M5`.
+- **Positives / What Went Well:** TDD caught Electron 45 `File.path` removal (`webUtils.getPathForFile`), out-of-folder `media://` allow-listing, idle `<audio>` mount warning in jsdom, and `<button>` accessible-name collision (`1× Prev` vs `Prev` transport button) before manual QA.
+- **Next Steps:** Operator runs `[manual]` `M5-1`..`M5-3` in `npm run dev`, confirms `M5` commit, and reviews `M6` Check Gate.
+
+
+### 2026-12-11 08:46 +07:00 — Always-Visible Media Preview Pane & Zero-Black-Flash Background Crossfade
+- **Date & Time:** 2026-12-11 08:46 +07:00
+- **Category:** Fix, Test, Docs
+- **Feature / Function:** `MediaTab` persistent `PREVIEW · 1×` pane & `<OutputView />` dual-slot background crossfade
+- **Problem / Request:** User noticed `PREVIEW · 1×` in `MediaTab` only appeared after selecting an item and that switching live backgrounds occasionally showed a brief black flash between transitions while the incoming image/video decoded.
+- **Goal:** Keep the `PREVIEW · 1×` pane permanently mounted inside `MediaTab` with an empty placeholder when nothing is selected, and keep the previous live background visible underneath incoming media until decoded (`onLoad`/`onLoadedData`/`onCanPlay`) before crossfading smoothly.
+- **Details:**
+  - `src/renderer/views/control/MediaTab.tsx` + `src/renderer/views/control/studio.css`: Always render `<aside data-testid="media-preview-pane">` on the right of `MediaTab`; display `.studio-media-preview-empty` (`Select media to preview`) when `preview_item` is `null` and keep `×` close button only when an item is active.
+  - `src/renderer/render/OutputView.tsx`: Added synchronous dual-slot transition state (`active` at `zIndex: 1` starting at `opacity: 0` until `<img>` `onLoad` / `<video>` `onLoadedData`+`onCanPlay`, with `outgoing` held underneath at `zIndex: 0`, `opacity: 1` until fade finishes or `500ms` safety fallback, and instant teardown on `Clear`/`Black`/`Logo` or `isThumbnail`).
+  - Added TDD tests in `tests/renderer/render/OutputView.test.tsx` (`holds_previous_background_underneath_during_background_transition_until_incoming_is_ready`) and `tests/renderer/views/media-playlists.test.tsx`.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (92 files, 0 cycles), `npm run test` (`134` renderer + `58` main = `192` Vitest passed), `npm run build` (clean), `npm run test:e2e` (`16/16` Electron E2E passed in `20.9s` with `BypassSandbox: true`).
+  - **Files touched:** `src/renderer/render/OutputView.tsx`, `src/renderer/views/control/{MediaTab.tsx,studio.css}`, `tests/renderer/{render/OutputView.test.tsx,views/media-playlists.test.tsx}`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M5-1`..`M5-3` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`.
+- **Why the Gap:** Operator must visually confirm persistent preview + smooth background transitions in `npm run dev`.
+- **Positives / What Went Well:** Synchronous React render-phase state adjustment eliminated the single-frame black gap on initial state transition, and caching `active_key` in `commitReady` avoided cancelling rAF on cached media.
+- **Next Steps:** Operator checks `M5-1`..`M5-3` in `npm run dev` and confirms committing `M5`.
+
+
+### 2026-12-11 09:02 +07:00 — Fix HTML5 Drag-and-Drop in ServicePanel & Cross-Panel Drag-to-Service
+- **Date & Time:** 2026-12-11 09:02 +07:00
+- **Category:** Fix, Test, Docs
+- **Feature / Function:** `ServicePanel` HTML5 drag-reorder & cross-panel drag-to-service (`app.css`, `playlists.ts`, `control-store.ts`, `LibraryPanel`, `MediaTab`, `BibleTab`, `ServicePanel`)
+- **Problem / Request:** Operator reported drag-and-drop not working on Service Plan (`"drag and drop not working on service"`).
+- **Goal:** Enable reliable HTML5 drag-and-drop reordering inside `ServicePanel` and direct dragging of Songs (`LibraryPanel`), Media (`MediaTab`), and Bible verses (`BibleTab`) into `ServicePanel`.
+- **Details:**
+  - Root causes: `src/renderer/app.css` applied `* { -webkit-user-drag: none; }`, suppressing HTML5 `draggable` across all Chromium elements; `ServicePanel` lacked `dataTransfer.setData` and panel-level drop handlers; and `LibraryPanel`/`MediaTab`/`BibleTab` lacked `draggable` + drag payload emitters.
+  - `src/renderer/app.css`: Added `[draggable='true'] { -webkit-user-drag: element; }` so explicit `draggable` elements initiate Chromium drag gestures cleanly.
+  - `src/renderer/model/data/playlists.ts` + `control-store.ts`: Added `SERVICE_DRAG_MIME`, `writeServiceDragPayload`/`readServiceDragPayload`/`hasServiceDragPayload`/`clearServiceDragPayload`, and `insertServiceItemAt` with optional `insert_index` on `addSongToService`, `addMediaToService`, and `queueBibleToService`.
+  - `LibraryPanel.tsx`, `MediaTab.tsx`, `BibleTab.tsx`: Wired `draggable`, `onDragStart`, and `onDragEnd` (with `draggable={false}` on `MediaTab` `<img>` thumbnails).
+  - `ServicePanel.tsx` + `studio.css`: Wired `effectAllowed`, top/bottom half hit-testing with `.studio-service-item--drop-before`/`.studio-service-item--drop-after` accent indicators, panel-wide drop fallback (`panel_drag_over`), and exact index math for internal reorder vs external insert.
+  - Recorded `-webkit-user-drag: element` rule in `AGENTS.md` `## Lessons`.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (92 files, 0 cycles), `npm run test` (`135` renderer + `58` main = `193` Vitest passed), `npm run build` (clean), and `npm run test:e2e` (`16/16` Electron E2E passed in `18.9s` with `BypassSandbox: true`, including real HTML5 `dragTo` add and reorder).
+  - **Files touched:** `AGENTS.md`, `src/renderer/app.css`, `src/renderer/model/{data/playlists,stores/control-store}.ts`, `src/renderer/views/control/{LibraryPanel,MediaTab,BibleTab,ServicePanel}.tsx`, `src/renderer/views/control/studio.css`, `tests/renderer/views/media-playlists.test.tsx`, `tests/e2e/m5-media-playlists.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M5-1`..`M5-3` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`.
+- **Why the Gap:** Operator must re-test drag-and-drop and manual items in `npm run dev`.
+- **Positives / What Went Well:** Checking computed `-webkit-user-drag: element` and calling Playwright `dragTo()` inside real Electron E2E catches Chromium-only drag suppressions that jsdom unit tests cannot observe.
+- **Next Steps:** Operator tests drag-reorder & drag-to-service plus `M5-1`..`M5-3` in `npm run dev`, then confirms committing `M5`.
+
+
+### 2026-12-11 09:22 +07:00 — Align Control Studio UI with FigCraft Design System
+- **Date & Time:** 2026-12-11 09:22 +07:00
+- **Category:** Fix, Edit, Docs
+- **Feature / Function:** Control Studio visual & layout alignment with `design/presenting-app.figcraft` (`TitleBar`, `LibraryPanel`, `ServicePanel`, `SlidesPanel`, `SlidesGrid`, `PreviewPanel`, `InspectorPanel`, `BottomBin`, `BibleTab`, `MediaTab`, `WorkspaceLayout`, `studio.css`, `DEFAULT_WORKSPACE_LAYOUT`)
+- **Problem / Request:** User requested auditing `design/presenting-app.figcraft` against the running app (`"check figcraft and the app, check for mismatch, and fix it on the app"`).
+- **Goal:** Eliminate visual/structural mismatches between `design/presenting-app.figcraft` (`02 Primitives`, `03 Workspace Panels`, `04 Screens`) and the app while preserving all approved M1–M5 refinements (4px section strip + neutral card headers, switched Inspector tabs, auto-hugging `PreviewPanel`, optical pill math, always-visible `PREVIEW · 1×` pane, center-column `BottomBin`, and HTML5 drag-and-drop).
+- **Details:**
+  - Verified all 152 FigCraft variables match `src/renderer/tokens.css` 1:1 with zero token value drift.
+  - Global CSS & layout defaults (`src/renderer/views/control/studio.css`, `src/shared/types.ts`): replaced undefined `var(--stroke-hairline)` (which broke borders on selected Bible rows and properties slug badges) with `1px`; removed `scrollbar-width: thin` overrides that suppressed `::-webkit-scrollbar` and triggered native Windows arrowed scrollbars; changed dark-mode card/row borders from `--border-subtle` (same hex as `--bg-surface`) to `--border-default`; bumped `DEFAULT_WORKSPACE_LAYOUT.bottomBinHeightPx` from `220` to `256`; added solid high-contrast `.studio-live-badge` utility.
+  - `TitleBar.tsx`: aligned `20×20` monogram, compact `Show | Edit | Stage` pill switcher (`height: 26px`, neutral `--select-bg`), `Output / Stage / Confidence` pill toggles (amber active state + inner dot), `<Divider orientation="vertical" />`, and `24×24` bordered theme toggle button.
+  - `LibraryPanel.tsx` & `ServicePanel.tsx`: added bordered `24×24` header icon buttons, search icon + `/` keycap on Library search input, `select/*` active Library row styling, two-tier `ServicePanel` header (`SERVICE PLAN` above compact playlist `<Select>`), dashed `Op only` styling for operator notes, and `--bg-base` panel footers.
+  - `SlidesPanel.tsx` & `SlidesGrid.tsx`: switched deck header title to mixed-case `14px` semibold with mono slide-count `<Badge>`, compact segmented `Grid | List` tabs, recessed `--bg-canvas` slides body, and solid amber `LIVE` badges.
+  - `PreviewPanel.tsx`, `InspectorPanel.tsx`, `WorkspaceLayout.tsx`, `tests/e2e/m1-studio-shell.spec.ts`: aligned Live Preview to FigCraft (`LIVE PREVIEW` + dot `OUTPUT` badge, amber live stage ring, 3-tile vertical `Clear | Black | Logo` override rail matching stage height, full-width `< Prev | Next > | Next Group >> | Lock` transport row with primary amber `Next`, `ACTIVE LAYERS` + `N active` header above 5 equal-width icon layer tiles + divider + red `X` Clear All button), updated `measureRightColumnMinWidth` and `m1-studio-shell.spec.ts` geometry assertions, and made `InspectorPanel` underline tabs full-bleed with compact `<Select>` controls.
+  - `BottomBin.tsx`, `BibleTab.tsx`, `MediaTab.tsx`: switched `BottomBin` tabs to underline style (`--bg-base` header), aligned `BibleTab` compact toolbar + `↵` reference hint + unified bordered 4-column browser grid with `--bg-canvas` preview, and aligned `MediaTab` edge-to-edge 3-pane layout (`PLAYLISTS` | recessed `--bg-canvas` grid | `PREVIEW · 1×` with `info` `PREVIEW` badge and `--info-fg` active preview border).
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (92 files, 0 cycles), `npm run test` (`135` renderer + `58` main = `193` Vitest passed), `npm run build` (clean), `npm run test:e2e` (`16/16` Electron E2E passed in `19.1s` with `BypassSandbox: true`), plus side-by-side visual screenshot verification at `1440×900` (Dark Media, Dark Bible, Dark List View, Light Bible).
+  - **Files touched:** `src/shared/types.ts`, `src/renderer/views/control/{TitleBar,LibraryPanel,ServicePanel,SlidesPanel,SlidesGrid,PreviewPanel,WorkspaceLayout,BottomBin,BibleTab,MediaTab}.tsx`, `src/renderer/views/control/studio.css`, `tests/e2e/m1-studio-shell.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M5-1`..`M5-3` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; `M5` remains uncommitted until confirmed.
+- **Why the Gap:** Manual checks require human operator confirmation before committing `M5`.
+- **Positives / What Went Well:** Exporting FigCraft JSON + PNGs alongside real Playwright Electron screenshots immediately exposed invisible CSS bugs (`--stroke-hairline` typo, `scrollbar-width` disabling webkit dark scrollbars, and `--bg-surface === --border-subtle` dark card borders) that unit tests cannot catch.
+- **Next Steps:** Operator checks the updated look + `M5-1`..`M5-3` in `npm run dev` and confirms when ready to commit `M5`.
+
+
+### 2026-12-11 09:26 +07:00 — Fix Preview Panel Right-Column Splitter Ratchet Bug
+- **Date & Time:** 2026-12-11 09:26 +07:00
+- **Category:** Fix, Test, Docs
+- **Feature / Function:** Right-column splitter resize (`WorkspaceLayout.measureRightColumnMinWidth`, `PreviewPanel.tsx`, `studio.css`)
+- **Problem / Request:** Operator reported Preview panel resizing not following mouse movement (`"preview panel resizing not following my mouse"`).
+- **Goal:** Keep `measureRightColumnMinWidth()` strictly constant during pointer drags so widening and shrinking the right Preview column tracks the mouse 1:1 down to the intrinsic transport floor.
+- **Details:**
+  - Root cause: `measureRightColumnMinWidth()` read `scrollWidth` / `getBoundingClientRect().width` on `preview-transport-group` (`width: 100%` with `flex: 1` `Next` button), so every drag step inflated `min_right_width_px` to `currentWidth + 24px` and blocked shrinking rightward.
+  - Wrapped `Next` label + icon in `<span className="studio-transport-next-content" data-transport-intrinsic="true">` (`PreviewPanel.tsx`, `studio.css`), and updated `measureRightColumnMinWidth()` (`WorkspaceLayout.tsx`) to sum each child's intrinsic width + gaps + 24px padding.
+  - Added bidirectional drag (`-120px` left then `+120px` right back to within `<= 6px` of initial width, then `+220px` shrink) to `tests/e2e/m1-studio-shell.spec.ts`.
+  - Recorded lesson in `AGENTS.md` under `## Lessons`.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (92 files, 0 cycles), `npm run test` (`135` renderer + `58` main = `193` Vitest passed), `npm run build` (clean), and `npm run test:e2e` (`16/16` passed in `19.4s` with `BypassSandbox: true`).
+  - **Files touched:** `AGENTS.md`, `src/renderer/views/control/{PreviewPanel,WorkspaceLayout}.tsx`, `src/renderer/views/control/studio.css`, `tests/e2e/m1-studio-shell.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M5-1`..`M5-3` in `docs/tracking/TEST_CASES.md` await operator verification.
+- **Why the Gap:** Operator confirms manual checks in `npm run dev` before committing `M5`.
+- **Positives / What Went Well:** Bidirectional `-120px` / `+120px` E2E test directly reproduces and guards against column-width ratcheting.
+- **Next Steps:** Proceed with media click/double-click/setting verification and operator manual check in `npm run dev`.
+
+
+### 2026-12-11 09:32 +07:00 — Fix Media Single-Click Preview, Double-Click Output & `mediaClickBehavior` Setting
+- **Date & Time:** 2026-12-11 09:32 +07:00
+- **Category:** Fix, Test, Docs
+- **Feature / Function:** `MediaTab`, `ServicePanel` media/audio selection, `output-store.setBackground`, `PreviewPanel` / `InspectorPanel` `Bg` layer status, `main/services/settings.ts`
+- **Problem / Request:** Operator requested ensuring media shows on Output when double-clicked, previews on single-click, and stays configurable via Settings (`"media show to output when double clicked, single click show on its preview, configurable ins settings"`).
+- **Goal:** Make single-click preview / double-click output / `mediaClickBehavior` (`'singlePreviewDoubleShow'` | `'singleClickShow'`) consistent across `MediaTab`, `ServicePanel`, `PreviewPanel`, `InspectorPanel`, `output-store`, and `settings.ts`.
+- **Details:**
+  - `src/main/services/settings.ts`: Added `MediaClickBehavior` enum validation (`INVALID_INPUT` on invalid values).
+  - `src/renderer/model/stores/output-store.ts`: Added `options?: PresentSlideOptions` (`releaseClear`) to `setBackground` so explicit media show (`double-click`, `Show Live`, `Set as Background`, or `singleClickShow`) releases `Clear` hold while preserving `Black`/`Logo` overrides.
+  - `src/renderer/views/control/{PreviewPanel,InspectorPanel}.tsx`: Fixed `bg_active` / `bg_live` check so live played media backgrounds (`output_state.background !== null`) light up the `Bg` layer tile and `Inspector ▸ Overlays` `Live` badge despite `cleared.bg` suppressing slide-owned backgrounds.
+  - `src/renderer/model/stores/control-store.ts`: Updated `presentMediaBackground` to forward `PresentSlideOptions`, and updated `selectServiceItem` so media/audio rows obey `settings.library.mediaClickBehavior` (`singlePreviewDoubleShow` single-click opens `PREVIEW · 1×` + switches BottomBin to `media` without showing live; double-click or `singleClickShow` presents live).
+  - `src/renderer/views/control/MediaTab.tsx`: Ensured `handleCardDoubleClick` also populates `PREVIEW · 1×` and avoids double-toggling audio in `singleClickShow`, passed `{ releaseClear: true }` on explicit show triggers, and added descriptive `title` on `media-click-mode-toggle`.
+  - TDD & E2E verification: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (92 files, 0 cycles), `npm run test` (`137` renderer + `58` main = `195` Vitest passed), `npm run build` (clean), and `npm run test:e2e` (`16/16` Electron E2E passed in `19.1s` with `BypassSandbox: true`).
+  - **Files touched:** `src/main/services/settings.ts`, `src/renderer/model/stores/{output-store,control-store}.ts`, `src/renderer/views/control/{MediaTab,PreviewPanel,InspectorPanel}.tsx`, `tests/main/services/settings.test.ts`, `tests/renderer/stores/output-store.test.ts`, `tests/renderer/views/media-playlists.test.tsx`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M5-1`..`M5-3` in `docs/tracking/TEST_CASES.md` await operator confirmation in `npm run dev` (`Settings` modal UI itself arrives in `M11`, while `settings.library.json` persistence + `MediaTab` quick toggle are live now).
+- **Why the Gap:** Full tabbed Settings Modal is scoped to `M11`; manual verification awaits operator review.
+- **Positives / What Went Well:** TDD red-green caught every missing contract (`settings.ts` enum validation, `Clear` hold release on `setBackground`, `Bg` active indicator, and `ServicePanel` audio/media preview alignment).
+- **Next Steps:** Operator tests Preview resizing and media single-click preview / double-click output + `M5-1`..`M5-3` in `npm run dev`, then confirms committing `M5`.
+
+
 
 
 

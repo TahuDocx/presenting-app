@@ -10,13 +10,19 @@ import type {
   BibleTranslationInfo,
   BibleVerse,
   CreateSongInput,
+  ImportMediaResult,
   ImportSongInput,
   IpcResult,
   LibrarySettings,
   MachineSettings,
+  MediaLibrarySnapshot,
+  MediaTranscodeProgress,
   OutputState,
+  PlaylistListResult,
   SaveSongInput,
   SectionTypeDef,
+  ServiceItem,
+  ServicePlaylist,
   Settings,
   Song,
   SongListResult,
@@ -49,6 +55,22 @@ export const IPC_CHANNELS = {
   BIBLE_GET_BOOKS: 'bible:getBooks',
   BIBLE_GET_CHAPTER: 'bible:getChapter',
   BIBLE_LOOKUP_REFERENCE: 'bible:lookupReference',
+  MEDIA_LIST: 'media:list',
+  MEDIA_IMPORT_FILES: 'media:importFiles',
+  MEDIA_PICK_FILES: 'media:pickFiles',
+  MEDIA_COPY_TO_FOLDER: 'media:copyToFolder',
+  MEDIA_TRANSCODE: 'media:transcode',
+  MEDIA_CANCEL_TRANSCODE: 'media:cancelTranscode',
+  MEDIA_CREATE_COLLECTION: 'media:createCollection',
+  MEDIA_SET_COLLECTIONS: 'media:setCollections',
+  MEDIA_REVEAL: 'media:reveal',
+  MEDIA_REMOVE: 'media:remove',
+  MEDIA_TRANSCODE_PROGRESS: 'media:transcodeProgress',
+  PLAYLISTS_LIST: 'playlists:list',
+  PLAYLISTS_READ: 'playlists:read',
+  PLAYLISTS_CREATE: 'playlists:create',
+  PLAYLISTS_SAVE: 'playlists:save',
+  PLAYLISTS_DELETE: 'playlists:delete',
   OUTPUT_BROADCAST: 'output:broadcast',
   OUTPUT_GET: 'output:get',
   OUTPUT_STATE: 'output:state'
@@ -80,6 +102,23 @@ export interface PresenterBridge {
   getBibleBooks(translation_id: string): Promise<IpcResult<BibleBook[]>>;
   getBibleChapter(translation_id: string, book_id: number, chapter: number): Promise<IpcResult<BibleVerse[]>>;
   lookupBibleReference(translation_id: string, reference_query: string): Promise<IpcResult<BibleLookupResult>>;
+  listMedia(): Promise<IpcResult<MediaLibrarySnapshot>>;
+  importMediaFiles(file_paths: string[], collection?: string): Promise<IpcResult<ImportMediaResult>>;
+  pickMediaFiles(): Promise<IpcResult<string[]>>;
+  copyMediaToFolder(media_id: string): Promise<IpcResult<MediaLibrarySnapshot>>;
+  transcodeMedia(media_id: string, keep_original?: boolean): Promise<IpcResult<MediaLibrarySnapshot>>;
+  cancelMediaTranscode(media_id: string): Promise<IpcResult<void>>;
+  createMediaCollection(name: string): Promise<IpcResult<MediaLibrarySnapshot>>;
+  setMediaCollections(media_id: string, collections: string[]): Promise<IpcResult<MediaLibrarySnapshot>>;
+  revealMedia(media_id: string): Promise<IpcResult<void>>;
+  removeMedia(media_id: string): Promise<IpcResult<MediaLibrarySnapshot>>;
+  onMediaTranscodeProgress(listener: (progress: MediaTranscodeProgress) => void): () => void;
+  getPathForFile(file: File): string;
+  listPlaylists(): Promise<IpcResult<PlaylistListResult>>;
+  readPlaylist(id: string): Promise<IpcResult<ServicePlaylist>>;
+  createPlaylist(name: string, items?: ServiceItem[]): Promise<IpcResult<ServicePlaylist>>;
+  savePlaylist(playlist: ServicePlaylist): Promise<IpcResult<ServicePlaylist>>;
+  deletePlaylist(id: string): Promise<IpcResult<void>>;
   broadcastOutput(state: OutputState): Promise<IpcResult<OutputState>>;
   getOutputState(): Promise<IpcResult<OutputState>>;
   onOutputState(listener: (state: OutputState) => void): () => void;

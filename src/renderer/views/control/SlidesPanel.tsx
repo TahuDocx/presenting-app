@@ -42,11 +42,21 @@ export function SlidesPanel() {
       ? flat_slides[active_slide_index].sectionId
       : null;
 
+  const footer_hint =
+    status_message === 'Ready'
+      ? 'Right-click any slide for actions · Space / → Next'
+      : status_message;
+
   return (
     <section className="studio-panel" data-testid="panel-slides" aria-label="Slides">
       <div className="studio-panel-header studio-slides-panel-header">
         <div className="studio-slides-header-left">
-          <h2 className="studio-panel-title">{active_deck?.title ?? 'No item selected'}</h2>
+          <h2 className="studio-deck-title">{active_deck?.title ?? 'No item selected'}</h2>
+          {flat_slides.length > 0 && (
+            <Badge tone="neutral" className="studio-mono">
+              {`${flat_slides.length} ${flat_slides.length === 1 ? 'slide' : 'slides'}`}
+            </Badge>
+          )}
           {active_deck && active_deck.sections.length > 0 ? (
             <div className="studio-arrangement-pills" role="group" aria-label="Arrangement Jump">
               {active_deck.sections.map((section) => (
@@ -70,6 +80,7 @@ export function SlidesPanel() {
           )}
         </div>
         <Tabs
+          className="studio-view-mode-tabs"
           items={VIEW_MODE_TABS}
           value={view_mode}
           onValueChange={(next_value) => setViewMode(next_value as 'grid' | 'list')}
@@ -79,7 +90,9 @@ export function SlidesPanel() {
 
       <div
         className={
-          flat_slides.length > 0 ? 'studio-panel-body' : 'studio-panel-body studio-panel-body--center'
+          flat_slides.length > 0
+            ? 'studio-panel-body studio-slides-body'
+            : 'studio-panel-body studio-slides-body studio-panel-body--center'
         }
       >
         <SlidesGrid
@@ -99,7 +112,7 @@ export function SlidesPanel() {
       </div>
 
       <div className="studio-panel-footer">
-        <span>{status_message}</span>
+        <span>{footer_hint}</span>
         <span>
           Shortcut:{' '}
           <span className="studio-mono" data-testid="last-shortcut">

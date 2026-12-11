@@ -305,4 +305,29 @@ describe('useOutputStore', () => {
     store.toggleScreenOverride('black');
     expect(useOutputStore.getState().outputState.showState).toBe('program');
   });
+
+  it('releases_clear_hold_on_setBackground_only_when_releaseClear_is_true_while_keeping_black_logo', () => {
+    const store = useOutputStore.getState();
+    const bg_clip = { kind: 'video' as const, src: 'media://worship.mp4', fit: 'cover' as const };
+
+    // Default setBackground preserves Clear hold
+    store.setOutput({ showState: 'clear' });
+    store.setBackground(bg_clip);
+    expect(useOutputStore.getState().outputState.background?.src).toBe('media://worship.mp4');
+    expect(useOutputStore.getState().outputState.showState).toBe('clear');
+
+    // Explicit releaseClear: true exits Clear hold back to program
+    store.setBackground(bg_clip, { releaseClear: true });
+    expect(useOutputStore.getState().outputState.clearHeld).toBe(false);
+    expect(useOutputStore.getState().outputState.showState).toBe('program');
+
+    // Black and Logo overrides hold even when releaseClear: true
+    store.setOutput({ showState: 'black' });
+    store.setBackground(bg_clip, { releaseClear: true });
+    expect(useOutputStore.getState().outputState.showState).toBe('black');
+
+    store.setOutput({ showState: 'logo' });
+    store.setBackground(bg_clip, { releaseClear: true });
+    expect(useOutputStore.getState().outputState.showState).toBe('logo');
+  });
 });

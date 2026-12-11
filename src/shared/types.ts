@@ -63,7 +63,7 @@ export const DEFAULT_WORKSPACE_LAYOUT: WorkspaceLayoutState = {
   rightColumnWidthPx: 340,
   libraryTopPct: 50,
   previewTopPct: 52,
-  bottomBinHeightPx: 220,
+  bottomBinHeightPx: 256,
   bottomBinCollapsed: false,
   activeBottomTab: 'media'
 };
@@ -80,6 +80,7 @@ export type SongEmptySlideMode = 'none' | 'start' | 'end' | 'both';
 
 export interface MachineSettings extends SchemaVersioned {
   libraryFolder: string | null;
+  lastPlaylistId?: string | null;
   outputMonitor: string | null;
   stageMonitor: string | null;
   confidenceMonitor: string | null;
@@ -251,6 +252,113 @@ export interface BibleLookupResult {
   translationAbbreviation: string;
   reference: ParsedBibleReference;
   verses: BibleVerse[];
+}
+
+export type MediaKind = 'image' | 'video' | 'audio';
+
+export type MediaCodecStatus = 'native' | 'needs-transcode' | 'unknown';
+
+export interface MediaRecord {
+  id: string;
+  name: string;
+  filePath: string;
+  kind: MediaKind;
+  collections: string[];
+  sizeBytes: number;
+  durationSec?: number;
+  width?: number;
+  height?: number;
+  videoCodec?: string;
+  audioCodec?: string;
+  container?: string;
+  codecStatus: MediaCodecStatus;
+  codecWarning?: string;
+  addedAt: string;
+}
+
+export interface MediaItem extends MediaRecord {
+  mediaUrl: string;
+  isOutsideMediaFolder: boolean;
+  missingOnDisk: boolean;
+}
+
+export interface MediaLibraryFile extends SchemaVersioned {
+  collections: string[];
+  items: MediaRecord[];
+}
+
+export interface MediaLibrarySnapshot {
+  collections: string[];
+  items: MediaItem[];
+  mediaFolder: string;
+}
+
+export type MediaTranscodeStatus = 'queued' | 'running' | 'completed' | 'cancelled' | 'error';
+
+export interface MediaTranscodeProgress {
+  mediaId: string;
+  status: MediaTranscodeStatus;
+  percent: number;
+  outputPath?: string;
+  message?: string;
+}
+
+export interface ImportMediaResult {
+  snapshot: MediaLibrarySnapshot;
+  imported: MediaItem[];
+}
+
+export type ServiceItemKind =
+  | 'song'
+  | 'presentation'
+  | 'verse'
+  | 'media'
+  | 'audio'
+  | 'countdown'
+  | 'note';
+
+export interface ServiceBiblePayload {
+  translationId: string;
+  translationAbbreviation: string;
+  reference: string;
+  verses: BibleVerse[];
+}
+
+export interface ServiceItem {
+  id: string;
+  kind: ServiceItemKind;
+  title: string;
+  subtitle?: string;
+  note?: string;
+  songSlug?: string;
+  bibleRef?: ServiceBiblePayload;
+  mediaId?: string;
+  mediaKind?: MediaKind;
+  mediaSrc?: string;
+  mediaName?: string;
+  durationSec?: number;
+}
+
+export interface ServicePlaylist extends SchemaVersioned {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  items: ServiceItem[];
+}
+
+export interface ServicePlaylistSummary {
+  id: string;
+  name: string;
+  itemCount: number;
+  updatedAt: string;
+  corrupt?: boolean;
+  errorMessage?: string;
+}
+
+export interface PlaylistListResult {
+  playlists: ServicePlaylistSummary[];
+  corruptCount: number;
 }
 
 export interface Slide {

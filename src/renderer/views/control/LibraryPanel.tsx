@@ -11,10 +11,15 @@ import IconFolder from '@tabler/icons-react/icons/IconFolder';
 import IconMusic from '@tabler/icons-react/icons/IconMusic';
 import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
 import IconPlus from '@tabler/icons-react/icons/IconPlus';
+import IconSearch from '@tabler/icons-react/icons/IconSearch';
 import IconTrash from '@tabler/icons-react/icons/IconTrash';
 import { useMemo, useState } from 'react';
 import type { DragEvent, KeyboardEvent } from 'react';
 import type { LibraryFilterKind, SongSummary } from '../../../shared/types';
+import {
+  clearServiceDragPayload,
+  writeServiceDragPayload
+} from '../../model/data/playlists';
 import { useControlStore } from '../../model/stores/control-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
@@ -63,6 +68,7 @@ export function LibraryPanel() {
   const duplicateSong = useControlStore((s) => s.duplicateSong);
   const deleteSong = useControlStore((s) => s.deleteSong);
   const revealSong = useControlStore((s) => s.revealSong);
+  const addSongToService = useControlStore((s) => s.addSongToService);
 
   const confirm_on_delete = useSettingsStore((s) => s.library.confirmOnDelete);
   const pushToast = useToastsStore((s) => s.pushToast);
@@ -145,6 +151,15 @@ export function LibraryPanel() {
       disabled: Boolean(song.corrupt),
       onSelect: () => {
         void selectSong(song.slug, { presentFirst: true });
+      }
+    },
+    {
+      id: `add-service-song-${song.slug}`,
+      label: 'Add to Service',
+      icon: <IconPlus size={14} stroke={2} />,
+      disabled: Boolean(song.corrupt),
+      onSelect: () => {
+        void addSongToService(song);
       }
     },
     {
@@ -242,6 +257,20 @@ export function LibraryPanel() {
                 data-testid={`library-song-${song.slug}`}
                 data-active={String(is_active)}
                 data-corrupt={String(is_corrupt)}
+                draggable={!is_corrupt}
+                onDragStart={(event) => {
+                  if (is_corrupt) {
+                    event.preventDefault();
+                    return;
+                  }
+                  writeServiceDragPayload(event.dataTransfer, {
+                    source: 'song',
+                    slug: song.slug
+                  });
+                }}
+                onDragEnd={() => {
+                  clearServiceDragPayload();
+                }}
               >
                 <div
                   role="button"
@@ -304,21 +333,24 @@ export function LibraryPanel() {
         <div className="studio-panel-header-actions">
           <IconButton
             size="sm"
+            className="studio-header-icon-btn"
             label="New Song"
             onClick={() => openNewSongModal()}
-            icon={<IconPlus size={16} stroke={2} />}
+            icon={<IconPlus size={14} stroke={2} />}
           />
           <IconButton
             size="sm"
+            className="studio-header-icon-btn"
             label="Import Song"
             onClick={() => openImportSongModal()}
-            icon={<IconFileImport size={16} stroke={2} />}
+            icon={<IconFileImport size={14} stroke={2} />}
           />
         </div>
       </div>
 
       <div className="studio-panel-subbar">
-        <div style={{ width: '100%' }}>
+        <div className="studio-search-wrap">
+          <IconSearch size={14} stroke={2} className="studio-search-icon" aria-hidden="true" />
           <TextInput
             value={library_search}
             onChange={(event) => setLibrarySearch(event.target.value)}
@@ -326,6 +358,9 @@ export function LibraryPanel() {
             aria-label="Search songs and presentations"
             data-testid="library-search-input"
           />
+          <span className="studio-keycap studio-mono" aria-hidden="true">
+            /
+          </span>
         </div>
         {FILTER_OPTIONS.map((filter_option) => (
           <Chip

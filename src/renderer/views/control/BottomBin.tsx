@@ -57,8 +57,10 @@ export function BottomBin({
     >
       <div className="studio-bottom-bin-bar">
         <Tabs
+          className="studio-bottom-tabs"
           items={BOTTOM_TABS}
           value={resolved_tab}
+          variant="underline"
           onValueChange={(next_value) => {
             void setBottomTab(next_value as BottomBinTabId);
           }}

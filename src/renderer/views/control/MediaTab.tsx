@@ -1,0 +1,823 @@
+/**
+ * renderer/views/control/MediaTab -- Bottom Bin Media tab with Playlists sidebar, 16:9 thumbnail grid, OS drop, FFmpeg transcode badges, and 1x Preview pane.
+ * Layer: renderer/views/control  Rank: 5  (composes views/ui/*, model/data/media, and control/settings stores)
+ * Invariant: Files import by reference; singlePreviewDoubleShow (default) vs singleClickShow obeys library settings; every card uses dark ContextMenu.
+ */
+import IconAlertTriangle from '@tabler/icons-react/icons/IconAlertTriangle';
+import IconCopy from '@tabler/icons-react/icons/IconCopy';
+import IconFolder from '@tabler/icons-react/icons/IconFolder';
+import IconMusic from '@tabler/icons-react/icons/IconMusic';
+import IconPhoto from '@tabler/icons-react/icons/IconPhoto';
+import IconPlayerPause from '@tabler/icons-react/icons/IconPlayerPause';
+import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
+import IconPlus from '@tabler/icons-react/icons/IconPlus';
+import IconTransform from '@tabler/icons-react/icons/IconTransform';
+import IconTrash from '@tabler/icons-react/icons/IconTrash';
+import IconVideo from '@tabler/icons-react/icons/IconVideo';
+import IconX from '@tabler/icons-react/icons/IconX';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { DragEvent, FormEvent, KeyboardEvent } from 'react';
+import type { MediaItem } from '../../../shared/types';
+import {
+  formatMediaDuration,
+  formatMediaResolution,
+  getDroppedFilePaths
+} from '../../model/data/media';
+import {
+  clearServiceDragPayload,
+  writeServiceDragPayload
+} from '../../model/data/playlists';
+import { useControlStore } from '../../model/stores/control-store';
+import { useOutputStore } from '../../model/stores/output-store';
+import { useSettingsStore } from '../../model/stores/settings-store';
+import {
+  Badge,
+  Button,
+  ContextMenu,
+  EmptyState,
+  IconButton,
+  Modal,
+  Slider,
+  TextInput
+} from '../ui';
+import type { ContextMenuEntry } from '../ui';
+
+const COLLECTION_ALL = 'All Media';
+const COLLECTION_OUTSIDE = 'Outside';
+
+function renderMediaPreviewStrip(
+  item: MediaItem,
+  playing: boolean,
+  current_time: number,
+  duration: number,
+  on_toggle_play: () => void,
+  on_seek: (next_sec: number) => void,
+  on_time_update: (sec: number) => void,
+  on_loaded_metadata: (dur: number) => void,
+  on_ended: () => void,
+  video_ref: React.RefObject<HTMLVideoElement | null>,
+  audio_ref: React.RefObject<HTMLAudioElement | null>
+) {
+  if (item.kind === 'image') {
+    return (
+      <div className="studio-media-preview-stage">
+        <img
+          src={item.mediaUrl}
+          alt={item.name}
+          className="studio-media-preview-el"
+        />
+      </div>
+    );
+  }
+
+  if (item.kind === 'audio') {
+    return (
+      <div className="studio-media-preview-audio">
+        <audio
+          ref={audio_ref}
+          src={item.mediaUrl}
+          onTimeUpdate={(e) => on_time_update(e.currentTarget.currentTime)}
+          onLoadedMetadata={(e) => {
+            if (Number.isFinite(e.currentTarget.duration)) {
+              on_loaded_metadata(e.currentTarget.duration);
+            }
+          }}
+          onEnded={on_ended}
+        />
+        <IconButton
+          size="md"
+          label={playing ? 'Pause Audio Preview' : 'Play Audio Preview'}
+          icon={playing ? <IconPlayerPause size={16} stroke={2} /> : <IconPlayerPlay size={16} stroke={2} />}
+          onClick={on_toggle_play}
+        />
+        <div className="studio-media-preview-scrub">
+          <span className="studio-mono">{formatMediaDuration(current_time)}</span>
+          <Slider
+            ariaLabel="Scrub audio preview"
+            min={0}
+            max={Math.max(1, Math.round(duration || item.durationSec || 1))}
+            value={[Math.min(Math.round(current_time), Math.max(1, Math.round(duration || item.durationSec || 1)))]}
+            onValueChange={(vals) => on_seek(vals[0] ?? 0)}
+          />
+          <span className="studio-mono">{formatMediaDuration(duration || item.durationSec)}</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="studio-media-preview-stage">
+      <video
+        ref={video_ref}
+        src={item.mediaUrl}
+        muted
+        playsInline
+        preload="metadata"
+        className="studio-media-preview-el"
+        onTimeUpdate={(e) => on_time_update(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => {
+          if (Number.isFinite(e.currentTarget.duration)) {
+            on_loaded_metadata(e.currentTarget.duration);
+          }
+        }}
+        onEnded={on_ended}
+      />
+      <div className="studio-media-preview-controls">
+        <IconButton
+          size="sm"
+          label={playing ? 'Pause Video Preview' : 'Play Video Preview'}
+          icon={playing ? <IconPlayerPause size={14} stroke={2} /> : <IconPlayerPlay size={14} stroke={2} />}
+          onClick={on_toggle_play}
+        />
+        <span className="studio-mono">{formatMediaDuration(current_time)}</span>
+        <div className="studio-media-preview-slider">
+          <Slider
+            ariaLabel="Scrub video preview"
+            min={0}
+            max={Math.max(1, Math.round(duration || item.durationSec || 1))}
+            value={[Math.min(Math.round(current_time), Math.max(1, Math.round(duration || item.durationSec || 1)))]}
+            onValueChange={(vals) => on_seek(vals[0] ?? 0)}
+          />
+        </div>
+        <span className="studio-mono">{formatMediaDuration(duration || item.durationSec)}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Render the Bottom Bin Media tab with collection playlists, 16:9 thumbnail grid, drag/drop import,
+ * codec transcode progress, and dismissible scrubbable 1x Preview pane.
+ */
+export function MediaTab() {
+  const media_items = useControlStore((s) => s.mediaItems);
+  const media_collections = useControlStore((s) => s.mediaCollections);
+  const preview_media_id = useControlStore((s) => s.previewMediaId);
+  const transcode_jobs = useControlStore((s) => s.transcodeJobs);
+  const importMediaPaths = useControlStore((s) => s.importMediaPaths);
+  const pickAndImportMedia = useControlStore((s) => s.pickAndImportMedia);
+  const copyMediaToFolder = useControlStore((s) => s.copyMediaToFolder);
+  const transcodeMedia = useControlStore((s) => s.transcodeMedia);
+  const cancelMediaTranscode = useControlStore((s) => s.cancelMediaTranscode);
+  const createMediaCollection = useControlStore((s) => s.createMediaCollection);
+  const setMediaItemCollections = useControlStore((s) => s.setMediaItemCollections);
+  const revealMedia = useControlStore((s) => s.revealMedia);
+  const removeMedia = useControlStore((s) => s.removeMedia);
+  const setPreviewMediaId = useControlStore((s) => s.setPreviewMediaId);
+  const setMediaClickBehavior = useControlStore((s) => s.setMediaClickBehavior);
+  const presentMediaBackground = useControlStore((s) => s.presentMediaBackground);
+  const playMediaAudio = useControlStore((s) => s.playMediaAudio);
+  const addMediaToService = useControlStore((s) => s.addMediaToService);
+
+  const click_behavior = useSettingsStore((s) => s.library.mediaClickBehavior);
+  const live_background_src = useOutputStore((s) => s.outputState.background?.src ?? null);
+  const live_audio = useOutputStore((s) => s.outputState.audio);
+
+  const [active_collection, setActiveCollection] = useState<string>(COLLECTION_ALL);
+  const [drag_over, setDragOver] = useState(false);
+  const [new_collection_open, setNewCollectionOpen] = useState(false);
+  const [new_collection_name, setNewCollectionName] = useState('');
+  const [preview_playing, setPreviewPlaying] = useState(false);
+  const [preview_time_sec, setPreviewTimeSec] = useState(0);
+  const [preview_duration_sec, setPreviewDurationSec] = useState(0);
+
+  const video_preview_ref = useRef<HTMLVideoElement | null>(null);
+  const audio_preview_ref = useRef<HTMLAudioElement | null>(null);
+
+  const outside_count = useMemo(
+    () => media_items.filter((item) => item.isOutsideMediaFolder).length,
+    [media_items]
+  );
+
+  const collection_counts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const col of media_collections) {
+      counts.set(col, 0);
+    }
+    for (const item of media_items) {
+      for (const col of item.collections) {
+        counts.set(col, (counts.get(col) ?? 0) + 1);
+      }
+    }
+    return counts;
+  }, [media_collections, media_items]);
+
+  const visible_items = useMemo(() => {
+    if (active_collection === COLLECTION_ALL) {
+      return media_items;
+    }
+    if (active_collection === COLLECTION_OUTSIDE) {
+      return media_items.filter((item) => item.isOutsideMediaFolder);
+    }
+    return media_items.filter((item) => item.collections.includes(active_collection));
+  }, [media_items, active_collection]);
+
+  const preview_item = useMemo(
+    () => media_items.find((item) => item.id === preview_media_id) ?? null,
+    [media_items, preview_media_id]
+  );
+
+  useEffect(() => {
+    setPreviewPlaying(false);
+    setPreviewTimeSec(0);
+    setPreviewDurationSec(preview_item?.durationSec ?? 0);
+  }, [preview_item?.id, preview_item?.durationSec]);
+
+  const handleTogglePreviewPlay = (): void => {
+    const el = preview_item?.kind === 'audio' ? audio_preview_ref.current : video_preview_ref.current;
+    if (!el) {
+      return;
+    }
+    if (el.paused) {
+      void el.play().catch(() => {});
+      setPreviewPlaying(true);
+    } else {
+      el.pause();
+      setPreviewPlaying(false);
+    }
+  };
+
+  const handleSeekPreview = (next_sec: number): void => {
+    setPreviewTimeSec(next_sec);
+    const el = preview_item?.kind === 'audio' ? audio_preview_ref.current : video_preview_ref.current;
+    if (el && Number.isFinite(next_sec)) {
+      el.currentTime = next_sec;
+    }
+  };
+
+  const handleCardClick = (item: MediaItem): void => {
+    setPreviewMediaId(item.id);
+    if (click_behavior === 'singleClickShow') {
+      presentMediaBackground(item, { releaseClear: true });
+    }
+  };
+
+  const handleCardDoubleClick = (item: MediaItem): void => {
+    setPreviewMediaId(item.id);
+    if (click_behavior === 'singleClickShow' && item.kind === 'audio') {
+      return;
+    }
+    presentMediaBackground(item, { releaseClear: true });
+  };
+
+  const handleCardKeyDown = (event: KeyboardEvent<HTMLDivElement>, item: MediaItem): void => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      presentMediaBackground(item, { releaseClear: true });
+    }
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLDivElement>): void => {
+    event.preventDefault();
+    if (!drag_over) {
+      setDragOver(true);
+    }
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>): void => {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      return;
+    }
+    setDragOver(false);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>): void => {
+    event.preventDefault();
+    setDragOver(false);
+    const files = Array.from(event.dataTransfer?.files ?? []);
+    const paths = getDroppedFilePaths(files);
+    if (paths.length === 0) {
+      return;
+    }
+    const target_collection =
+      active_collection !== COLLECTION_ALL && active_collection !== COLLECTION_OUTSIDE
+        ? active_collection
+        : undefined;
+    void importMediaPaths(paths, target_collection);
+  };
+
+  const handleCreateCollectionSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    if (!new_collection_name.trim()) {
+      return;
+    }
+    const name = new_collection_name.trim();
+    await createMediaCollection(name);
+    setActiveCollection(name);
+    setNewCollectionName('');
+    setNewCollectionOpen(false);
+  };
+
+  const buildMediaContextMenu = (item: MediaItem): ContextMenuEntry[] => {
+    const job = transcode_jobs[item.id];
+    const entries: ContextMenuEntry[] = [
+      item.kind === 'audio'
+        ? {
+            id: `media-play-audio-${item.id}`,
+            label:
+              live_audio.src === item.mediaUrl && live_audio.status === 'playing'
+                ? 'Pause Audio'
+                : 'Play Audio',
+            icon: <IconPlayerPlay size={14} stroke={2} />,
+            onSelect: () => playMediaAudio(item)
+          }
+        : {
+            id: `media-set-bg-${item.id}`,
+            label: 'Set as Background',
+            icon: <IconPlayerPlay size={14} stroke={2} />,
+            onSelect: () => presentMediaBackground(item, { releaseClear: true })
+          },
+      {
+        id: `media-add-service-${item.id}`,
+        label: 'Add to Service',
+        icon: <IconPlus size={14} stroke={2} />,
+        onSelect: () => {
+          void addMediaToService(item);
+        }
+      }
+    ];
+
+    if (item.isOutsideMediaFolder) {
+      entries.push({
+        id: `media-copy-in-${item.id}`,
+        label: 'Copy into Media Folder',
+        icon: <IconCopy size={14} stroke={2} />,
+        onSelect: () => {
+          void copyMediaToFolder(item.id);
+        }
+      });
+    }
+
+    if (item.kind !== 'image') {
+      if (job) {
+        entries.push({
+          id: `media-cancel-tx-${item.id}`,
+          label: 'Cancel Transcode',
+          icon: <IconX size={14} stroke={2} />,
+          onSelect: () => {
+            void cancelMediaTranscode(item.id);
+          }
+        });
+      } else {
+        entries.push({
+          id: `media-transcode-${item.id}`,
+          label: 'Transcode to MP4…',
+          icon: <IconTransform size={14} stroke={2} />,
+          onSelect: () => {
+            void transcodeMedia(item.id, false);
+          }
+        });
+      }
+    }
+
+    if (media_collections.length > 0) {
+      entries.push({
+        type: 'submenu',
+        id: `media-collections-sub-${item.id}`,
+        label: 'Collections',
+        items: media_collections.map((col) => ({
+          type: 'checkbox',
+          id: `media-col-${item.id}-${col}`,
+          label: col,
+          checked: item.collections.includes(col),
+          onCheckedChange: (checked) => {
+            const next_cols = checked
+              ? Array.from(new Set([...item.collections, col]))
+              : item.collections.filter((existing) => existing !== col);
+            void setMediaItemCollections(item.id, next_cols);
+          }
+        }))
+      });
+    }
+
+    entries.push(
+      {
+        id: `media-reveal-${item.id}`,
+        label: 'Reveal in File Manager',
+        icon: <IconFolder size={14} stroke={2} />,
+        onSelect: () => {
+          void revealMedia(item.id);
+        }
+      },
+      { type: 'separator', id: `media-sep-${item.id}` },
+      {
+        id: `media-remove-${item.id}`,
+        label: 'Remove',
+        icon: <IconTrash size={14} stroke={2} />,
+        danger: true,
+        onSelect: () => {
+          void removeMedia(item.id);
+        }
+      }
+    );
+
+    return entries;
+  };
+
+  return (
+    <div
+      className={drag_over ? 'studio-media studio-drop-active' : 'studio-media'}
+      data-testid="bottom-panel-media"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      <div className="studio-media-toolbar">
+        <Button
+          size="sm"
+          variant="secondary"
+          aria-label="Toggle media click mode"
+          title={
+            click_behavior === 'singlePreviewDoubleShow'
+              ? 'Click behavior (saved in Settings): Single-click previews, double-click shows on output'
+              : 'Click behavior (saved in Settings): Single-click shows on output'
+          }
+          data-testid="media-click-mode-toggle"
+          onClick={() => {
+            void setMediaClickBehavior(
+              click_behavior === 'singlePreviewDoubleShow'
+                ? 'singleClickShow'
+                : 'singlePreviewDoubleShow'
+            );
+          }}
+        >
+          {click_behavior === 'singlePreviewDoubleShow' ? '1× Prev · 2× Show' : '1× Show'}
+        </Button>
+
+        <Button
+          size="sm"
+          variant="secondary"
+          data-testid="media-import-button"
+          onClick={() => {
+            const target_collection =
+              active_collection !== COLLECTION_ALL && active_collection !== COLLECTION_OUTSIDE
+                ? active_collection
+                : undefined;
+            void pickAndImportMedia(target_collection);
+          }}
+        >
+          <IconPlus size={14} stroke={2} />
+          Import
+        </Button>
+      </div>
+
+      <div className="studio-media-layout">
+        <aside className="studio-media-sidebar" data-testid="media-sidebar" aria-label="Media Playlists">
+          <div className="studio-media-sidebar-label">PLAYLISTS</div>
+
+          <div
+            role="button"
+            tabIndex={0}
+            className="studio-media-playlist-item"
+            data-selected={String(active_collection === COLLECTION_ALL)}
+            onClick={() => setActiveCollection(COLLECTION_ALL)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setActiveCollection(COLLECTION_ALL);
+              }
+            }}
+          >
+            <span>All Media</span>
+            <span className="studio-mono">{media_items.length}</span>
+          </div>
+
+          {media_collections.map((collection_name) => (
+            <div
+              key={collection_name}
+              role="button"
+              tabIndex={0}
+              className="studio-media-playlist-item"
+              data-selected={String(active_collection === collection_name)}
+              onClick={() => setActiveCollection(collection_name)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveCollection(collection_name);
+                }
+              }}
+            >
+              <span>{collection_name}</span>
+              <span className="studio-mono">{collection_counts.get(collection_name) ?? 0}</span>
+            </div>
+          ))}
+
+          <div
+            role="button"
+            tabIndex={0}
+            className="studio-media-playlist-item"
+            data-selected={String(active_collection === COLLECTION_OUTSIDE)}
+            onClick={() => setActiveCollection(COLLECTION_OUTSIDE)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setActiveCollection(COLLECTION_OUTSIDE);
+              }
+            }}
+          >
+            <span>Outside</span>
+            <span className="studio-media-outside-count studio-mono" data-testid="media-outside-count">
+              {outside_count > 0 ? `! ${outside_count}` : '0'}
+            </span>
+          </div>
+
+          <div
+            role="button"
+            tabIndex={0}
+            className="studio-media-playlist-item studio-media-playlist-add"
+            onClick={() => setNewCollectionOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setNewCollectionOpen(true);
+              }
+            }}
+          >
+            <IconPlus size={12} stroke={2} />
+            <span>Playlist</span>
+          </div>
+        </aside>
+
+        <div className="studio-media-grid-wrap" data-testid="media-grid">
+          {visible_items.length === 0 ? (
+            <div className="studio-media-empty">
+              <EmptyState
+                icon={<IconPhoto size={24} stroke={1.75} />}
+                title={
+                  media_items.length === 0
+                    ? 'Drop videos, images, or audio here'
+                    : `No items in ${active_collection}`
+                }
+                description="Import loops, stills, or audio tracks by reference without moving files."
+                action={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      const target_collection =
+                        active_collection !== COLLECTION_ALL && active_collection !== COLLECTION_OUTSIDE
+                          ? active_collection
+                          : undefined;
+                      void pickAndImportMedia(target_collection);
+                    }}
+                  >
+                    + Import Media
+                  </Button>
+                }
+              />
+            </div>
+          ) : (
+            <div className="studio-media-grid">
+              {visible_items.map((item) => {
+                const job = transcode_jobs[item.id];
+                const is_live =
+                  item.kind === 'audio'
+                    ? live_audio.src === item.mediaUrl && live_audio.status === 'playing'
+                    : live_background_src === item.mediaUrl;
+                const is_preview = preview_media_id === item.id && !is_live;
+                const type_label =
+                  item.kind === 'image'
+                    ? 'IMG'
+                    : item.kind === 'audio'
+                      ? 'AUD'
+                      : item.codecStatus === 'needs-transcode'
+                        ? item.name.split('.').pop()?.toUpperCase() ?? 'VID'
+                        : 'LOOP';
+                const meta_right = job
+                  ? `${job.percent}%`
+                  : item.kind === 'image'
+                    ? formatMediaResolution(item.width, item.height) || 'IMG'
+                    : formatMediaDuration(item.durationSec);
+
+                return (
+                  <ContextMenu key={item.id} items={buildMediaContextMenu(item)}>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      draggable
+                      className="studio-media-card"
+                      data-testid={`media-card-${item.id}`}
+                      data-live={String(is_live)}
+                      data-preview={String(is_preview)}
+                      onClick={() => handleCardClick(item)}
+                      onDoubleClick={() => handleCardDoubleClick(item)}
+                      onKeyDown={(e) => handleCardKeyDown(e, item)}
+                      onDragStart={(e) => {
+                        writeServiceDragPayload(e.dataTransfer, {
+                          source: 'media',
+                          mediaId: item.id
+                        });
+                      }}
+                      onDragEnd={() => {
+                        clearServiceDragPayload();
+                      }}
+                    >
+                      <div className="studio-media-thumb">
+                        {item.kind === 'image' ? (
+                          <img
+                            src={item.mediaUrl}
+                            alt={item.name}
+                            draggable={false}
+                            className="studio-media-thumb-img"
+                            loading="lazy"
+                          />
+                        ) : item.kind === 'video' ? (
+                          <video
+                            src={item.mediaUrl}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="studio-media-thumb-img"
+                          />
+                        ) : (
+                          <div className="studio-media-thumb-audio">
+                            <IconMusic size={22} stroke={1.75} />
+                          </div>
+                        )}
+
+                        <div className="studio-media-badges-top">
+                          {item.isOutsideMediaFolder ? (
+                            <Badge tone="warning">
+                              <IconAlertTriangle size={11} stroke={2} />
+                              ! outside
+                            </Badge>
+                          ) : (
+                            <Badge tone="neutral">{type_label}</Badge>
+                          )}
+
+                          {job ? (
+                            <Badge tone="warning">{`${job.percent}%`}</Badge>
+                          ) : is_live ? (
+                            <Badge tone="accent" className="studio-live-badge">
+                              LIVE
+                            </Badge>
+                          ) : is_preview ? (
+                            <Badge tone="info">PREVIEW</Badge>
+                          ) : null}
+                        </div>
+
+                        {job && (
+                          <div className="studio-media-progress-track">
+                            <div
+                              className="studio-media-progress-fill"
+                              style={{ width: `${job.percent}%` }}
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="studio-media-card-footer">
+                        <span className="studio-media-card-name" title={item.name}>
+                          {item.name}
+                        </span>
+                        <span className="studio-media-card-meta studio-mono">{meta_right}</span>
+                      </div>
+                    </div>
+                  </ContextMenu>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <aside
+          className="studio-media-preview-pane"
+          data-testid="media-preview-pane"
+          data-has-item={String(Boolean(preview_item))}
+        >
+          <div className="studio-media-preview-header">
+            <span className="studio-media-preview-title">PREVIEW · 1×</span>
+            {preview_item && (
+              <IconButton
+                size="sm"
+                label="Close Preview"
+                icon={<IconX size={14} stroke={2} />}
+                onClick={() => setPreviewMediaId(null)}
+              />
+            )}
+          </div>
+
+          {!preview_item ? (
+            <div className="studio-media-preview-empty" data-testid="media-preview-empty">
+              <IconPhoto size={20} stroke={1.75} />
+              <span>Select media to preview</span>
+            </div>
+          ) : (
+            <>
+              {renderMediaPreviewStrip(
+                preview_item,
+                preview_playing,
+                preview_time_sec,
+                preview_duration_sec,
+                handleTogglePreviewPlay,
+                handleSeekPreview,
+                setPreviewTimeSec,
+                setPreviewDurationSec,
+                () => setPreviewPlaying(false),
+                video_preview_ref,
+                audio_preview_ref
+              )}
+
+              <div className="studio-media-preview-info">
+                <div className="studio-media-preview-name" title={preview_item.name}>
+                  {preview_item.name}
+                </div>
+                <div className="studio-meta-label studio-mono">
+                  {[
+                    preview_item.videoCodec?.toUpperCase() ?? preview_item.audioCodec?.toUpperCase() ?? preview_item.kind.toUpperCase(),
+                    preview_item.kind === 'image'
+                      ? formatMediaResolution(preview_item.width, preview_item.height)
+                      : formatMediaDuration(preview_item.durationSec)
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </div>
+                {preview_item.codecWarning && (
+                  <div className="studio-media-warning">
+                    <IconVideo size={13} stroke={2} />
+                    <span>{preview_item.codecWarning}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="studio-media-preview-actions">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => presentMediaBackground(preview_item, { releaseClear: true })}
+                >
+                  {preview_item.kind === 'audio' ? 'Play Audio' : 'Show Live'}
+                </Button>
+                {preview_item.isOutsideMediaFolder && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      void copyMediaToFolder(preview_item.id);
+                    }}
+                  >
+                    Copy In
+                  </Button>
+                )}
+                {preview_item.kind !== 'image' &&
+                  (transcode_jobs[preview_item.id] ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        void cancelMediaTranscode(preview_item.id);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  ) : preview_item.codecStatus === 'needs-transcode' ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        void transcodeMedia(preview_item.id, false);
+                      }}
+                    >
+                      Transcode MP4
+                    </Button>
+                  ) : null)}
+              </div>
+            </>
+          )}
+        </aside>
+      </div>
+
+      <Modal
+        open={new_collection_open}
+        onOpenChange={setNewCollectionOpen}
+        title="New Media Playlist"
+        description="Group media items without copying files on disk."
+        footer={
+          <>
+            <Button size="sm" variant="secondary" onClick={() => setNewCollectionOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              type="submit"
+              form="studio-new-media-collection-form"
+            >
+              Create
+            </Button>
+          </>
+        }
+      >
+        <form id="studio-new-media-collection-form" onSubmit={(e) => void handleCreateCollectionSubmit(e)}>
+          <TextInput
+            label="Playlist Name"
+            value={new_collection_name}
+            onChange={(e) => setNewCollectionName(e.target.value)}
+            placeholder="e.g. Easter Loops"
+            autoFocus
+          />
+        </form>
+      </Modal>
+    </div>
+  );
+}

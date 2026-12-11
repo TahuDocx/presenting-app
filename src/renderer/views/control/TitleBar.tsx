@@ -17,7 +17,7 @@ import { useControlStore } from '../../model/stores/control-store';
 import { useOutputStore } from '../../model/stores/output-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
-import { Badge, Button, IconButton, Menubar, Tabs } from '../ui';
+import { Badge, Button, Divider, IconButton, Menubar, Tabs } from '../ui';
 import type { MenubarMenuSpec, TabItem } from '../ui';
 
 export interface TitleBarProps {
@@ -270,6 +270,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
       <div className="studio-titlebar-center">
         <div className="studio-no-drag" data-testid="mode-switcher">
           <Tabs
+            className="studio-mode-tabs"
             items={MODE_TABS}
             value={mode}
             onValueChange={(next_value) => setMode(next_value as StudioMode)}
@@ -282,7 +283,8 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
       <div className="studio-titlebar-right studio-no-drag">
         <Button
           size="sm"
-          variant="ghost"
+          variant="secondary"
+          className="studio-screen-toggle"
           aria-pressed={outputs_open.output}
           onClick={() => toggleOutputWindow('output')}
         >
@@ -291,7 +293,8 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
         </Button>
         <Button
           size="sm"
-          variant="ghost"
+          variant="secondary"
+          className="studio-screen-toggle"
           aria-pressed={outputs_open.stage}
           onClick={() => toggleOutputWindow('stage')}
         >
@@ -300,7 +303,8 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
         </Button>
         <Button
           size="sm"
-          variant="ghost"
+          variant="secondary"
+          className="studio-screen-toggle"
           aria-pressed={outputs_open.confidence}
           onClick={() => toggleOutputWindow('confidence')}
         >
@@ -320,11 +324,14 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
           </Button>
         )}
 
+        <Divider orientation="vertical" className="studio-titlebar-sep" />
+
         <IconButton
           size="sm"
+          className="studio-theme-toggle"
           label={theme === 'dark' ? 'Switch to Light theme' : 'Switch to Dark theme'}
           data-testid="theme-toggle"
-          icon={theme === 'dark' ? <IconSun size={16} stroke={2} /> : <IconMoon size={16} stroke={2} />}
+          icon={theme === 'dark' ? <IconSun size={14} stroke={2} /> : <IconMoon size={14} stroke={2} />}
           onClick={() => {
             void toggleTheme();
           }}

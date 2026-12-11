@@ -12,18 +12,21 @@ import { loadLibrarySettings, loadMachineSettings } from './infra/config';
 import { AppFailure, createAppError, handleIpc } from './infra/error';
 import { createLogger } from './infra/logging';
 import { getAppDataDir, resolveDataPaths } from './infra/paths';
-import { createAppState } from './infra/state';
+import { createAppState, setRegisteredMediaPaths } from './infra/state';
 import {
   createControlWindow,
   registerMediaProtocol,
   setupApplicationMenu
 } from './infra/windows';
 import { registerBibleIpc } from './ipc/bible';
+import { registerMediaIpc } from './ipc/media';
 import { registerOutputIpc } from './ipc/output';
+import { registerPlaylistsIpc } from './ipc/playlists';
 import { registerSectionTypesIpc } from './ipc/section-types';
 import { registerSettingsIpc } from './ipc/settings';
 import { registerSongsIpc } from './ipc/songs';
 import { ensureBundledBibles } from './services/bible';
+import { getRegisteredMediaFilePaths } from './services/media';
 
 function resolveBundledBiblesDir(): string {
   const candidates = app.isPackaged
@@ -120,10 +123,16 @@ if (!has_single_instance_lock) {
       });
     }
 
-    registerMediaProtocol(() => [
-      data_paths.libraryDir,
-      ...(library_settings.mediaFolder ? [library_settings.mediaFolder] : [])
-    ]);
+    const registered_media_paths = await getRegisteredMediaFilePaths(data_paths);
+    setRegisteredMediaPaths(app_state, registered_media_paths);
+
+    registerMediaProtocol(
+      () => [
+        app_state.paths.libraryDir,
+        ...(app_state.settings.library.mediaFolder ? [app_state.settings.library.mediaFolder] : [])
+      ],
+      () => app_state.registeredMediaPaths
+    );
 
     logger.info('Application started', {
       name: app.getName(),
@@ -142,6 +151,8 @@ if (!has_single_instance_lock) {
     registerSectionTypesIpc(app_state, onIpcError);
     registerSongsIpc(app_state, onIpcError);
     registerBibleIpc(app_state, onIpcError);
+    registerMediaIpc(app_state, onIpcError);
+    registerPlaylistsIpc(app_state, onIpcError);
 
     ipcMain.handle(IPC_CHANNELS.APP_INFO, () =>
       handleIpc<AppInfo>(

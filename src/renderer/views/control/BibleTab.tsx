@@ -11,6 +11,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, MouseEvent as ReactMouseEvent } from 'react';
 import type { BibleBook, BibleTranslationInfo, BibleVerse } from '../../../shared/types';
 import {
+  clearServiceDragPayload,
+  writeServiceDragPayload
+} from '../../model/data/playlists';
+import {
   fetchBibleBooks,
   fetchBibleChapter,
   fetchBibleTranslations,
@@ -289,7 +293,7 @@ export function BibleTab() {
       icon: <IconPlus size={14} stroke={2} />,
       disabled: target_verses.length === 0,
       onSelect: () => {
-        queueBibleToService(target_verses, active_abbr);
+        void queueBibleToService(target_verses, active_abbr, active_translation_id);
       }
     },
     {
@@ -358,6 +362,7 @@ export function BibleTab() {
         <div className="studio-bible-translations">
           <Select
             ariaLabel="Bible translation"
+            className="studio-bible-select"
             value={active_translation_id}
             options={translation_options}
             onValueChange={(next_id) => {
@@ -367,6 +372,7 @@ export function BibleTab() {
           {quick_translations.map((item) => (
             <Chip
               key={item.id}
+              className="studio-bible-quick-btn"
               selected={false}
               onClick={() => {
                 void switchTranslation(item.id);
@@ -378,13 +384,19 @@ export function BibleTab() {
         </div>
 
         <form className="studio-bible-ref-form" onSubmit={(event) => void handleLookupSubmit(event)}>
-          <TextInput
-            value={ref_input}
-            onChange={(event) => setRefInput(event.target.value)}
-            placeholder="John 3:16-18 or Psalm 23"
-            aria-label="Scripture reference"
-            data-testid="bible-reference-input"
-          />
+          <div className="studio-bible-ref-wrap">
+            <TextInput
+              className="studio-bible-ref-input"
+              value={ref_input}
+              onChange={(event) => setRefInput(event.target.value)}
+              placeholder="John 3:16-18 or Psalm 23"
+              aria-label="Scripture reference"
+              data-testid="bible-reference-input"
+            />
+            <span className="studio-bible-enter-hint studio-mono" aria-hidden="true">
+              ↵
+            </span>
+          </div>
         </form>
 
         <div className="studio-bible-actions">
@@ -415,6 +427,7 @@ export function BibleTab() {
         <div className="studio-bible-options">
           <Select
             ariaLabel="Verses per slide"
+            className="studio-bible-vps-select"
             value={String(verses_per_slide)}
             options={VERSES_PER_SLIDE_OPTIONS}
             onValueChange={(next_val) => {
@@ -502,6 +515,7 @@ export function BibleTab() {
                 <div
                   role="button"
                   tabIndex={0}
+                  draggable
                   className="studio-bible-item studio-mono"
                   data-selected={String(is_selected)}
                   aria-pressed={is_selected}
@@ -511,6 +525,17 @@ export function BibleTab() {
                       presentFirst: true
                     })
                   }
+                  onDragStart={(event) => {
+                    writeServiceDragPayload(event.dataTransfer, {
+                      source: 'bible',
+                      translationId: active_translation_id,
+                      translationAbbreviation: active_abbr,
+                      verses: ctx_verses
+                    });
+                  }}
+                  onDragEnd={() => {
+                    clearServiceDragPayload();
+                  }}
                   onKeyDown={(event) =>
                     handleItemKeyDown(event, () =>
                       presentBibleVerses(ctx_verses, active_translation_id, active_abbr, {

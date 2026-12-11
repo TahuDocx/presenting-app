@@ -17,6 +17,10 @@ body,
   -webkit-user-drag: none;
 }
 
+[draggable='true'] {
+  -webkit-user-drag: element;
+}
+
 input,
 textarea,
 [contenteditable='true'] {

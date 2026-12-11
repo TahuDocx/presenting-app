@@ -3,10 +3,20 @@
  * Layer: renderer/views/control  Rank: 5  (composes OutputView, group-colors, views/ui/*, control-store, and output-store)
  * Invariant: Renders <OutputView muteMedia /> so Preview == Output; Row 1/Row 2 keep M1 2x2 geometry and Row 3 hosts per-layer clear controls.
  */
+import IconAlignLeft from '@tabler/icons-react/icons/IconAlignLeft';
 import IconChevronLeft from '@tabler/icons-react/icons/IconChevronLeft';
 import IconChevronRight from '@tabler/icons-react/icons/IconChevronRight';
 import IconChevronsRight from '@tabler/icons-react/icons/IconChevronsRight';
+import IconCircleDot from '@tabler/icons-react/icons/IconCircleDot';
+import IconClock from '@tabler/icons-react/icons/IconClock';
 import IconLock from '@tabler/icons-react/icons/IconLock';
+import IconMusic from '@tabler/icons-react/icons/IconMusic';
+import IconPhoto from '@tabler/icons-react/icons/IconPhoto';
+import IconSquare from '@tabler/icons-react/icons/IconSquare';
+import IconSquareFilled from '@tabler/icons-react/icons/IconSquareFilled';
+import IconTypography from '@tabler/icons-react/icons/IconTypography';
+import IconX from '@tabler/icons-react/icons/IconX';
+import type { ReactNode } from 'react';
 import type { ClearLayerTarget } from '../../../shared/types';
 import { useControlStore } from '../../model/stores/control-store';
 import { useOutputStore } from '../../model/stores/output-store';
@@ -15,14 +25,18 @@ import { buildFlatDeckSlides } from '../../render/group-colors';
 import { Badge, Button, ContextMenu, IconButton } from '../ui';
 import type { ContextMenuEntry } from '../ui';
 
-const SCREEN_OVERRIDE_BUTTONS: ReadonlyArray<{ state: 'black' | 'logo'; label: string }> = [
-  { state: 'black', label: 'Black' },
-  { state: 'logo', label: 'Logo' }
+const SCREEN_OVERRIDE_BUTTONS: ReadonlyArray<{
+  state: 'black' | 'logo';
+  label: string;
+  icon: ReactNode;
+}> = [
+  { state: 'black', label: 'Black', icon: <IconSquareFilled size={13} stroke={2} /> },
+  { state: 'logo', label: 'Logo', icon: <IconCircleDot size={13} stroke={2} /> }
 ];
 
 /**
- * Render the Live Preview panel with 16:9 OutputView + ContextMenu, show-state toggles,
- * Clear All, Output Lock, transport bar, and per-layer Clear row.
+ * Render the Live Preview panel with 16:9 OutputView + ContextMenu, 3-tile show-state rail,
+ * full-width transport bar with Output Lock, and Active Layers tile bar with Clear All.
  * Side effect: updates OutputState via useOutputStore and lock/transport state via useControlStore.
  */
 export function PreviewPanel() {
@@ -35,6 +49,7 @@ export function PreviewPanel() {
 
   const active_deck = useControlStore((s) => s.activeDeck);
   const output_locked = useControlStore((s) => s.outputLocked);
+  const outputs_open = useControlStore((s) => s.outputsOpen);
   const stepSlide = useControlStore((s) => s.stepSlide);
   const toggleOutputLock = useControlStore((s) => s.toggleOutputLock);
 
@@ -56,8 +71,8 @@ export function PreviewPanel() {
     !output_state.cleared.content &&
     (output_state.content.lines.length > 0 || (output_state.content.elements?.length ?? 0) > 0);
   const bg_active =
-    !output_state.cleared.bg &&
-    (output_state.background !== null || output_state.emptyBackground !== null);
+    output_state.background !== null ||
+    (!output_state.cleared.bg && output_state.emptyBackground !== null);
   const msg_active = !output_state.cleared.message && Boolean(output_state.message?.visible);
   const overlay_active =
     !output_state.cleared.overlay &&
@@ -66,12 +81,46 @@ export function PreviewPanel() {
       Boolean(output_state.props?.some((prop) => prop.visible)));
   const audio_active = !output_state.cleared.audio && output_state.audio.status !== 'idle';
 
-  const layer_buttons: ReadonlyArray<{ target: ClearLayerTarget; label: string; active: boolean }> = [
-    { target: 'content', label: 'Content', active: content_active },
-    { target: 'bg', label: 'Bg', active: bg_active },
-    { target: 'message', label: 'Msg', active: msg_active },
-    { target: 'overlay', label: 'Overlay', active: overlay_active },
-    { target: 'audio', label: 'Audio', active: audio_active }
+  const is_stage_live = output_state.showState === 'program' && (content_active || bg_active);
+  const active_layer_count = [
+    content_active,
+    bg_active,
+    msg_active,
+    overlay_active,
+    audio_active
+  ].filter(Boolean).length;
+
+  const layer_buttons: ReadonlyArray<{
+    target: ClearLayerTarget;
+    label: string;
+    active: boolean;
+    icon: ReactNode;
+  }> = [
+    {
+      target: 'content',
+      label: 'Content',
+      active: content_active,
+      icon: <IconTypography size={14} stroke={2} />
+    },
+    { target: 'bg', label: 'Bg', active: bg_active, icon: <IconPhoto size={14} stroke={2} /> },
+    {
+      target: 'message',
+      label: 'Msg',
+      active: msg_active,
+      icon: <IconAlignLeft size={14} stroke={2} />
+    },
+    {
+      target: 'overlay',
+      label: 'Overlay',
+      active: overlay_active,
+      icon: <IconClock size={14} stroke={2} />
+    },
+    {
+      target: 'audio',
+      label: 'Audio',
+      active: audio_active,
+      icon: <IconMusic size={14} stroke={2} />
+    }
   ];
 
   const preview_context_items: ContextMenuEntry[] = [
@@ -120,13 +169,22 @@ export function PreviewPanel() {
     }
   ];
 
+  const output_badge_tone = outputs_open.output
+    ? 'success'
+    : is_stage_live
+      ? 'accent'
+      : 'neutral';
+
   return (
     <section className="studio-panel" data-testid="panel-preview" aria-label="Live Preview">
       <div className="studio-panel-header">
         <h2 className="studio-panel-title">LIVE PREVIEW</h2>
         <div className="studio-preview-badges">
           {output_locked && <Badge tone="warning">LOCKED</Badge>}
-          <Badge tone={output_state.showState === 'program' ? 'accent' : 'neutral'}>OUTPUT</Badge>
+          <Badge tone={output_badge_tone} className="studio-preview-output-badge">
+            <span className="studio-preview-output-dot" aria-hidden="true" />
+            OUTPUT
+          </Badge>
         </div>
       </div>
 
@@ -134,7 +192,11 @@ export function PreviewPanel() {
         <div className="studio-preview-content">
           <div className="studio-preview-grid" data-testid="preview-transport">
             <ContextMenu items={preview_context_items}>
-              <div className="studio-preview-stage" data-testid="preview-stage">
+              <div
+                className="studio-preview-stage"
+                data-testid="preview-stage"
+                data-live={String(is_stage_live)}
+              >
                 <OutputView state={output_state} muteMedia />
               </div>
             </ContextMenu>
@@ -142,11 +204,13 @@ export function PreviewPanel() {
             <div className="studio-preview-states" data-testid="preview-states">
               <Button
                 size="sm"
+                className="studio-state-tile"
                 variant={is_clear_active ? 'primary' : 'secondary'}
                 aria-pressed={is_clear_active}
                 onClick={() => toggleClearHold()}
               >
-                Clear
+                <IconSquare size={13} stroke={2} />
+                <span>Clear</span>
               </Button>
               {SCREEN_OVERRIDE_BUTTONS.map((item) => {
                 const is_active = output_state.showState === item.state;
@@ -154,16 +218,50 @@ export function PreviewPanel() {
                   <Button
                     key={item.state}
                     size="sm"
+                    className="studio-state-tile"
                     variant={is_active ? 'primary' : 'secondary'}
                     aria-pressed={is_active}
                     onClick={() => toggleScreenOverride(item.state)}
                   >
-                    {item.label}
+                    {item.icon}
+                    <span>{item.label}</span>
                   </Button>
                 );
               })}
-              <Button size="sm" variant="danger" onClick={handleClearAll}>
-                Clear All
+            </div>
+
+            <div className="studio-transport-group" data-testid="preview-transport-group">
+              <Button
+                size="sm"
+                variant="secondary"
+                className="studio-transport-btn"
+                disabled={!has_slides}
+                onClick={() => stepSlide('prev')}
+              >
+                <IconChevronLeft size={14} stroke={2} />
+                Prev
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                className="studio-transport-btn studio-transport-next"
+                disabled={!has_slides}
+                onClick={() => stepSlide('next')}
+              >
+                <span className="studio-transport-next-content" data-transport-intrinsic="true">
+                  Next
+                  <IconChevronRight size={14} stroke={2} />
+                </span>
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="studio-transport-btn"
+                disabled={!has_slides}
+                onClick={() => stepSlide('next-group')}
+              >
+                Next Group
+                <IconChevronsRight size={14} stroke={2} />
               </Button>
               <IconButton
                 size="sm"
@@ -177,51 +275,36 @@ export function PreviewPanel() {
               />
             </div>
 
-            <div className="studio-transport-group" data-testid="preview-transport-group">
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!has_slides}
-                onClick={() => stepSlide('prev')}
-              >
-                <IconChevronLeft size={14} stroke={2} />
-                Prev
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!has_slides}
-                onClick={() => stepSlide('next')}
-              >
-                Next
-                <IconChevronRight size={14} stroke={2} />
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={!has_slides}
-                onClick={() => stepSlide('next-group')}
-              >
-                Next Group
-                <IconChevronsRight size={14} stroke={2} />
-              </Button>
-            </div>
-
             <div className="studio-layer-clear-row" data-testid="preview-layer-clear-row">
-              <span className="studio-layer-clear-label">Layers</span>
-              <div className="studio-layer-clear-buttons">
+              <div className="studio-layer-clear-header">
+                <span className="studio-layer-clear-label">ACTIVE LAYERS</span>
+                <span
+                  className="studio-layer-clear-count studio-mono"
+                  data-has-active={String(active_layer_count > 0)}
+                >
+                  {`${active_layer_count} active`}
+                </span>
+              </div>
+              <div className="studio-layer-clear-track">
                 {layer_buttons.map((layer) => (
-                  <Button
+                  <IconButton
                     key={layer.target}
                     size="sm"
-                    className="studio-layer-clear-btn"
-                    variant={layer.active ? 'secondary' : 'ghost'}
+                    className="studio-layer-tile"
+                    label={layer.label}
                     data-active={String(layer.active)}
+                    icon={layer.icon}
                     onClick={() => clearLayer(layer.target)}
-                  >
-                    {layer.label}
-                  </Button>
+                  />
                 ))}
+                <span className="studio-layer-sep" aria-hidden="true" />
+                <IconButton
+                  size="sm"
+                  className="studio-layer-clear-all"
+                  label="Clear All"
+                  icon={<IconX size={14} stroke={2} />}
+                  onClick={handleClearAll}
+                />
               </div>
             </div>
           </div>

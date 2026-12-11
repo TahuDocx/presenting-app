@@ -4,18 +4,20 @@
  * Invariant: Initializes studio settings once on mount, registers all 10 core panels, and wires non-blocking error reporting.
  */
 import IconClock from '@tabler/icons-react/icons/IconClock';
-import IconPhoto from '@tabler/icons-react/icons/IconPhoto';
 import IconTemplate from '@tabler/icons-react/icons/IconTemplate';
 import IconVolume from '@tabler/icons-react/icons/IconVolume';
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AppInfo } from '../../../shared/types';
+import { subscribeMediaTranscodeProgress } from '../../model/data/media';
 import { useControlStore } from '../../model/stores/control-store';
+import { useOutputStore } from '../../model/stores/output-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Button, EmptyState, Modal, ToastHost } from '../ui';
 import { BibleTab } from './BibleTab';
 import { InspectorPanel } from './InspectorPanel';
 import { LibraryPanel } from './LibraryPanel';
+import { MediaTab } from './MediaTab';
 import { PreviewPanel } from './PreviewPanel';
 import { ServicePanel } from './ServicePanel';
 import { SlidesPanel } from './SlidesPanel';
@@ -120,15 +122,7 @@ function buildStudioPanelRegistry(): PanelRegistry {
       id: 'media',
       title: 'Media',
       defaultZone: 'bottom-bin',
-      render: () => (
-        <div data-testid="bottom-panel-media">
-          <EmptyState
-            icon={<IconPhoto size={24} stroke={1.75} />}
-            title="Media Bin"
-            description="Media playlists, thumbnails, and FFmpeg transcoding connect in M5."
-          />
-        </div>
-      )
+      render: () => <MediaTab />
     },
     {
       id: 'bible',
@@ -191,13 +185,48 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   const toasts = useToastsStore((s) => s.toasts);
   const error_log = useToastsStore((s) => s.errorLog);
   const dismissToast = useToastsStore((s) => s.dismissToast);
+  const audio_state = useOutputStore((s) => s.outputState.audio);
   const [error_log_open, setErrorLogOpen] = useState(false);
+  const audio_host_ref = useRef<HTMLAudioElement | null>(null);
 
   const panel_registry = useMemo(() => buildStudioPanelRegistry(), []);
 
   useEffect(() => {
     void useControlStore.getState().initializeStudio();
   }, []);
+
+  useEffect(() => {
+    return subscribeMediaTranscodeProgress((progress) => {
+      useControlStore.getState().handleMediaTranscodeProgress(progress);
+    });
+  }, []);
+
+  useEffect(() => {
+    const audio_el = audio_host_ref.current;
+    if (!audio_el) {
+      return;
+    }
+    audio_el.volume = Math.min(1, Math.max(0, audio_state.volume));
+    const current_src = audio_el.getAttribute('src');
+    if (!audio_state.src || audio_state.status === 'idle') {
+      if (current_src) {
+        if (!audio_el.paused) {
+          audio_el.pause();
+        }
+        audio_el.removeAttribute('src');
+        audio_el.load();
+      }
+      return;
+    }
+    if (current_src !== audio_state.src) {
+      audio_el.src = audio_state.src;
+    }
+    if (audio_state.status === 'playing') {
+      void audio_el.play().catch(() => {});
+    } else if (!audio_el.paused) {
+      audio_el.pause();
+    }
+  }, [audio_state.src, audio_state.status, audio_state.volume]);
 
   useEffect(() => {
     useControlStore.getState().setLastShortcut(lastShortcut);
@@ -287,6 +316,7 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       )}
 
       <ToastHost toasts={toasts} onDismiss={dismissToast} />
+      <audio ref={audio_host_ref} data-testid="control-audio-host" style={{ display: 'none' }} />
 
       <Modal
         open={error_log_open}

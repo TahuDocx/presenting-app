@@ -14,7 +14,13 @@ import type {
   ImportSongInput,
   InspectorTabId,
   LibraryFilterKind,
+  MediaClickBehavior,
+  MediaItem,
+  MediaTranscodeProgress,
   SectionTypeDef,
+  ServiceItem,
+  ServicePlaylist,
+  ServicePlaylistSummary,
   Slide,
   Song,
   SongEmptySlideMode,
@@ -28,6 +34,30 @@ import {
   buildFlatDeckSlides,
   computeNextSlideAction
 } from '../../render/group-colors';
+import {
+  cancelMediaTranscodeViaIpc,
+  copyMediaToFolderViaIpc,
+  createMediaCollectionViaIpc,
+  fetchMediaLibrary,
+  importMediaFilesViaIpc,
+  pickMediaFilesViaIpc,
+  removeMediaViaIpc,
+  revealMediaInFolder,
+  setMediaCollectionsViaIpc,
+  transcodeMediaViaIpc
+} from '../data/media';
+import {
+  createPlaylistViaIpc,
+  createServiceItemId,
+  deletePlaylistViaIpc,
+  fetchPlaylists,
+  findNextPresentableServiceItem,
+  insertServiceItemAt,
+  moveServiceItemInList,
+  readPlaylistViaIpc,
+  reorderList,
+  savePlaylistViaIpc
+} from '../data/playlists';
 import { formatVerseRangeRef, versesToDeckItem } from '../data/scripture';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
 import {
@@ -145,6 +175,15 @@ export interface ControlStoreState {
   activeSongSlug: string | null;
   activeSong: Song | null;
   activeBiblePassage: ActiveBiblePassage | null;
+  mediaItems: MediaItem[];
+  mediaCollections: string[];
+  mediaFolder: string;
+  previewMediaId: string | null;
+  transcodeJobs: Record<string, MediaTranscodeProgress>;
+  playlists: ServicePlaylistSummary[];
+  activePlaylist: ServicePlaylist | null;
+  activeServiceItemId: string | null;
+  playlistSaveStatus: string;
   importSongModalOpen: boolean;
   importSongDraft: ImportSongDraft | null;
   newSongModalOpen: boolean;
@@ -153,6 +192,35 @@ export interface ControlStoreState {
   loadSectionTypes: () => Promise<void>;
   saveSectionTypes: (types: SectionTypeDef[]) => Promise<void>;
   loadSongs: () => Promise<void>;
+  loadMedia: () => Promise<void>;
+  importMediaPaths: (file_paths: string[], collection?: string) => Promise<void>;
+  pickAndImportMedia: (collection?: string) => Promise<void>;
+  copyMediaToFolder: (media_id: string) => Promise<void>;
+  transcodeMedia: (media_id: string, keep_original?: boolean) => Promise<void>;
+  cancelMediaTranscode: (media_id: string) => Promise<void>;
+  createMediaCollection: (name: string) => Promise<void>;
+  setMediaItemCollections: (media_id: string, collections: string[]) => Promise<void>;
+  revealMedia: (media_id: string) => Promise<void>;
+  removeMedia: (media_id: string) => Promise<void>;
+  setPreviewMediaId: (media_id: string | null) => void;
+  setMediaClickBehavior: (behavior: MediaClickBehavior) => Promise<void>;
+  presentMediaBackground: (item: MediaItem, options?: PresentSlideOptions) => void;
+  playMediaAudio: (item: MediaItem) => void;
+  handleMediaTranscodeProgress: (progress: MediaTranscodeProgress) => void;
+  loadPlaylists: () => Promise<void>;
+  openPlaylist: (id: string) => Promise<void>;
+  createPlaylist: (name: string, initial_items?: ServiceItem[]) => Promise<ServicePlaylist | null>;
+  renamePlaylist: (name: string) => Promise<void>;
+  deletePlaylist: (id: string) => Promise<void>;
+  addSongToService: (song: SongSummary, insert_index?: number) => Promise<void>;
+  addMediaToService: (item: MediaItem, insert_index?: number) => Promise<void>;
+  addNoteToService: (title: string, note: string) => Promise<void>;
+  selectServiceItem: (item_id: string, options?: { presentFirst?: boolean }) => Promise<void>;
+  reorderServiceItem: (from_index: number, to_index: number) => Promise<void>;
+  moveServiceItem: (item_id: string, direction: 'up' | 'down') => Promise<void>;
+  duplicateServiceItem: (item_id: string) => Promise<void>;
+  updateServiceItemNote: (item_id: string, note: string) => Promise<void>;
+  removeServiceItem: (item_id: string) => Promise<void>;
   selectSong: (slug: string, options?: { presentFirst?: boolean }) => Promise<void>;
   setDefaultSongEmptySlide: (mode: SongEmptySlideMode) => Promise<void>;
   presentBibleVerses: (
@@ -165,7 +233,12 @@ export interface ControlStoreState {
     versesPerSlide?: number;
     showVerseNumbers?: boolean;
   }) => Promise<void>;
-  queueBibleToService: (verses: readonly BibleVerse[], translation_abbr: string) => void;
+  queueBibleToService: (
+    verses: readonly BibleVerse[],
+    translation_abbr: string,
+    translation_id?: string,
+    insert_index?: number
+  ) => Promise<void>;
   openImportSongModal: (draft?: ImportSongDraft) => void;
   closeImportSongModal: () => void;
   importSong: (input: ImportSongInput) => Promise<boolean>;
@@ -280,6 +353,15 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   activeSongSlug: null,
   activeSong: null,
   activeBiblePassage: null,
+  mediaItems: [],
+  mediaCollections: ['Backgrounds', 'Foregrounds', 'Stills'],
+  mediaFolder: '',
+  previewMediaId: null,
+  transcodeJobs: {},
+  playlists: [],
+  activePlaylist: null,
+  activeServiceItemId: null,
+  playlistSaveStatus: 'Ready',
   importSongModalOpen: false,
   importSongDraft: null,
   newSongModalOpen: false,
@@ -303,6 +385,12 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
     if (getPresenterBridge()?.listSongs) {
       await get().loadSongs();
+    }
+    if (getPresenterBridge()?.listMedia) {
+      await get().loadMedia();
+    }
+    if (getPresenterBridge()?.listPlaylists) {
+      await get().loadPlaylists();
     }
   },
 
@@ -337,6 +425,639 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
         title: `${res.data.corruptCount} song file(s) flagged`,
         detail: 'Corrupt song entries were skipped without blocking the library.'
       });
+    }
+  },
+
+  loadMedia: async () => {
+    const res = await fetchMediaLibrary();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to load media library');
+      return;
+    }
+    set({
+      mediaItems: res.data.items,
+      mediaCollections: res.data.collections,
+      mediaFolder: res.data.mediaFolder
+    });
+  },
+
+  importMediaPaths: async (file_paths, collection) => {
+    if (file_paths.length === 0) {
+      return;
+    }
+    const res = await importMediaFilesViaIpc(file_paths, collection);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to import media files');
+      return;
+    }
+    const { snapshot, imported } = res.data;
+    set({
+      mediaItems: snapshot.items,
+      mediaCollections: snapshot.collections,
+      mediaFolder: snapshot.mediaFolder,
+      statusMessage: `Imported ${imported.length} media item(s)`
+    });
+
+    const outside_count = imported.filter((item) => item.isOutsideMediaFolder).length;
+    if (outside_count > 0) {
+      useToastsStore.getState().pushToast({
+        tone: 'warning',
+        title: `${outside_count} media file(s) outside Media Folder`,
+        detail: 'Use "Copy into Media Folder" if moving libraries between computers.'
+      });
+    }
+  },
+
+  pickAndImportMedia: async (collection) => {
+    const pick_res = await pickMediaFilesViaIpc();
+    if (!pick_res.ok) {
+      useToastsStore.getState().reportError(pick_res.error, 'Failed to open file picker');
+      return;
+    }
+    if (pick_res.data.length === 0) {
+      return;
+    }
+    await get().importMediaPaths(pick_res.data, collection);
+  },
+
+  copyMediaToFolder: async (media_id) => {
+    const res = await copyMediaToFolderViaIpc(media_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to copy media into Media Folder');
+      return;
+    }
+    set({
+      mediaItems: res.data.items,
+      mediaCollections: res.data.collections,
+      mediaFolder: res.data.mediaFolder,
+      statusMessage: 'Copied media into Media Folder'
+    });
+  },
+
+  transcodeMedia: async (media_id, keep_original = false) => {
+    set((state) => ({
+      transcodeJobs: {
+        ...state.transcodeJobs,
+        [media_id]: { mediaId: media_id, status: 'running', percent: 0 }
+      }
+    }));
+    const res = await transcodeMediaViaIpc(media_id, keep_original);
+    set((state) => {
+      const next_jobs = { ...state.transcodeJobs };
+      delete next_jobs[media_id];
+      return { transcodeJobs: next_jobs };
+    });
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Media transcode failed');
+      return;
+    }
+    set({
+      mediaItems: res.data.items,
+      mediaCollections: res.data.collections,
+      mediaFolder: res.data.mediaFolder,
+      statusMessage: 'Transcode to MP4 complete'
+    });
+  },
+
+  cancelMediaTranscode: async (media_id) => {
+    const res = await cancelMediaTranscodeViaIpc(media_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to cancel transcode');
+      return;
+    }
+    set((state) => {
+      const next_jobs = { ...state.transcodeJobs };
+      delete next_jobs[media_id];
+      return { transcodeJobs: next_jobs, statusMessage: 'Transcode cancelled' };
+    });
+  },
+
+  createMediaCollection: async (name) => {
+    const res = await createMediaCollectionViaIpc(name);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to create media collection');
+      return;
+    }
+    set({
+      mediaItems: res.data.items,
+      mediaCollections: res.data.collections,
+      mediaFolder: res.data.mediaFolder
+    });
+  },
+
+  setMediaItemCollections: async (media_id, collections) => {
+    const res = await setMediaCollectionsViaIpc(media_id, collections);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to assign media collections');
+      return;
+    }
+    set({
+      mediaItems: res.data.items,
+      mediaCollections: res.data.collections,
+      mediaFolder: res.data.mediaFolder
+    });
+  },
+
+  revealMedia: async (media_id) => {
+    const res = await revealMediaInFolder(media_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to reveal media file');
+    }
+  },
+
+  removeMedia: async (media_id) => {
+    const res = await removeMediaViaIpc(media_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to remove media item');
+      return;
+    }
+    set((state) => ({
+      mediaItems: res.data.items,
+      mediaCollections: res.data.collections,
+      mediaFolder: res.data.mediaFolder,
+      previewMediaId: state.previewMediaId === media_id ? null : state.previewMediaId,
+      statusMessage: 'Removed media reference'
+    }));
+  },
+
+  setPreviewMediaId: (media_id) => {
+    set({ previewMediaId: media_id });
+  },
+
+  setMediaClickBehavior: async (behavior) => {
+    const res = await useSettingsStore
+      .getState()
+      .updateLibrarySettings({ mediaClickBehavior: behavior });
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save media click behavior');
+    }
+  },
+
+  presentMediaBackground: (item, options) => {
+    if (get().outputLocked) {
+      set({ statusMessage: 'Output locked — unlock to change live background' });
+      return;
+    }
+    if (item.kind === 'audio') {
+      get().playMediaAudio(item);
+      return;
+    }
+    useOutputStore.getState().setBackground(
+      {
+        kind: item.kind,
+        src: item.mediaUrl,
+        fit: 'cover',
+        muted: true,
+        loop: true
+      },
+      options
+    );
+    set({ statusMessage: `Live Background: ${item.name}` });
+  },
+
+  playMediaAudio: (item) => {
+    if (get().outputLocked) {
+      set({ statusMessage: 'Output locked — unlock to change audio' });
+      return;
+    }
+    const prev_audio = useOutputStore.getState().outputState.audio;
+    const is_same_playing = prev_audio.src === item.mediaUrl && prev_audio.status === 'playing';
+    useOutputStore.getState().setOutput({
+      audio: {
+        src: item.mediaUrl,
+        status: is_same_playing ? 'paused' : 'playing',
+        volume: prev_audio.volume
+      },
+      cleared: {
+        ...useOutputStore.getState().outputState.cleared,
+        audio: false
+      }
+    });
+    set({
+      statusMessage: `${is_same_playing ? 'Paused Audio' : 'Playing Audio'}: ${item.name}`
+    });
+  },
+
+  handleMediaTranscodeProgress: (progress) => {
+    set((state) => {
+      if (progress.status === 'completed' || progress.status === 'cancelled' || progress.status === 'error') {
+        const next_jobs = { ...state.transcodeJobs };
+        delete next_jobs[progress.mediaId];
+        return { transcodeJobs: next_jobs };
+      }
+      return {
+        transcodeJobs: {
+          ...state.transcodeJobs,
+          [progress.mediaId]: progress
+        }
+      };
+    });
+  },
+
+  loadPlaylists: async () => {
+    const res = await fetchPlaylists();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to load service playlists');
+      return;
+    }
+    set({ playlists: res.data.playlists });
+    if (res.data.corruptCount > 0) {
+      useToastsStore.getState().pushToast({
+        tone: 'warning',
+        title: `${res.data.corruptCount} playlist file(s) flagged`,
+        detail: 'Corrupt playlist files were skipped without blocking service planning.'
+      });
+    }
+
+    const { library, machine } = useSettingsStore.getState();
+    const valid_playlists = res.data.playlists.filter((pl) => !pl.corrupt);
+    if (library.reopenLastOnStartup && valid_playlists.length > 0 && !get().activePlaylist) {
+      const preferred_id =
+        machine.lastPlaylistId &&
+        valid_playlists.some((pl) => pl.id === machine.lastPlaylistId)
+          ? machine.lastPlaylistId
+          : valid_playlists[0].id;
+      await get().openPlaylist(preferred_id);
+    }
+  },
+
+  openPlaylist: async (id) => {
+    const res = await readPlaylistViaIpc(id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, `Failed to open service playlist "${id}"`);
+      return;
+    }
+    set({
+      activePlaylist: res.data,
+      activeServiceItemId: null,
+      playlistSaveStatus: 'Saved'
+    });
+    if (getPresenterBridge()?.saveMachineSettings) {
+      void useSettingsStore.getState().updateMachineSettings({ lastPlaylistId: res.data.id });
+    }
+  },
+
+  createPlaylist: async (name, initial_items = []) => {
+    const res = await createPlaylistViaIpc(name, initial_items);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to create service playlist');
+      return null;
+    }
+    set({
+      activePlaylist: res.data,
+      activeServiceItemId: null,
+      playlistSaveStatus: 'Saved',
+      statusMessage: `Created service: ${res.data.name}`
+    });
+    if (getPresenterBridge()?.saveMachineSettings) {
+      void useSettingsStore.getState().updateMachineSettings({ lastPlaylistId: res.data.id });
+    }
+    const list_res = await fetchPlaylists();
+    if (list_res.ok) {
+      set({ playlists: list_res.data.playlists });
+    }
+    return res.data;
+  },
+
+  renamePlaylist: async (name) => {
+    const current = get().activePlaylist;
+    if (!current || !name.trim()) {
+      return;
+    }
+    const saved_res = await savePlaylistViaIpc({ ...current, name: name.trim() });
+    if (!saved_res.ok) {
+      useToastsStore.getState().reportError(saved_res.error, 'Failed to rename service playlist');
+      return;
+    }
+    set({ activePlaylist: saved_res.data, playlistSaveStatus: 'Saved' });
+    const list_res = await fetchPlaylists();
+    if (list_res.ok) {
+      set({ playlists: list_res.data.playlists });
+    }
+  },
+
+  deletePlaylist: async (id) => {
+    const res = await deletePlaylistViaIpc(id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to delete service playlist');
+      return;
+    }
+    const was_active = get().activePlaylist?.id === id;
+    const list_res = await fetchPlaylists();
+    const next_playlists = list_res.ok ? list_res.data.playlists : [];
+    set({
+      playlists: next_playlists,
+      ...(was_active ? { activePlaylist: null, activeServiceItemId: null } : {})
+    });
+    if (was_active) {
+      const next_valid = next_playlists.find((pl) => !pl.corrupt);
+      if (next_valid) {
+        await get().openPlaylist(next_valid.id);
+      } else if (getPresenterBridge()?.saveMachineSettings) {
+        void useSettingsStore.getState().updateMachineSettings({ lastPlaylistId: null });
+      }
+    }
+  },
+
+  addSongToService: async (song, insert_index) => {
+    if (song.corrupt) {
+      return;
+    }
+    const item: ServiceItem = {
+      id: createServiceItemId(),
+      kind: 'song',
+      title: song.title,
+      subtitle: [song.key ? `Key ${song.key}` : '', `${song.slideCount} slides`]
+        .filter(Boolean)
+        .join(' · '),
+      songSlug: song.slug
+    };
+
+    let target = get().activePlaylist;
+    if (!target) {
+      target = await get().createPlaylist('Sunday Service', [item]);
+      return;
+    }
+    const updated: ServicePlaylist = {
+      ...target,
+      items: insertServiceItemAt(target.items, item, insert_index)
+    };
+    const res = await savePlaylistViaIpc(updated);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to add song to service');
+      return;
+    }
+    set({
+      activePlaylist: res.data,
+      playlistSaveStatus: 'Autosaved',
+      statusMessage: `Added to service: ${song.title}`
+    });
+    const list_res = await fetchPlaylists();
+    if (list_res.ok) {
+      set({ playlists: list_res.data.playlists });
+    }
+  },
+
+  addMediaToService: async (media_item, insert_index) => {
+    const item: ServiceItem = {
+      id: createServiceItemId(),
+      kind: media_item.kind === 'audio' ? 'audio' : 'media',
+      title: media_item.name,
+      subtitle: media_item.kind === 'image' ? 'Image' : media_item.kind === 'audio' ? 'Audio' : 'Video',
+      mediaId: media_item.id,
+      mediaKind: media_item.kind,
+      mediaSrc: media_item.mediaUrl,
+      mediaName: media_item.name,
+      durationSec: media_item.durationSec
+    };
+
+    let target = get().activePlaylist;
+    if (!target) {
+      target = await get().createPlaylist('Sunday Service', [item]);
+      return;
+    }
+    const updated: ServicePlaylist = {
+      ...target,
+      items: insertServiceItemAt(target.items, item, insert_index)
+    };
+    const res = await savePlaylistViaIpc(updated);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to add media to service');
+      return;
+    }
+    set({
+      activePlaylist: res.data,
+      playlistSaveStatus: 'Autosaved',
+      statusMessage: `Added to service: ${media_item.name}`
+    });
+    const list_res = await fetchPlaylists();
+    if (list_res.ok) {
+      set({ playlists: list_res.data.playlists });
+    }
+  },
+
+  addNoteToService: async (title, note) => {
+    const trimmed_title = title.trim() || 'Service Note';
+    const item: ServiceItem = {
+      id: createServiceItemId(),
+      kind: 'note',
+      title: trimmed_title,
+      subtitle: 'Op only',
+      note: note.trim() || undefined
+    };
+
+    let target = get().activePlaylist;
+    if (!target) {
+      target = await get().createPlaylist('Sunday Service', [item]);
+      return;
+    }
+    const updated: ServicePlaylist = {
+      ...target,
+      items: [...target.items, item]
+    };
+    const res = await savePlaylistViaIpc(updated);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to add note to service');
+      return;
+    }
+    set({
+      activePlaylist: res.data,
+      playlistSaveStatus: 'Autosaved',
+      statusMessage: `Added note: ${trimmed_title}`
+    });
+    const list_res = await fetchPlaylists();
+    if (list_res.ok) {
+      set({ playlists: list_res.data.playlists });
+    }
+  },
+
+  selectServiceItem: async (item_id, options) => {
+    const playlist = get().activePlaylist;
+    const item = playlist?.items.find((entry) => entry.id === item_id);
+    if (!item) {
+      return;
+    }
+
+    set({ activeServiceItemId: item.id });
+
+    if (item.kind === 'song' && item.songSlug) {
+      await get().selectSong(item.songSlug, options);
+      return;
+    }
+
+    if (item.kind === 'verse' && item.bibleRef && item.bibleRef.verses.length > 0) {
+      get().presentBibleVerses(
+        item.bibleRef.verses,
+        item.bibleRef.translationId,
+        item.bibleRef.translationAbbreviation,
+        options
+      );
+      return;
+    }
+
+    if ((item.kind === 'media' || item.kind === 'audio') && item.mediaSrc) {
+      const matched = item.mediaId
+        ? get().mediaItems.find((m) => m.id === item.mediaId)
+        : undefined;
+      const media_click_behavior = useSettingsStore.getState().library.mediaClickBehavior;
+      const should_present = Boolean(options?.presentFirst) || media_click_behavior === 'singleClickShow';
+
+      if (matched) {
+        set({ previewMediaId: matched.id });
+      }
+
+      if (!should_present) {
+        const layout = useSettingsStore.getState().machine.workspaceLayout;
+        if (layout.activeBottomTab !== 'media' || layout.bottomBinCollapsed) {
+          void useSettingsStore.getState().updateWorkspaceLayout({
+            activeBottomTab: 'media',
+            bottomBinCollapsed: false
+          });
+        }
+        set({ statusMessage: `Preview media: ${item.title}` });
+        return;
+      }
+
+      if (item.kind === 'audio' || item.mediaKind === 'audio') {
+        get().playMediaAudio(
+          matched ?? {
+            id: item.mediaId ?? item.id,
+            name: item.mediaName ?? item.title,
+            filePath: item.mediaSrc,
+            mediaUrl: item.mediaSrc,
+            kind: 'audio',
+            collections: [],
+            sizeBytes: 0,
+            codecStatus: 'native',
+            isOutsideMediaFolder: false,
+            missingOnDisk: false,
+            addedAt: ''
+          }
+        );
+        return;
+      }
+
+      if (matched) {
+        get().presentMediaBackground(matched, { releaseClear: Boolean(options?.presentFirst) });
+      } else {
+        useOutputStore.getState().setBackground(
+          {
+            kind: item.mediaKind === 'image' ? 'image' : 'video',
+            src: item.mediaSrc,
+            fit: 'cover',
+            muted: true,
+            loop: true
+          },
+          { releaseClear: Boolean(options?.presentFirst) }
+        );
+      }
+      return;
+    }
+
+    if (item.kind === 'note') {
+      set({ statusMessage: `Note: ${item.title}` });
+    }
+  },
+
+  reorderServiceItem: async (from_index, to_index) => {
+    const current = get().activePlaylist;
+    if (!current) {
+      return;
+    }
+    const next_items = reorderList(current.items, from_index, to_index);
+    const updated: ServicePlaylist = { ...current, items: next_items };
+    set({ activePlaylist: updated, playlistSaveStatus: 'Saving…' });
+    const res = await savePlaylistViaIpc(updated);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save service order');
+      return;
+    }
+    set({ activePlaylist: res.data, playlistSaveStatus: 'Autosaved' });
+  },
+
+  moveServiceItem: async (item_id, direction) => {
+    const current = get().activePlaylist;
+    if (!current) {
+      return;
+    }
+    const next_items = moveServiceItemInList(current.items, item_id, direction);
+    const updated: ServicePlaylist = { ...current, items: next_items };
+    set({ activePlaylist: updated, playlistSaveStatus: 'Saving…' });
+    const res = await savePlaylistViaIpc(updated);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to move service item');
+      return;
+    }
+    set({ activePlaylist: res.data, playlistSaveStatus: 'Autosaved' });
+  },
+
+  duplicateServiceItem: async (item_id) => {
+    const current = get().activePlaylist;
+    if (!current) {
+      return;
+    }
+    const idx = current.items.findIndex((entry) => entry.id === item_id);
+    if (idx === -1) {
+      return;
+    }
+    const original = current.items[idx];
+    const copy: ServiceItem = {
+      ...original,
+      id: createServiceItemId()
+    };
+    const next_items = [
+      ...current.items.slice(0, idx + 1),
+      copy,
+      ...current.items.slice(idx + 1)
+    ];
+    const res = await savePlaylistViaIpc({ ...current, items: next_items });
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to duplicate service item');
+      return;
+    }
+    set({ activePlaylist: res.data, playlistSaveStatus: 'Autosaved' });
+    const list_res = await fetchPlaylists();
+    if (list_res.ok) {
+      set({ playlists: list_res.data.playlists });
+    }
+  },
+
+  updateServiceItemNote: async (item_id, note) => {
+    const current = get().activePlaylist;
+    if (!current) {
+      return;
+    }
+    const trimmed = note.trim();
+    const next_items = current.items.map((item) =>
+      item.id === item_id ? { ...item, note: trimmed || undefined } : item
+    );
+    const res = await savePlaylistViaIpc({ ...current, items: next_items });
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to update service item note');
+      return;
+    }
+    set({ activePlaylist: res.data, playlistSaveStatus: 'Autosaved' });
+  },
+
+  removeServiceItem: async (item_id) => {
+    const current = get().activePlaylist;
+    if (!current) {
+      return;
+    }
+    const next_items = current.items.filter((item) => item.id !== item_id);
+    const res = await savePlaylistViaIpc({ ...current, items: next_items });
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to remove service item');
+      return;
+    }
+    set((state) => ({
+      activePlaylist: res.data,
+      activeServiceItemId: state.activeServiceItemId === item_id ? null : state.activeServiceItemId,
+      playlistSaveStatus: 'Autosaved'
+    }));
+    const list_res = await fetchPlaylists();
+    if (list_res.ok) {
+      set({ playlists: list_res.data.playlists });
     }
   },
 
@@ -460,17 +1181,60 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
   },
 
-  queueBibleToService: (verses, translation_abbr) => {
+  queueBibleToService: async (verses, translation_abbr, translation_id, insert_index) => {
     const ref_label = formatVerseRangeRef(verses, translation_abbr);
     if (!ref_label) {
       return;
     }
-    useToastsStore.getState().pushToast({
-      tone: 'info',
-      title: 'Added to Service queue (M5)',
-      detail: `${ref_label} will insert directly into Service Playlists in M5.`
+    const raw_ref = formatVerseRangeRef(verses);
+    const resolved_translation_id =
+      translation_id ?? (translation_abbr.trim().toLowerCase() || 'kjv');
+    const bridge = getPresenterBridge();
+    if (!bridge?.savePlaylist) {
+      useToastsStore.getState().pushToast({
+        tone: 'info',
+        title: 'Added to Service queue',
+        detail: ref_label
+      });
+      set({ statusMessage: `Queued: ${ref_label}` });
+      return;
+    }
+
+    const item: ServiceItem = {
+      id: createServiceItemId(),
+      kind: 'verse',
+      title: raw_ref,
+      subtitle: `${translation_abbr} · ${verses.length} verse${verses.length === 1 ? '' : 's'}`,
+      bibleRef: {
+        translationId: resolved_translation_id,
+        translationAbbreviation: translation_abbr,
+        reference: raw_ref,
+        verses: verses.map((v) => ({ ...v }))
+      }
+    };
+
+    let target = get().activePlaylist;
+    if (!target) {
+      target = await get().createPlaylist('Sunday Service', [item]);
+      return;
+    }
+    const res = await savePlaylistViaIpc({
+      ...target,
+      items: insertServiceItemAt(target.items, item, insert_index)
     });
-    set({ statusMessage: `Queued: ${ref_label}` });
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to add scripture to service');
+      return;
+    }
+    set({
+      activePlaylist: res.data,
+      playlistSaveStatus: 'Autosaved',
+      statusMessage: `Added to service: ${ref_label}`
+    });
+    const list_res = await fetchPlaylists();
+    if (list_res.ok) {
+      set({ playlists: list_res.data.playlists });
+    }
   },
 
   openImportSongModal: (draft) => {
@@ -718,9 +1482,19 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
           statusMessage: 'End of deck (cleared)'
         });
         break;
-      case 'advance-item':
-        set({ statusMessage: 'End of deck (next service item in M5)' });
+      case 'advance-item': {
+        const playlist = get().activePlaylist;
+        const next_item = playlist
+          ? findNextPresentableServiceItem(playlist.items, get().activeServiceItemId)
+          : null;
+        if (next_item) {
+          void get().selectServiceItem(next_item.id, { presentFirst: true });
+          set({ statusMessage: `Advanced to: ${next_item.title}` });
+        } else {
+          set({ statusMessage: 'End of service playlist' });
+        }
         break;
+      }
       case 'stop':
         set({ statusMessage: direction === 'prev' ? 'At first slide' : 'End of deck' });
         break;
@@ -1005,6 +1779,15 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       activeSongSlug: null,
       activeSong: null,
       activeBiblePassage: null,
+      mediaItems: [],
+      mediaCollections: ['Backgrounds', 'Foregrounds', 'Stills'],
+      mediaFolder: '',
+      previewMediaId: null,
+      transcodeJobs: {},
+      playlists: [],
+      activePlaylist: null,
+      activeServiceItemId: null,
+      playlistSaveStatus: 'Ready',
       importSongModalOpen: false,
       importSongDraft: null,
       newSongModalOpen: false,

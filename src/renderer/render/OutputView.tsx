@@ -4,8 +4,8 @@
  * Invariant: Preview == Output; Audience windows, inline preview, and thumbnails all render this component.
  */
 import type { CSSProperties } from 'react';
-import { useEffect, useRef, useState } from 'react';
-import type { LayoutElement, OutputState, TextStyle, TimerState } from '../../shared/types';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { BackgroundSpec, LayoutElement, OutputState, TextStyle, TimerState } from '../../shared/types';
 import { diffOutputState } from './output-diff';
 
 export interface OutputViewProps {
@@ -69,12 +69,25 @@ function formatTimerLabel(timer: TimerState): string {
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
+interface BackgroundTransitionSlot {
+  key: string;
+  spec: BackgroundSpec;
+}
+
+interface BackgroundTransitionState {
+  key: string | null;
+  spec: BackgroundSpec | null;
+  outgoing: BackgroundTransitionSlot | null;
+  incomingReady: boolean;
+}
+
 function renderVideoOrPoster(
   src: string | undefined,
   is_thumbnail: boolean,
   mute_media: boolean,
   loop: boolean,
-  fit: 'cover' | 'contain' = 'cover'
+  fit: 'cover' | 'contain' = 'cover',
+  on_ready?: () => void
 ) {
   if (is_thumbnail) {
     return (
@@ -106,6 +119,14 @@ function renderVideoOrPoster(
       muted={mute_media}
       loop={loop}
       playsInline
+      onLoadedData={on_ready}
+      onCanPlay={on_ready}
+      onError={on_ready}
+      ref={(el) => {
+        if (el && el.readyState >= 2) {
+          on_ready?.();
+        }
+      }}
       style={{
         width: '100%',
         height: '100%',
@@ -375,6 +396,93 @@ export function OutputView({
       ? 0
       : state.template.transition.durationMs;
 
+  const desired_bg_key =
+    !is_thumbnail && is_program && effective_background !== null
+      ? `${effective_background.kind}:${effective_background.src}:${effective_background.fit ?? 'cover'}:${layer_keys.bg}`
+      : null;
+
+  const [bg_transition, setBgTransition] = useState<BackgroundTransitionState>(() => ({
+    key: desired_bg_key,
+    spec: desired_bg_key ? effective_background : null,
+    outgoing: null,
+    incomingReady: true
+  }));
+
+  if (bg_transition.key !== desired_bg_key) {
+    if (desired_bg_key === null || effective_background === null) {
+      setBgTransition({
+        key: null,
+        spec: null,
+        outgoing: null,
+        incomingReady: true
+      });
+    } else {
+      const prev_slot: BackgroundTransitionSlot | null =
+        bg_transition.incomingReady && bg_transition.key && bg_transition.spec
+          ? { key: bg_transition.key, spec: bg_transition.spec }
+          : bg_transition.outgoing;
+      setBgTransition({
+        key: desired_bg_key,
+        spec: effective_background,
+        outgoing: prev_slot,
+        incomingReady: prev_slot === null
+      });
+    }
+  }
+
+  const ready_raf_ref = useRef<number | null>(null);
+  const markIncomingReady = useCallback((): void => {
+    const target_key = bg_transition.key;
+    if (bg_transition.incomingReady || !target_key) {
+      return;
+    }
+    if (ready_raf_ref.current !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(ready_raf_ref.current);
+      ready_raf_ref.current = null;
+    }
+    const commitReady = (): void => {
+      ready_raf_ref.current = null;
+      setBgTransition((prev) =>
+        prev.key !== target_key || prev.incomingReady ? prev : { ...prev, incomingReady: true }
+      );
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      ready_raf_ref.current = requestAnimationFrame(commitReady);
+    } else {
+      commitReady();
+    }
+  }, [bg_transition.key, bg_transition.incomingReady]);
+
+  useEffect(() => {
+    if (!bg_transition.outgoing) {
+      return;
+    }
+
+    if (!bg_transition.incomingReady) {
+      const target_key = bg_transition.key;
+      const safety_timer = setTimeout(() => {
+        setBgTransition((prev) =>
+          prev.key !== target_key || prev.incomingReady ? prev : { ...prev, incomingReady: true }
+        );
+      }, 500);
+      return () => clearTimeout(safety_timer);
+    }
+
+    const cleanup_delay = transition_duration_ms > 0 ? transition_duration_ms + 30 : 0;
+    const cleanup_timer = setTimeout(() => {
+      setBgTransition((prev) => (prev.outgoing ? { ...prev, outgoing: null } : prev));
+    }, cleanup_delay);
+    return () => clearTimeout(cleanup_timer);
+  }, [bg_transition.key, bg_transition.outgoing, bg_transition.incomingReady, transition_duration_ms]);
+
+  useEffect(() => {
+    return () => {
+      if (ready_raf_ref.current !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(ready_raf_ref.current);
+      }
+    };
+  }, []);
+
   const layer_transition_style: CSSProperties = {
     transitionProperty: 'opacity',
     transitionDuration: `${transition_duration_ms}ms`,
@@ -429,10 +537,13 @@ export function OutputView({
           {is_program && effective_background !== null && (
             <div
               key={`bg-${layer_keys.bg}`}
+              data-bg-role="active"
               data-bg-source={state.background !== null ? 'played' : 'empty-fallback'}
               style={{
-                width: '100%',
-                height: '100%',
+                position: 'absolute',
+                inset: 0,
+                zIndex: 1,
+                opacity: !is_thumbnail && bg_transition.outgoing && !bg_transition.incomingReady ? 0 : 1,
                 ...layer_transition_style
               }}
             >
@@ -440,6 +551,13 @@ export function OutputView({
                 <img
                   src={effective_background.src}
                   alt=""
+                  onLoad={markIncomingReady}
+                  onError={markIncomingReady}
+                  ref={(el) => {
+                    if (el && el.complete && el.naturalWidth > 0) {
+                      markIncomingReady();
+                    }
+                  }}
                   style={{
                     width: '100%',
                     height: '100%',
@@ -453,7 +571,42 @@ export function OutputView({
                   is_thumbnail,
                   mute_media,
                   effective_background.loop ?? true,
-                  effective_background.fit ?? 'cover'
+                  effective_background.fit ?? 'cover',
+                  markIncomingReady
+                )
+              )}
+            </div>
+          )}
+
+          {!is_thumbnail && is_program && bg_transition.outgoing !== null && (
+            <div
+              key={`bg-out-${bg_transition.outgoing.key}`}
+              data-bg-role="outgoing"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 0,
+                opacity: 1
+              }}
+            >
+              {bg_transition.outgoing.spec.kind === 'image' ? (
+                <img
+                  src={bg_transition.outgoing.spec.src}
+                  alt=""
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: bg_transition.outgoing.spec.fit ?? 'cover',
+                    display: 'block'
+                  }}
+                />
+              ) : (
+                renderVideoOrPoster(
+                  bg_transition.outgoing.spec.src,
+                  false,
+                  true,
+                  bg_transition.outgoing.spec.loop ?? true,
+                  bg_transition.outgoing.spec.fit ?? 'cover'
                 )
               )}
             </div>

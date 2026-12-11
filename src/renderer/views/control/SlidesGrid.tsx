@@ -240,7 +240,9 @@ export function SlidesGrid({
                           <span className="studio-slide-index studio-mono">{index_label}</span>
                           <span className="studio-slide-row-primary">{lyric_summary}</span>
                           {is_live ? (
-                            <Badge tone="accent">LIVE</Badge>
+                            <Badge tone="accent" className="studio-live-badge">
+                              LIVE
+                            </Badge>
                           ) : (
                             <span className="studio-slide-row-count">{line_count_label}</span>
                           )}
@@ -301,7 +303,11 @@ export function SlidesGrid({
                       <span className="studio-slide-label">{flat.sectionLabel}</span>
                     )}
                   </div>
-                  {is_live && <Badge tone="accent">LIVE</Badge>}
+                  {is_live && (
+                    <Badge tone="accent" className="studio-live-badge">
+                      LIVE
+                    </Badge>
+                  )}
                 </div>
                 <div className="studio-slide-thumb">
                   <OutputView state={thumb_state} isThumbnail muteMedia />

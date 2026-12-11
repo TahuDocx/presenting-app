@@ -3,7 +3,12 @@
  * Layer: main/services  Rank: 4  (imports shared/types, infra/config, infra/paths, infra/error)
  * Invariant: Invalid setting patches fail with AppFailure('INVALID_INPUT') before any disk write occurs.
  */
-import type { LibrarySettings, MachineSettings, SongEmptySlideMode } from '../../shared/types';
+import type {
+  LibrarySettings,
+  MachineSettings,
+  MediaClickBehavior,
+  SongEmptySlideMode
+} from '../../shared/types';
 import { saveLibrarySettings, saveMachineSettings } from '../infra/config';
 import { AppFailure, createAppError } from '../infra/error';
 import { resolveDataPaths } from '../infra/paths';
@@ -119,6 +124,20 @@ export async function updateLibrarySettings(
         createAppError(
           'INVALID_INPUT',
           'Default song empty slide must be none, start, end, or both.'
+        )
+      );
+    }
+  }
+  if (patch.mediaClickBehavior !== undefined) {
+    const valid_behaviors = new Set<MediaClickBehavior>([
+      'singlePreviewDoubleShow',
+      'singleClickShow'
+    ]);
+    if (!valid_behaviors.has(patch.mediaClickBehavior)) {
+      throw new AppFailure(
+        createAppError(
+          'INVALID_INPUT',
+          'Media click behavior must be singlePreviewDoubleShow or singleClickShow.'
         )
       );
     }
