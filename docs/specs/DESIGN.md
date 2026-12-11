@@ -22,7 +22,7 @@ We do **not** use cloud Figma. Our design system and all screen layouts live **1
    - `01 Tokens & Typography` — color ramps, semantic Dark/Light variable swatches, spacing/radius/shadow scales, bundled font specimens.
    - `02 Primitives` — all 22 `views/ui/` component sets in every variant & state (including `ContextMenu` & `Menubar`).
    - `03 Workspace Panels` — `TitleBar`, `LibraryPanel`, `ServicePanel`, `SlidesGrid`, `QuickSlideBar`, `PreviewPanel`, `BottomBin`, `Inspector` tabs, empty/loading/error states.
-   - `04 Screens` — full-window frames: Control (`Show` mode Dark/Light/List/Timers, `Rich Slide Editor` mode, `Stage` layout mode; `Edit` template mode added in `M9`), Audience `Output`, `Stage`, `Confidence`, `Settings` modal, and `Wireless Remote` mobile frames.
+   - `04 Screens` — full-window frames: Control (`Show` mode Dark/Light/List/Timers, `Rich Slide Editor` mode, `Stage` layout mode; `Edit` template mode added in `M9`), Audience `Output`, `Stage`, `Confidence`, `Settings` modal, and `Wireless Remote` mobile frames (`Wireless Phone Remote` with a `+ Add` button on its Service Plan header; `Add Song` and `Add Bible Verse` sheets for the M19 add-to-service flow).
 
 ---
 
