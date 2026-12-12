@@ -449,46 +449,63 @@ export function ServicePanel() {
       onDrop={handlePanelDrop}
     >
       <div className="studio-panel-header studio-service-header">
-        <div className="studio-service-title-col">
-          <h2 className="studio-panel-title">SERVICE PLAN</h2>
-          {valid_playlists.length > 0 && (
-            <Select
-              ariaLabel="Select Service Playlist"
-              className="studio-service-select"
-              value={active_playlist?.id ?? ''}
-              options={valid_playlists.map((pl) => ({ value: pl.id, label: pl.name }))}
-              onValueChange={(next_id) => {
-                if (next_id) {
-                  void openPlaylist(next_id);
-                }
-              }}
-            />
-          )}
-        </div>
-
-        <div className="studio-panel-header-actions">
-          <IconButton
-            size="sm"
-            className="studio-header-icon-btn"
-            label="New Service Plan"
-            onClick={() => {
-              setNewPlaylistName('Sunday Morning Service');
-              setNewPlaylistOpen(true);
-            }}
-            icon={<IconPlus size={14} stroke={2} />}
-          />
-          {active_playlist && (
-            <IconButton
-              size="sm"
-              className="studio-header-icon-btn"
-              label="Delete Service Plan"
-              onClick={() => {
-                void deletePlaylist(active_playlist.id);
-              }}
-              icon={<IconTrash size={14} stroke={2} />}
-            />
-          )}
-        </div>
+        {valid_playlists.length > 0 ? (
+          <>
+            <h2 className="studio-panel-title">SERVICE PLAN</h2>
+            <div className="studio-service-controls-row" data-testid="service-header-controls">
+              <Select
+                ariaLabel="Select Service Playlist"
+                className="studio-service-select"
+                value={active_playlist?.id ?? ''}
+                options={valid_playlists.map((pl) => ({ value: pl.id, label: pl.name }))}
+                onValueChange={(next_id) => {
+                  if (next_id) {
+                    void openPlaylist(next_id);
+                  }
+                }}
+              />
+              <div className="studio-panel-header-actions studio-service-header-actions">
+                <IconButton
+                  size="sm"
+                  className="studio-header-icon-btn"
+                  label="New Service Plan"
+                  onClick={() => {
+                    setNewPlaylistName('Sunday Morning Service');
+                    setNewPlaylistOpen(true);
+                  }}
+                  icon={<IconPlus size={14} stroke={2} />}
+                />
+                {active_playlist && (
+                  <IconButton
+                    size="sm"
+                    className="studio-header-icon-btn"
+                    label="Delete Service Plan"
+                    onClick={() => {
+                      void deletePlaylist(active_playlist.id);
+                    }}
+                    icon={<IconTrash size={14} stroke={2} />}
+                  />
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="studio-service-title-row">
+            <h2 className="studio-panel-title">SERVICE PLAN</h2>
+            <div className="studio-panel-header-actions studio-service-header-actions">
+              <IconButton
+                size="sm"
+                className="studio-header-icon-btn"
+                label="New Service Plan"
+                onClick={() => {
+                  setNewPlaylistName('Sunday Morning Service');
+                  setNewPlaylistOpen(true);
+                }}
+                icon={<IconPlus size={14} stroke={2} />}
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       <div className={items.length > 0 ? 'studio-panel-body' : 'studio-panel-body studio-panel-body--center'}>

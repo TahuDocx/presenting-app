@@ -1888,17 +1888,32 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-6);
+  min-width: 0;
   font-size: var(--font-size-11);
   color: var(--text-muted);
 }
 
+.studio-media-preview-controls > .ui-icon-btn,
+.studio-media-preview-audio > .ui-icon-btn,
+.studio-media-preview-time {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .studio-media-preview-slider,
 .studio-media-preview-scrub {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--spacing-6);
+}
+
+.studio-media-preview-slider .ui-slider-root,
+.studio-media-preview-scrub .ui-slider-root {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
 }
 
 .studio-media-preview-info {
@@ -1936,26 +1951,60 @@
 
 /* ServicePanel (M5) */
 .studio-service-header {
-  min-height: 44px;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--spacing-4);
+  min-height: 34px;
   padding: var(--spacing-6) var(--spacing-10);
 }
 
-.studio-service-title-col {
-  flex: 1 1 auto;
-  min-width: 0;
+.studio-service-title-row {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8);
+  width: 100%;
+  min-width: 0;
+}
+
+.studio-service-controls-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-6);
+  width: 100%;
+  min-width: 0;
+}
+
+.studio-service-header-actions {
+  align-items: flex-start;
 }
 
 .studio-service-select.ui-select-trigger {
+  flex: 1 1 auto;
   min-width: 0;
   width: 100%;
-  height: 24px;
-  padding: 0 var(--spacing-6);
+  height: auto;
+  min-height: 24px;
+  align-items: flex-start;
+  padding: 3px var(--spacing-6);
   font-size: var(--font-size-12);
   font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border-radius: var(--radius-sm);
+}
+
+.studio-service-select.ui-select-trigger > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+
+.studio-service-select.ui-select-trigger .ui-select-icon {
+  margin-top: 1px;
 }
 
 .studio-service-active-name {

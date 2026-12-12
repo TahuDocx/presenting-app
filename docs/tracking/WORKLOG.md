@@ -1376,3 +1376,21 @@ rst.
 - **Why the Gap:** Operator confirms UI manually before committing.
 - **Positives / What Went Well:** TDD-first tests caught both backend metadata precedence and UI single-modal expectations cleanly; reusing `createNewSong` for both blank creation and pasted/dropped lyrics eliminated duplicate modal code (`ImportSongModal.tsx`) without breaking existing `importSong` IPC callers.
 - **Next Steps:** Operator verifies the single `+` button and merged `New Song` modal in `npm run dev`.
+
+
+### 2026-12-12 10:30 +07:00 — Fix Media Preview Scrub Bar Overlap & Service Plan Multi-Line Selector Layout
+- **Date & Time:** 2026-12-12 10:30 +07:00
+- **Category:** Fix, Test, Docs
+- **Feature / Function:** `MediaTab` `PREVIEW · 1×` scrub controls & `ServicePanel` playlist selector header (`MediaTab.tsx`, `ServicePanel.tsx`, `studio.css`)
+- **Problem / Request:** Operator uploaded two screenshots showing (1) the video preview scrub slider overlapping the right-hand duration timestamp (`1:00`) in `MediaTab`, and (2) long multi-line Service Plan names (`"Perayaan Natal SMA Pelita Nusantara"`) spilling above/below the fixed `24px` `<Select>` border onto the `SERVICE PLAN` heading while the `+`/trash buttons were not aligned to the selector top.
+- **Goal:** Keep the preview scrub slider strictly bounded between current-time and duration labels at any pane width, let the Service Plan `<Select>` grow vertically to wrap multi-line names cleanly inside its border, and place `+`/trash buttons in the same row top-aligned with the selector.
+- **Details:**
+  - `MediaTab` scrub bar (`src/renderer/views/control/MediaTab.tsx`, `src/renderer/views/control/studio.css`): overrode `.ui-slider-root`'s `min-width: 120px` inside `.studio-media-preview-slider` and `.studio-media-preview-scrub` with `flex: 1 1 0; min-width: 0; width: 100%;` and pinned play buttons + `.studio-media-preview-time` timestamps with `flex-shrink: 0; white-space: nowrap;`.
+  - `ServicePanel` header (`src/renderer/views/control/ServicePanel.tsx`, `src/renderer/views/control/studio.css`): stacked `SERVICE PLAN` heading above `.studio-service-controls-row` (`display: flex; align-items: flex-start;`) holding `<Select className="studio-service-select" />` alongside `+` and trash buttons (keeping `+` beside `SERVICE PLAN` when no playlists exist); changed `.studio-service-select.ui-select-trigger` from fixed `height: 24px` to `height: auto; min-height: 24px; padding: 3px var(--spacing-6); text-align: left; white-space: normal; overflow-wrap: anywhere; align-items: flex-start;`.
+  - Real-Electron E2E (`tests/e2e/m5-media-playlists.spec.ts`): added computed bounding-box assertions verifying scrub slider bounds stay strictly between `media-preview-current` and `media-preview-duration`, multi-line `"Perayaan Natal SMA Pelita Nusantara"` wraps vertically inside `.studio-service-select` (`scrollHeight - clientHeight <= 2`, no collision with `SERVICE PLAN` heading), and `+` button top aligns within `<= 2px` of the selector top.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (114 files, 0 cycles), `npm run test` (`210/210` renderer + `78/78` main), `npm run build` (clean), and `npx playwright test tests/e2e/m5-media-playlists.spec.ts` (`1/1` passed in `6.7s` with `BypassSandbox: true`).
+  - **Files touched:** `src/renderer/views/control/{MediaTab,ServicePanel}.tsx`, `src/renderer/views/control/studio.css`, `tests/e2e/m5-media-playlists.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Visual check in `npm run dev` awaiting operator confirmation; repo remains uncommitted.
+- **Why the Gap:** Operator confirms live appearance before committing.
+- **Positives / What Went Well:** Real-Chromium bounding-box checks directly reproduced and verified both CSS layout invariants (`min-width: 120px` slider overflow and fixed-height select wrapping).
+- **Next Steps:** Operator checks both fixes visually in `npm run dev`.

@@ -176,11 +176,45 @@ test.describe('M5 Media Bin, Bundled FFmpeg & Service Playlists', () => {
     await expect(media_panel.getByTestId('media-outside-count')).toHaveText('0');
     expect(fs.existsSync(path.join(user_data_dir, 'media', 'motion-clip.mp4'))).toBe(true);
 
-    // Create Service Playlist "Sunday Morning", add Songs, Bible, Media, Note
+    // Single-click transcoded video -> verify scrub slider stays strictly between current & duration timestamps
+    await media_panel.getByTestId(`media-card-${mkv_id}`).click();
+    const preview_controls = media_panel.getByTestId('media-preview-controls');
+    await expect(preview_controls).toBeVisible();
+    const current_time_box = await preview_controls.getByTestId('media-preview-current').boundingBox();
+    const duration_time_box = await preview_controls.getByTestId('media-preview-duration').boundingBox();
+    const slider_root_box = await preview_controls.locator('.ui-slider-root').boundingBox();
+    expect(current_time_box).not.toBeNull();
+    expect(duration_time_box).not.toBeNull();
+    expect(slider_root_box).not.toBeNull();
+    expect(slider_root_box!.x).toBeGreaterThanOrEqual(current_time_box!.x + current_time_box!.width - 1);
+    expect(slider_root_box!.x + slider_root_box!.width).toBeLessThanOrEqual(duration_time_box!.x + 1);
+
+    // Create multi-line Service Playlist name and verify wrapped select text fits inside border with top-aligned buttons
     const service_panel = page2.getByTestId('panel-service');
     await service_panel.getByRole('button', { name: '+ New Service Plan', exact: true }).click();
     const service_title_input = page2.getByLabel('Service Title');
-    await service_title_input.fill('Sunday Morning');
+    await service_title_input.fill('Perayaan Natal SMA Pelita Nusantara');
+    await page2.getByRole('button', { name: 'Create Service', exact: true }).click();
+    await expect(service_panel).toContainText('Perayaan Natal SMA Pelita Nusantara');
+
+    const service_heading_box = await service_panel.getByRole('heading', { name: 'SERVICE PLAN' }).boundingBox();
+    const service_select = service_panel.getByRole('combobox', { name: 'Select Service Playlist' });
+    const service_select_box = await service_select.boundingBox();
+    const new_plan_btn_box = await service_panel.getByRole('button', { name: 'New Service Plan', exact: true }).boundingBox();
+    expect(service_heading_box).not.toBeNull();
+    expect(service_select_box).not.toBeNull();
+    expect(new_plan_btn_box).not.toBeNull();
+    // Multi-line label wraps vertically inside its own border without colliding with SERVICE PLAN heading
+    expect(service_select_box!.height).toBeGreaterThan(28);
+    expect(service_select_box!.y).toBeGreaterThanOrEqual(service_heading_box!.y + service_heading_box!.height - 1);
+    const select_overflow = await service_select.evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(select_overflow).toBeLessThanOrEqual(2);
+    // Header buttons align to the top of the playlist selector
+    expect(Math.abs(new_plan_btn_box!.y - service_select_box!.y)).toBeLessThanOrEqual(2);
+
+    // Also create Sunday Morning for the main mixed-service persistence flow
+    await service_panel.getByRole('button', { name: 'New Service Plan', exact: true }).click();
+    await page2.getByLabel('Service Title').fill('Sunday Morning');
     await page2.getByRole('button', { name: 'Create Service', exact: true }).click();
     await expect(service_panel).toContainText('Sunday Morning');
 
@@ -251,7 +285,7 @@ test.describe('M5 Media Bin, Bundled FFmpeg & Service Playlists', () => {
     // Ensure playlist file persisted cleanly on disk before closing
     await expect.poll(() => {
       const files = fs.readdirSync(path.join(user_data_dir, 'playlists'));
-      const json_file = files.find((f) => f.endsWith('.json'));
+      const json_file = files.find((f) => f.startsWith('sunday-morning') && f.endsWith('.json'));
       if (!json_file) return '';
       return fs.readFileSync(path.join(user_data_dir, 'playlists', json_file), 'utf8');
     }).toContain('Acoustic start');

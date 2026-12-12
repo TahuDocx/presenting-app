@@ -89,8 +89,10 @@ function renderMediaPreviewStrip(
           }
           onClick={on_toggle_play}
         />
-        <div className="studio-media-preview-scrub">
-          <span className="studio-mono">{formatMediaDuration(current_time)}</span>
+        <div className="studio-media-preview-scrub" data-testid="media-preview-controls">
+          <span className="studio-mono studio-media-preview-time" data-testid="media-preview-current">
+            {formatMediaDuration(current_time)}
+          </span>
           <Slider
             ariaLabel="Scrub audio preview"
             min={0}
@@ -103,7 +105,12 @@ function renderMediaPreviewStrip(
             ]}
             onValueChange={(vals) => on_seek(vals[0] ?? 0)}
           />
-          <span className="studio-mono">{formatMediaDuration(duration || item.durationSec)}</span>
+          <span
+            className="studio-mono studio-media-preview-time"
+            data-testid="media-preview-duration"
+          >
+            {formatMediaDuration(duration || item.durationSec)}
+          </span>
         </div>
       </div>
     );
@@ -126,7 +133,7 @@ function renderMediaPreviewStrip(
         }}
         onEnded={on_ended}
       />
-      <div className="studio-media-preview-controls">
+      <div className="studio-media-preview-controls" data-testid="media-preview-controls">
         <IconButton
           size="sm"
           label={playing ? 'Pause Video Preview' : 'Play Video Preview'}
@@ -139,7 +146,9 @@ function renderMediaPreviewStrip(
           }
           onClick={on_toggle_play}
         />
-        <span className="studio-mono">{formatMediaDuration(current_time)}</span>
+        <span className="studio-mono studio-media-preview-time" data-testid="media-preview-current">
+          {formatMediaDuration(current_time)}
+        </span>
         <div className="studio-media-preview-slider">
           <Slider
             ariaLabel="Scrub video preview"
@@ -154,7 +163,12 @@ function renderMediaPreviewStrip(
             onValueChange={(vals) => on_seek(vals[0] ?? 0)}
           />
         </div>
-        <span className="studio-mono">{formatMediaDuration(duration || item.durationSec)}</span>
+        <span
+          className="studio-mono studio-media-preview-time"
+          data-testid="media-preview-duration"
+        >
+          {formatMediaDuration(duration || item.durationSec)}
+        </span>
       </div>
     </div>
   );
