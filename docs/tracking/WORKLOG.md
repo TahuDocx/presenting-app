@@ -1358,6 +1358,21 @@ rst.
 - **Positives / What Went Well:** Checked `origin/main` before amending and avoided force-pushing `main`.
 - **Next Steps:** Start `M8` (Stage Display Window) when ready; push `main` whenever desired.
 
+### 2026-12-11 22:48 +07:00 — Fix: Keep Clear Mode Active When Changing Media Background
+- **Date & Time:** 2026-12-11 22:48 +07:00
+- **Category:** Fix, Test
+- **Feature / Function:** Media background presentation in `Clear` mode (`MediaTab.tsx`, `control-store.ts`)
+- **Problem / Request:** Operator requested: when double-clicking a media item while in `Clear` mode, change only the background and do not turn off `Clear` mode.
+- **Goal:** Prevent triggering a media background (from `MediaTab` or `ServicePanel`) from releasing `Clear` hold so cleared lyrics never flash back on screen.
+- **Details:**
+  - TDD-first: updated `tests/renderer/views/media-playlists.test.tsx` (red → green) to assert double-clicking a media card in `Clear` mode changes `outputState.background` while keeping `showState === 'clear'` and `clearHeld === true`.
+  - `src/renderer/views/control/MediaTab.tsx`: removed `{ releaseClear: true }` from `handleCardClick` (`singleClickShow`), `handleCardDoubleClick`, `handleCardKeyDown`, `Set as Background` context menu, and `Show Live` preview button.
+  - `src/renderer/model/stores/control-store.ts`: removed `{ releaseClear: Boolean(options?.presentFirst) }` from `selectServiceItem` for `item.kind === 'media'`.
+- **Gaps Still Existing:** Manual verification of `M9-1`..`M9-2` still pending before commit.
+- **Why the Gap:** Awaiting operator confirmation.
+- **Positives / What Went Well:** Aligns media triggers with M6 semantics where `Clear` hides only text while backgrounds stay live.
+- **Next Steps:** Verify in `npm run dev`; confirm `M9-1`..`M9-2` when ready to commit.
+
 
 ### 2026-12-12 10:15 +07:00 — Unify Library Add-Song Button (FigCraft Parity) & Merge New Song Modal
 - **Date & Time:** 2026-12-12 10:15 +07:00

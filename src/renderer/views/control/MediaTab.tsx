@@ -280,7 +280,7 @@ export function MediaTab() {
   const handleCardClick = (item: MediaItem): void => {
     setPreviewMediaId(item.id);
     if (click_behavior === 'singleClickShow') {
-      presentMediaBackground(item, { releaseClear: true });
+      presentMediaBackground(item);
     }
   };
 
@@ -289,13 +289,14 @@ export function MediaTab() {
     if (click_behavior === 'singleClickShow' && item.kind === 'audio') {
       return;
     }
-    presentMediaBackground(item, { releaseClear: true });
+    // Changing background keeps Clear mode intact so cleared lyrics never flash back on screen.
+    presentMediaBackground(item);
   };
 
   const handleCardKeyDown = (event: KeyboardEvent<HTMLDivElement>, item: MediaItem): void => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      presentMediaBackground(item, { releaseClear: true });
+      presentMediaBackground(item);
     }
   };
 
@@ -357,7 +358,7 @@ export function MediaTab() {
             id: `media-set-bg-${item.id}`,
             label: 'Set as Background',
             icon: <IconPlayerPlay size={14} stroke={2} />,
-            onSelect: () => presentMediaBackground(item, { releaseClear: true })
+            onSelect: () => presentMediaBackground(item)
           },
       {
         id: `media-add-service-${item.id}`,
@@ -796,7 +797,7 @@ export function MediaTab() {
                 <Button
                   size="sm"
                   variant="primary"
-                  onClick={() => presentMediaBackground(preview_item, { releaseClear: true })}
+                  onClick={() => presentMediaBackground(preview_item)}
                 >
                   {preview_item.kind === 'audio' ? 'Play Audio' : 'Show Live'}
                 </Button>

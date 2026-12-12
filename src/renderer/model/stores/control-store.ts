@@ -1166,19 +1166,17 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
         return;
       }
 
+      // Changing a media background from Service Plan keeps Clear mode active (only lyrics stay cleared).
       if (matched) {
-        get().presentMediaBackground(matched, { releaseClear: Boolean(options?.presentFirst) });
+        get().presentMediaBackground(matched);
       } else {
-        useOutputStore.getState().setBackground(
-          {
-            kind: item.mediaKind === 'image' ? 'image' : 'video',
-            src: item.mediaSrc,
-            fit: 'cover',
-            muted: true,
-            loop: true
-          },
-          { releaseClear: Boolean(options?.presentFirst) }
-        );
+        useOutputStore.getState().setBackground({
+          kind: item.mediaKind === 'image' ? 'image' : 'video',
+          src: item.mediaSrc,
+          fit: 'cover',
+          muted: true,
+          loop: true
+        });
       }
       return;
     }

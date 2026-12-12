@@ -443,13 +443,14 @@ describe('M5 MediaTab & ServicePanel', () => {
     expect(useOutputStore.getState().outputState.background).toBeNull();
     expect(useOutputStore.getState().outputState.showState).toBe('clear');
 
-    // Double click pushes background live, releases Clear hold, and lights Bg active layer tile
+    // Double click pushes background live while keeping Clear mode active (only lyrics stay hidden)
     await user.dblClick(screen.getByTestId('media-card-med-video-1'));
     await waitFor(() => {
       expect(useOutputStore.getState().outputState.background?.src).toBe(
         'media://local/C:/Library/media/DuskWorship.mp4'
       );
-      expect(useOutputStore.getState().outputState.showState).toBe('program');
+      expect(useOutputStore.getState().outputState.showState).toBe('clear');
+      expect(useOutputStore.getState().outputState.clearHeld).toBe(true);
     });
     expect(screen.getByTestId('media-card-med-video-1')).toHaveTextContent('LIVE');
     expect(
