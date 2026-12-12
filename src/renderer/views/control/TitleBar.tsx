@@ -15,6 +15,7 @@ import { formatShortcutLabel } from '../../../shared/shortcuts';
 import type { AppInfo, ShortcutActionId, StudioMode } from '../../../shared/types';
 import { isMacPlatform } from '../../lib/platform';
 import { useControlStore } from '../../model/stores/control-store';
+import { useHistoryStore } from '../../model/stores/history-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Badge, Button, Divider, IconButton, Menubar, Tabs } from '../ui';
@@ -64,6 +65,12 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const theme = useSettingsStore((s) => s.library.theme);
   const output_monitor = useSettingsStore((s) => s.machine.outputMonitor);
   const error_log = useToastsStore((s) => s.errorLog);
+  const can_undo = useHistoryStore((s) => s.canUndo);
+  const can_redo = useHistoryStore((s) => s.canRedo);
+  const undo_label = useHistoryStore((s) => s.undoLabel);
+  const redo_label = useHistoryStore((s) => s.redoLabel);
+  const undoHistory = useHistoryStore((s) => s.undo);
+  const redoHistory = useHistoryStore((s) => s.redo);
 
   useEffect(() => {
     if (outputs_open.output) {
@@ -113,8 +120,24 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
         id: 'edit',
         label: 'Edit',
         items: [
-          { id: 'edit-undo', label: 'Undo', shortcut: `${mod_key}+Z`, disabled: true },
-          { id: 'edit-redo', label: 'Redo', shortcut: `${mod_key}+Shift+Z`, disabled: true },
+          {
+            id: 'edit-undo',
+            label: undo_label ? `Undo ${undo_label}` : 'Undo',
+            shortcut: `${mod_key}+Z`,
+            disabled: !can_undo,
+            onSelect: () => {
+              void undoHistory();
+            }
+          },
+          {
+            id: 'edit-redo',
+            label: redo_label ? `Redo ${redo_label}` : 'Redo',
+            shortcut: `${mod_key}+Shift+Z`,
+            disabled: !can_redo,
+            onSelect: () => {
+              void redoHistory();
+            }
+          },
           { type: 'separator', id: 'edit-sep-1' },
           {
             id: 'edit-keyboard-shortcuts',
@@ -283,6 +306,8 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
       }
     ];
   }, [
+    can_redo,
+    can_undo,
     dispatchShortcutAction,
     displays,
     is_mac,
@@ -290,6 +315,8 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
     onOpenErrorLog,
     openNewSongModal,
     output_monitor,
+    redo_label,
+    redoHistory,
     setMode,
     setOutputDisplay,
     setShortcutsModalOpen,
@@ -297,7 +324,9 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
     toggleBottomBin,
     toggleOutputWindow,
     toggleTheme,
-    triggerForcedIpcError
+    triggerForcedIpcError,
+    undo_label,
+    undoHistory
   ]);
 
   return (

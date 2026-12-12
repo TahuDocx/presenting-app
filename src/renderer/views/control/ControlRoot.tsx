@@ -16,6 +16,7 @@ import { shouldSuppressShortcut } from '../../model/data/shortcuts';
 import { subscribeLibraryChanged } from '../../model/data/songs';
 import { subscribeWindowsState } from '../../model/data/windows';
 import { useControlStore } from '../../model/stores/control-store';
+import { useHistoryStore } from '../../model/stores/history-store';
 import { useOutputStore } from '../../model/stores/output-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Button, EmptyState, Modal, ToastHost } from '../ui';
@@ -225,6 +226,32 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       if (event.defaultPrevented || shouldSuppressShortcut(event)) {
         return;
       }
+
+      // Global Undo / Redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y) outside editable inputs.
+      const primary_mod = is_mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+      const lower_key = event.key.toLowerCase();
+      if (primary_mod && !event.altKey && lower_key === 'z') {
+        const history = useHistoryStore.getState();
+        if (event.shiftKey) {
+          if (history.canRedo) {
+            event.preventDefault();
+            void history.redo();
+          }
+        } else if (history.canUndo) {
+          event.preventDefault();
+          void history.undo();
+        }
+        return;
+      }
+      if (!is_mac && event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && lower_key === 'y') {
+        const history = useHistoryStore.getState();
+        if (history.canRedo) {
+          event.preventDefault();
+          void history.redo();
+        }
+        return;
+      }
+
       const store = useControlStore.getState();
       const action_id = resolveShortcutAction(store.shortcuts, event, is_mac);
       if (!action_id) {

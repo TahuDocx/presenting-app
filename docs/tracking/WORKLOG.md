@@ -1393,6 +1393,27 @@ rst.
 - **Next Steps:** Operator verifies the single `+` button and merged `New Song` modal in `npm run dev`.
 
 
+### 2026-12-12 10:19 +07:00 — Pull Forward M33 Undo/Redo Foundation (`history-store`) & Wire EditMode + TitleBar
+- **Date & Time:** 2026-12-12 10:19 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M33` Undo/Redo foundation (`history-store.ts`, `ControlRoot.tsx`, `TitleBar.tsx`, `EditMode.tsx`)
+- **Problem / Request:** Operator asked when Undo/Redo is scheduled for `M9` and requested pulling the `M33` Undo/Redo command stack forward now (`"write it then, undo (M33)"`).
+- **Goal:** Implement the Rank 3 bounded command-pattern `history-store.ts` reusable across future editors (`M23`, `M11`, `M33`), wire global `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, and `Ctrl+Y` (preserving native undo inside text inputs), wire live `Edit ▸ Undo / Redo` labels/actions in `TitleBar`, and record coalesced drag/resize + discrete template mutations in `EditMode`.
+- **Details:**
+  - TDD-first: wrote failing tests in `tests/renderer/stores/history-store.test.ts` (2 tests: push/undo/redo/branch-clear, bounded `DEFAULT_MAX_HISTORY` + re-entrancy guard) and added `supports_Ctrl_Z_undo_and_Ctrl_Shift_Z_redo_for_EditMode_template_mutations` (incl. `Edit ▸ Undo Add Text` menubar assertion) in `tests/renderer/views/templates-edit-mode.test.tsx`.
+  - Created `src/renderer/model/stores/history-store.ts` (Rank 3, imports `zustand` only): `HistoryCommand` (`id`, `label`, `scope`, `undo`, `redo`), `push`, `undo`, `redo`, `clearScope`, `clear`, `reset`, `canUndo`, `canRedo`, `undoLabel`, `redoLabel`, `isApplying`.
+  - Updated `src/renderer/views/control/ControlRoot.tsx`: intercepts `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, and non-mac `Ctrl+Y` after `shouldSuppressShortcut(event)` so text inputs retain native browser undo while canvas/workspace shortcuts drive `useHistoryStore`.
+  - Updated `src/renderer/views/control/TitleBar.tsx`: bound `Edit ▸ Undo` and `Edit ▸ Redo` to live `useHistoryStore` state (`Undo <label>` / `Redo <label>`, enabled/disabled, invokes `undo()`/`redo()`).
+  - Updated `src/renderer/views/control/EditMode.tsx`: routes all discrete template edits (inspector props, align, add/duplicate/delete/reorder layer, rename, transition) through `commitDraftMutation` pushing `'edit-mode'` commands, coalesces drag/resize pointer gestures into a single command on `endDrag`, and clears `'edit-mode'` history on template switch or unmount.
+  - Updated docs: `docs/tracking/TEST_CASES.md` (`C24` → 3, added `C25` `history-store` (2), added unchecked `[manual]` `M33-1`), `docs/tracking/STATUS.md`, `docs/specs/PLAN.md`, and `docs/specs/PHASES.md`.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (114 files, 0 cycles), `npm run test` (`210/210` renderer + `78/78` main), `npm run build` (clean; `AppFailure` count `1`), `npm run test:e2e` (`20/20` Electron E2E passed in `43.6s` with `BypassSandbox: true`).
+  - **Files touched:** `src/renderer/model/stores/history-store.ts`, `src/renderer/views/control/{ControlRoot,TitleBar,EditMode}.tsx`, `tests/renderer/{stores/history-store.test.ts,views/templates-edit-mode.test.tsx}`, `docs/tracking/{TEST_CASES,STATUS,WORKLOG}.md`, `docs/specs/{PLAN,PHASES}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` `M33-1` in `docs/tracking/TEST_CASES.md` awaits operator testing in `npm run dev`; remaining `M33` items (wiring Rich Slide Editor / Quick Edit / Arrangements / Service Playlists, Autosave, Backup/Restore, Crash Recovery) remain scoped to `M33`.
+- **Why the Gap:** Only Undo/Redo core + `EditMode` wiring were pulled forward; manual check awaits operator verification before committing.
+- **Positives / What Went Well:** `history-store.ts` landed cleanly at Rank 3 with zero dependency cycles (`114` files, `0` cycles), `shouldSuppressShortcut` kept native input undo intact, and all 288 Vitest + 20 E2E passed on the first full run.
+- **Next Steps:** Operator tests `M33-1` Undo/Redo in `EditMode` (`npm run dev`), then confirms when ready to commit.
+
+
 ### 2026-12-12 10:30 +07:00 — Fix Media Preview Scrub Bar Overlap & Service Plan Multi-Line Selector Layout
 - **Date & Time:** 2026-12-12 10:30 +07:00
 - **Category:** Fix, Test, Docs
