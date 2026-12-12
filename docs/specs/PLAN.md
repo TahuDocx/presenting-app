@@ -230,7 +230,7 @@ presenting-app/
       views/
         ui/                          # 22+ shared React + Radix primitives (Rank 1 leaf)
         gallery/                     # Dev `#ui` kitchen-sink route
-        control/                     # TitleBar, LibraryPanel, ServicePanel, SlidesGrid, PreviewPanel, BottomBin, EditMode, SlideEditor, StageMode, Modals
+        control/                     # TitleBar, ServicePanel, SongsTab, PresentationsTab, SlidesGrid, PreviewPanel, BottomBin, EditMode, SlideEditor, StageMode, Modals
         output/ · stage/ · confidence/
       render/                        # Prop-driven <OutputView /> + pure output-diff/geometry/autofit/group-colors/transpose helpers
       lib/                           # Pure helpers: format, dom, resize, drag, platform
@@ -374,7 +374,7 @@ presenting-app/
   - TopBar `Edit` mode: 16:9 interactive template canvas (`EditMode.tsx`) with drag-move, 8-handle resize, snapping guides, element inspector (`ElementProps.tsx`), **text auto-shrink-to-fit** (`autofit.ts` down to `autoShrinkMinPt`), title-safe inset (`safeAreaPct`), and `TemplatesTab` CRUD + per-content-type defaults (`song`, `scripture`, `presentation`, `mediaText`).
   - Verify: **[auto]** fractional geometry math + auto-shrink binary-search fit + template schema migration; **[manual]** edit & save template → inline preview and Audience Output match pixel-for-pixel.
 
-- **M9.1 — Workspace Layout v2 (Top-Left Service Plan & Full-Width Bottom Bin)** *(Proposed — FigCraft design pending operator evaluation before implementation)*
+- **M9.1 — Workspace Layout v2 (Top-Left Service Plan & Full-Width Bottom Bin)** *(Implemented 2026-12-12 on `feat/m9.1-workspace-layout-v2` — automated green, `[manual]` checks pending)*
   - **Top workspace row (3 columns above Bottom Bin):** Left = full-height **`ServicePanel`** (`Service Plan` moved to top-left, no left vertical split); Center = **`SlidesPanel`**; Right = **`PreviewPanel`** + compact scrollable **`InspectorPanel`** (handle `1280×720` vertical height cleanly without clipping `Inspector`).
   - **Full-width edge-to-edge `BottomBin` (`100%` window width, left edge to right edge):** Tabs **`Songs · Presentations · Media · Bible · Audio · Templates · Timers`** — splitting **`Songs`** (collections sidebar + wide multi-column song table, search, tags, `+ New Song`) and **`Presentations`** (collections sidebar + 16:9 deck grid, `+ Quick Slide`, `+ New Presentation`; `M23.2` backs presentation storage) into two separate tabs, while giving **`Media`** (`PLAYLISTS` | 5-column 16:9 thumbnail grid | `PREVIEW · 1×`) and all sibling tabs full horizontal width. Preserves `PanelRegistry` leaf modularity for `M38.2`.
   - **FigCraft frames (`04 Screens`):** `Control — Show Mode v2 (Media Full-Width)` (`#4441`), `Control — Show Mode v2 (Songs Tab)` (`#4887`), `Control — Show Mode v2 (Presentations Tab)` (`#5333`).
@@ -386,7 +386,7 @@ presenting-app/
   - Verify: **[auto]** per-slide override merge + z-order operations; **[manual]** design a custom multi-box slide with shapes, image, and styled text → renders identically on Output.
 
 - **M23.2 — Generic Presentations & Quick Text Slide** *(Pulled into MVP)*
-  - `services/presentations.ts` (`presentations/<slug>/presentation.json`): free slide decks for sermons, announcements, and liturgy in `LibraryPanel` (filterable separately from Songs; full Rich Slide Editor & playlist integration).
+  - `services/presentations.ts` (`presentations/<slug>/presentation.json`): free slide decks for sermons, announcements, and liturgy in the Bottom Bin `Presentations` tab (`PresentationsTab`, separate from `Songs` since `M9.1`; full Rich Slide Editor & playlist integration).
   - **Quick Text Slide (`QuickSlideBar.tsx`)**: fast input/popover (`Ctrl/Cmd+Shift+T`) — type title/body, pick template, present live in one keystroke (with optional "Save as Presentation" action).
   - Verify: **[auto]** presentation CRUD + slug stability + quick-slide `OutputState` builder; **[manual]** build & present a sermon deck with rich slides; fire an ad-hoc Quick Text Slide mid-service.
 
@@ -487,7 +487,7 @@ presenting-app/
 - **M37 — Desktop/Window Capture & Web/URL Backgrounds** (Electron `desktopCapturer` picker + sandboxed live URL layer).
 - **M38 — Operator Profiles & CCLI Reporting** (per-venue/operator settings profiles + exportable CCLI song usage logs).
 - **M38.2 — Dockable & Floating Workspace System (Adobe / OBS / VS Code Style)**
-  - Upgrade `WorkspaceLayout.tsx` (consuming the `M1` `PanelRegistry`) to a full **dockable split-tree & tab-group manager**: drag any panel tab (`Library`, `Service`, `Slides`, `Preview`, `Inspector`, `Bible`, `Media`, `Audio`, `Timers`, `Templates`, `Slide Layers`; the Bottom Bin's 5 tabs are `Media · Bible · Audio · Templates · Timers`) to split top/bottom/left/right, group as tabs, collapse to icon rails, or **tear off into secondary floating OS windows**.
+  - Upgrade `WorkspaceLayout.tsx` (consuming the `M1` `PanelRegistry`) to a full **dockable split-tree & tab-group manager**: drag any panel tab (`Songs`, `Presentations`, `Service`, `Slides`, `Preview`, `Inspector`, `Bible`, `Media`, `Audio`, `Timers`, `Templates`, `Slide Layers`; the Bottom Bin's 5 tabs are `Media · Bible · Audio · Templates · Timers`) to split top/bottom/left/right, group as tabs, collapse to icon rails, or **tear off into secondary floating OS windows**.
   - Ship built-in workspace presets (*ProPresenter Default*, *Volunteer Simple*, *FreeShow Classic*, *Dual-Screen Operator*) + user-saved custom workspaces under `Window ▸ Workspaces`.
   - Verify: **[auto]** dock-tree split/merge/serialize/restore state tests; **[manual]** drag panels into custom splits, tear off Media Bin to second monitor, save & switch workspace presets.
 

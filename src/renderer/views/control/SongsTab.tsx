@@ -1,7 +1,7 @@
 /**
- * renderer/views/control/LibraryPanel -- Left-top Songs and Presentations library panel with OS .txt drop, ContextMenu, and delete confirmation.
+ * renderer/views/control/SongsTab -- M9.1 Bottom Bin Songs tab: collections sidebar + wide song table with OS .txt drop, ContextMenu, and delete confirmation.
  * Layer: renderer/views/control  Rank: 5  (composes NewSongModal, SongPropertiesModal, views/ui/*, control/settings/toasts stores)
- * Invariant: Zero raw HTML controls; single FigCraft '+' add button; OS .txt drop opens NewSongModal prefilled before writing disk; corrupt entries stay flagged.
+ * Invariant: Rows stay draggable into the Service Plan; OS .txt drop opens NewSongModal prefilled before writing disk; corrupt entries stay flagged.
  */
 import IconAlertTriangle from '@tabler/icons-react/icons/IconAlertTriangle';
 import IconCopy from '@tabler/icons-react/icons/IconCopy';
@@ -14,33 +14,24 @@ import IconSearch from '@tabler/icons-react/icons/IconSearch';
 import IconTrash from '@tabler/icons-react/icons/IconTrash';
 import { useMemo, useState } from 'react';
 import type { DragEvent, KeyboardEvent } from 'react';
-import type { LibraryFilterKind, SongSummary } from '../../../shared/types';
+import type { SongSummary } from '../../../shared/types';
 import {
   collectSongCollections,
   collectSongTags,
-  filterSongs
+  filterSongs,
+  formatLastUsed
 } from '../../model/data/library-filters';
 import type { LibrarySmartFilter } from '../../model/data/library-filters';
 import { clearServiceDragPayload, writeServiceDragPayload } from '../../model/data/playlists';
 import { useControlStore } from '../../model/stores/control-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
-import { Badge, Button, Chip, ContextMenu, EmptyState, IconButton, Modal, TextInput } from '../ui';
+import { Badge, Button, Chip, ContextMenu, EmptyState, Modal, TextInput } from '../ui';
 import type { ContextMenuEntry } from '../ui';
 import { NewSongModal } from './NewSongModal';
 import { SongPropertiesModal } from './SongPropertiesModal';
 
-const FILTER_OPTIONS: ReadonlyArray<{ id: LibraryFilterKind; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'song', label: 'Songs' },
-  { id: 'presentation', label: 'Presentations' }
-];
-
-const SMART_FILTERS: ReadonlyArray<{ label: string; filter: LibrarySmartFilter }> = [
-  { label: 'All', filter: { kind: 'all' } },
-  { label: 'Recent', filter: { kind: 'recent' } },
-  { label: 'Flagged', filter: { kind: 'flagged' } }
-];
+const TABLE_COLUMNS = ['TITLE', 'AUTHOR', 'KEY', 'TAGS', 'SLIDES', 'LAST USED', 'ACTION'] as const;
 
 function stripTxtExtension(file_name: string): string {
   return file_name.replace(/\.txt$/i, '').trim();
@@ -57,17 +48,24 @@ function handleSongRowKeyDown(
   }
 }
 
+function handleSidebarItemKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
+  // Keep Space/arrows on the focused sidebar item from reaching the global slide shortcuts.
+  if (event.key === ' ' || event.key === 'Enter') {
+    event.stopPropagation();
+  }
+}
+
 /**
- * Render the Libraries panel with search, All/Songs/Presentations filter chips, OS `.txt` drop zone,
- * clickable song list with dark ContextMenu, unified NewSongModal, SongPropertiesModal, and confirmOnDelete modal.
+ * Render the Songs Bottom Bin tab: COLLECTIONS sidebar (All Songs, collections, Recent, Flagged), search + tag pills
+ * toolbar with song count and `+ New Song`, and the `TITLE · AUTHOR · KEY · TAGS · SLIDES · LAST USED · ACTION` table
+ * with dark ContextMenu rows, OS `.txt` drop, NewSongModal, SongPropertiesModal, and the confirmOnDelete modal.
+ * Side effect: row clicks select/present songs and the ACTION cell adds a song to the service via control-store.
  */
-export function LibraryPanel() {
+export function SongsTab() {
   const library_search = useControlStore((s) => s.librarySearch);
-  const library_filter = useControlStore((s) => s.libraryFilter);
   const songs = useControlStore((s) => s.songs);
   const active_song_slug = useControlStore((s) => s.activeSongSlug);
   const setLibrarySearch = useControlStore((s) => s.setLibrarySearch);
-  const setLibraryFilter = useControlStore((s) => s.setLibraryFilter);
   const selectSong = useControlStore((s) => s.selectSong);
   const openNewSongModal = useControlStore((s) => s.openNewSongModal);
   const openSongPropertiesModal = useControlStore((s) => s.openSongPropertiesModal);
@@ -89,25 +87,45 @@ export function LibraryPanel() {
   const [pending_collection_song, setPendingCollectionSong] = useState<SongSummary | null>(null);
   const [new_collection_name, setNewCollectionName] = useState('');
 
-  const filtered_songs = useMemo(() => {
-    if (library_filter === 'presentation') {
-      return [];
-    }
-    return filterSongs(songs, {
-      smart: library_smart_filter,
-      collection: library_collection,
-      query: library_search
-    });
-  }, [songs, library_search, library_filter, library_smart_filter, library_collection]);
+  const filtered_songs = useMemo(
+    () =>
+      filterSongs(songs, {
+        smart: library_smart_filter,
+        collection: library_collection,
+        query: library_search
+      }),
+    [songs, library_search, library_smart_filter, library_collection]
+  );
 
   const song_tags = useMemo(() => collectSongTags(songs), [songs]);
   const song_collections = useMemo(() => collectSongCollections(songs), [songs]);
+  const now = new Date();
 
-  const isSmartFilterActive = (filter: LibrarySmartFilter): boolean =>
+  const is_tag_or_all = library_smart_filter.kind === 'all' || library_smart_filter.kind === 'tag';
+  const all_songs_selected = library_collection === null && is_tag_or_all;
+
+  const isPillActive = (filter: LibrarySmartFilter): boolean =>
     library_smart_filter.kind === filter.kind &&
     (filter.kind !== 'tag' ||
       (library_smart_filter.kind === 'tag' &&
         library_smart_filter.tag.toLowerCase() === filter.tag.toLowerCase()));
+
+  const selectAllSongs = (): void => {
+    setLibrarySmartFilter({ kind: 'all' });
+    setLibraryCollection(null);
+  };
+
+  const selectSmartList = (kind: 'recent' | 'flagged'): void => {
+    setLibraryCollection(null);
+    setLibrarySmartFilter({ kind });
+  };
+
+  const toggleCollectionFilter = (name: string, is_selected: boolean): void => {
+    if (!is_tag_or_all) {
+      setLibrarySmartFilter({ kind: 'all' });
+    }
+    setLibraryCollection(is_selected ? null : name);
+  };
 
   const toggleSongCollection = (song: SongSummary, collection: string, checked: boolean): void => {
     const key = collection.toLowerCase();
@@ -263,17 +281,7 @@ export function LibraryPanel() {
     }
   ];
 
-  const renderLibraryBody = () => {
-    if (library_filter === 'presentation') {
-      return (
-        <EmptyState
-          icon={<IconMusic size={24} stroke={1.75} />}
-          title="No presentations yet"
-          description="Generic sermon and announcement decks arrive in M23.2."
-        />
-      );
-    }
-
+  const renderEmptyBody = () => {
     if (songs.length === 0) {
       return (
         <EmptyState
@@ -291,21 +299,14 @@ export function LibraryPanel() {
       );
     }
 
-    if (filtered_songs.length === 0 && !library_search.trim()) {
+    if (!library_search.trim()) {
       return (
         <EmptyState
           icon={<IconMusic size={24} stroke={1.75} />}
           title="No songs match this filter"
           description="Pick another filter or collection."
           action={
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setLibrarySmartFilter({ kind: 'all' });
-                setLibraryCollection(null);
-              }}
-            >
+            <Button size="sm" variant="secondary" onClick={selectAllSongs}>
               Show All Songs
             </Button>
           }
@@ -313,191 +314,228 @@ export function LibraryPanel() {
       );
     }
 
-    if (filtered_songs.length === 0) {
-      return (
-        <EmptyState
-          icon={<IconMusic size={24} stroke={1.75} />}
-          title={`No search results for "${library_search.trim()}"`}
-          description="Check spelling or clear the search query."
-          action={
-            <Button size="sm" variant="secondary" onClick={() => setLibrarySearch('')}>
-              Clear Search
-            </Button>
-          }
-        />
-      );
-    }
-
     return (
-      <div className="studio-library-list" data-testid="library-song-list">
-        {filtered_songs.map((song) => {
-          const is_active = active_song_slug === song.slug;
-          const is_corrupt = Boolean(song.corrupt);
-
-          return (
-            <ContextMenu key={song.slug} items={buildSongContextMenu(song)}>
-              <div
-                className="studio-library-row"
-                data-testid={`library-song-${song.slug}`}
-                data-active={String(is_active)}
-                data-corrupt={String(is_corrupt)}
-                draggable={!is_corrupt}
-                onDragStart={(event) => {
-                  if (is_corrupt) {
-                    event.preventDefault();
-                    return;
-                  }
-                  writeServiceDragPayload(event.dataTransfer, {
-                    source: 'song',
-                    slug: song.slug
-                  });
-                }}
-                onDragEnd={() => {
-                  clearServiceDragPayload();
-                }}
-              >
-                <div
-                  role="button"
-                  tabIndex={0}
-                  className="studio-library-row-trigger"
-                  aria-pressed={is_active}
-                  onClick={() => {
-                    void selectSong(song.slug);
-                  }}
-                  onDoubleClick={() => {
-                    void selectSong(song.slug, { presentFirst: true });
-                  }}
-                  onKeyDown={(event) =>
-                    handleSongRowKeyDown(event, song.slug, (target_slug) => {
-                      void selectSong(target_slug);
-                    })
-                  }
-                >
-                  <div className="studio-library-row-main">
-                    <span className="studio-library-row-title">{song.title}</span>
-                    <span className="studio-library-row-sub">
-                      {song.corrupt ? 'Corrupt song file' : (song.author ?? 'Unknown author')}
-                    </span>
-                  </div>
-                  <div className="studio-library-row-meta">
-                    {is_corrupt ? (
-                      <Badge tone="warning">
-                        <IconAlertTriangle size={12} stroke={2} />
-                        Flagged
-                      </Badge>
-                    ) : (
-                      <>
-                        {song.key && <Badge tone="neutral">{song.key}</Badge>}
-                        <span className="studio-library-row-count">{`${song.slideCount}s`}</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </ContextMenu>
-          );
-        })}
-      </div>
+      <EmptyState
+        icon={<IconMusic size={24} stroke={1.75} />}
+        title={`No search results for "${library_search.trim()}"`}
+        description="Check spelling or clear the search query."
+        action={
+          <Button size="sm" variant="secondary" onClick={() => setLibrarySearch('')}>
+            Clear Search
+          </Button>
+        }
+      />
     );
   };
 
-  const has_items = library_filter !== 'presentation' && filtered_songs.length > 0;
+  const renderSongRow = (song: SongSummary) => {
+    const is_active = active_song_slug === song.slug;
+    const is_corrupt = Boolean(song.corrupt);
+
+    return (
+      <ContextMenu key={song.slug} items={buildSongContextMenu(song)}>
+        <div
+          className="studio-songs-row"
+          data-testid={`library-song-${song.slug}`}
+          data-active={String(is_active)}
+          data-corrupt={String(is_corrupt)}
+          draggable={!is_corrupt}
+          onDragStart={(event) => {
+            if (is_corrupt) {
+              event.preventDefault();
+              return;
+            }
+            writeServiceDragPayload(event.dataTransfer, { source: 'song', slug: song.slug });
+          }}
+          onDragEnd={() => {
+            clearServiceDragPayload();
+          }}
+        >
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={song.title}
+            className="studio-songs-row-trigger"
+            aria-pressed={is_active}
+            onClick={() => {
+              void selectSong(song.slug);
+            }}
+            onDoubleClick={() => {
+              void selectSong(song.slug, { presentFirst: true });
+            }}
+            onKeyDown={(event) =>
+              handleSongRowKeyDown(event, song.slug, (target_slug) => {
+                void selectSong(target_slug);
+              })
+            }
+          >
+            <span className="studio-songs-cell studio-songs-cell--title">{song.title}</span>
+            <span className="studio-songs-cell studio-songs-cell--muted">
+              {is_corrupt ? 'Corrupt song file' : (song.author ?? 'Unknown author')}
+            </span>
+            <span className="studio-songs-cell studio-mono">{song.key ?? ''}</span>
+            <span className="studio-songs-cell studio-songs-cell--muted">
+              {is_corrupt ? (
+                <Badge tone="warning">
+                  <IconAlertTriangle size={12} stroke={2} />
+                  Flagged
+                </Badge>
+              ) : (
+                song.tags.join(' · ')
+              )}
+            </span>
+            <span className="studio-songs-cell studio-songs-cell--muted studio-mono">
+              {is_corrupt ? '' : String(song.slideCount)}
+            </span>
+            <span className="studio-songs-cell studio-songs-cell--muted">
+              {formatLastUsed(song.lastPresentedAt, now)}
+            </span>
+          </div>
+          <div className="studio-songs-cell studio-songs-cell--action">
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={is_corrupt}
+              aria-label={`Add ${song.title} to Service`}
+              onClick={(event) => {
+                event.stopPropagation();
+                void addSongToService(song);
+              }}
+            >
+              + Service
+            </Button>
+          </div>
+        </div>
+      </ContextMenu>
+    );
+  };
 
   return (
     <section
-      className={drag_over ? 'studio-panel studio-drop-active' : 'studio-panel'}
-      data-testid="panel-library"
-      aria-label="Libraries"
+      className={drag_over ? 'studio-songs-tab studio-drop-active' : 'studio-songs-tab'}
+      data-testid="bottom-panel-songs"
+      aria-label="Songs"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div className="studio-panel-header">
-        <h2 className="studio-panel-title">LIBRARIES</h2>
-        <div className="studio-panel-header-actions">
-          <IconButton
-            size="sm"
-            className="studio-header-icon-btn"
-            label="New Song"
-            onClick={() => openNewSongModal()}
-            icon={<IconPlus size={14} stroke={2} />}
-          />
-        </div>
-      </div>
-
-      <div className="studio-panel-subbar">
-        <div className="studio-search-wrap">
-          <IconSearch size={14} stroke={2} className="studio-search-icon" aria-hidden="true" />
-          <TextInput
-            value={library_search}
-            onChange={(event) => setLibrarySearch(event.target.value)}
-            placeholder="Search songs, presentations..."
-            aria-label="Search songs and presentations"
-            data-testid="library-search-input"
-          />
-          <span className="studio-keycap studio-mono" aria-hidden="true">
-            /
-          </span>
-        </div>
-        {FILTER_OPTIONS.map((filter_option) => (
-          <Chip
-            key={filter_option.id}
-            selected={library_filter === filter_option.id}
-            onClick={() => setLibraryFilter(filter_option.id)}
+      <div className="studio-media-layout">
+        <nav className="studio-media-sidebar" aria-label="Song Collections">
+          <div className="studio-media-sidebar-label">COLLECTIONS</div>
+          <button
+            type="button"
+            className="studio-media-playlist-item"
+            data-selected={String(all_songs_selected)}
+            aria-pressed={all_songs_selected}
+            onClick={selectAllSongs}
+            onKeyDown={handleSidebarItemKeyDown}
           >
-            {filter_option.label}
-          </Chip>
-        ))}
-      </div>
-
-      <div className="studio-library-smart-filters" data-testid="library-smart-filters">
-        {SMART_FILTERS.map((item) => (
-          <Chip
-            key={item.label}
-            selected={isSmartFilterActive(item.filter)}
-            onClick={() => setLibrarySmartFilter(item.filter)}
-          >
-            {item.label}
-          </Chip>
-        ))}
-        {song_tags.map((tag) => (
-          <Chip
-            key={`tag-${tag}`}
-            selected={isSmartFilterActive({ kind: 'tag', tag })}
-            onClick={() => setLibrarySmartFilter({ kind: 'tag', tag })}
-          >
-            {tag}
-          </Chip>
-        ))}
-      </div>
-
-      {song_collections.length > 0 && (
-        <div className="studio-library-collections" aria-label="Collections">
+            <span>All Songs</span>
+            <span className="studio-mono">{songs.length}</span>
+          </button>
           {song_collections.map((collection) => {
             const is_selected = library_collection?.toLowerCase() === collection.name.toLowerCase();
             return (
               <button
                 key={collection.name}
                 type="button"
-                className="studio-library-collection"
+                className="studio-media-playlist-item"
                 data-testid={`library-collection-${collection.name}`}
+                data-selected={String(is_selected)}
                 aria-pressed={is_selected}
-                onClick={() => setLibraryCollection(is_selected ? null : collection.name)}
+                onClick={() => toggleCollectionFilter(collection.name, is_selected)}
+                onKeyDown={handleSidebarItemKeyDown}
               >
-                <span className="studio-library-collection-name">{`▸ ${collection.name}`}</span>
-                <span className="studio-library-collection-count studio-mono">
-                  {collection.count}
-                </span>
+                <span className="studio-songs-sidebar-name">{collection.name}</span>
+                <span className="studio-mono">{collection.count}</span>
               </button>
             );
           })}
-        </div>
-      )}
+          {(['recent', 'flagged'] as const).map((kind) => {
+            const is_selected = library_smart_filter.kind === kind;
+            const flagged_count = songs.filter((item) => item.corrupt).length;
+            return (
+              <button
+                key={kind}
+                type="button"
+                className="studio-media-playlist-item"
+                data-testid={`library-smart-${kind}`}
+                data-selected={String(is_selected)}
+                aria-pressed={is_selected}
+                onClick={() => selectSmartList(kind)}
+                onKeyDown={handleSidebarItemKeyDown}
+              >
+                <span>{kind === 'recent' ? 'Recent' : 'Flagged'}</span>
+                {kind === 'flagged' && flagged_count > 0 && (
+                  <span className="studio-mono studio-media-outside-count">{flagged_count}</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-      <div
-        className={has_items ? 'studio-panel-body' : 'studio-panel-body studio-panel-body--center'}
-      >
-        {renderLibraryBody()}
+        <div className="studio-songs-main">
+          <div className="studio-songs-toolbar">
+            <div className="studio-search-wrap studio-songs-search">
+              <IconSearch size={14} stroke={2} className="studio-search-icon" aria-hidden="true" />
+              <TextInput
+                value={library_search}
+                onChange={(event) => setLibrarySearch(event.target.value)}
+                placeholder="Search songs, lyrics, author, CCLI..."
+                aria-label="Search songs"
+                data-testid="library-search-input"
+              />
+              <span className="studio-keycap studio-mono" aria-hidden="true">
+                /
+              </span>
+            </div>
+            <div className="studio-library-smart-filters" data-testid="library-smart-filters">
+              <Chip
+                selected={library_smart_filter.kind === 'all'}
+                onClick={() => setLibrarySmartFilter({ kind: 'all' })}
+              >
+                All
+              </Chip>
+              {song_tags.map((tag) => (
+                <Chip
+                  key={`tag-${tag}`}
+                  selected={isPillActive({ kind: 'tag', tag })}
+                  onClick={() => setLibrarySmartFilter({ kind: 'tag', tag })}
+                >
+                  {tag}
+                </Chip>
+              ))}
+            </div>
+            <span className="studio-songs-count">
+              {`${songs.length} ${songs.length === 1 ? 'song' : 'songs'}`}
+            </span>
+            <Button
+              size="sm"
+              variant="primary"
+              aria-label="New Song"
+              onClick={() => openNewSongModal()}
+            >
+              + New Song
+            </Button>
+          </div>
+
+          {filtered_songs.length === 0 ? (
+            <div className="studio-songs-empty">{renderEmptyBody()}</div>
+          ) : (
+            <div className="studio-songs-table" role="table" aria-label="Songs">
+              <div className="studio-songs-row studio-songs-row--header" role="row">
+                {TABLE_COLUMNS.map((column) => (
+                  <span key={column} className="studio-songs-cell" role="columnheader">
+                    {column}
+                  </span>
+                ))}
+              </div>
+              <div className="studio-songs-body" data-testid="library-song-list">
+                {filtered_songs.map(renderSongRow)}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <NewSongModal />

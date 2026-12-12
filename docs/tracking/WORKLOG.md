@@ -1538,3 +1538,37 @@ rst.
 - **Why the Gap:** Operator requested FigCraft evaluation first before any code changes.
 - **Positives / What Went Well:** Visual inspection of exported PNGs caught FigCraft's default white `#FFFFFF` fill on new container frames and a substring `node.find` width leak on `Worship` before showing the design to the operator.
 - **Next Steps:** Operator inspects frames `#4441`, `#4887`, `#5333` in `design/presenting-app.figcraft` (or the exported PNGs) and gives approval/feedback before implementing `M9.1`.
+
+
+### 2026-12-12 11:39 +07:00 — Implement M9.1 Workspace Layout v2
+- **Date & Time:** 2026-12-12 11:39 +07:00
+- **Category:** Feature, Refactor, Test, Docs
+- **Feature / Function:** `M9.1` Workspace Layout v2 (`WorkspaceLayout`, `BottomBin`, `SongsTab`, `PresentationsTab`, `PanelRegistry`)
+- **Problem / Request:** Operator asked to branch and execute the plan from commits `685851c` (M9.1 plan) and `3220e3f` (FigCraft frames `#4441`, `#4887`, `#5333`).
+- **Goal:** Service Plan full-height top-left, full-width Bottom Bin, separate `Songs` and `Presentations` Bottom Bin tabs, matching the FigCraft frames.
+- **Details:**
+  - Branch `feat/m9.1-workspace-layout-v2`; execution plan in `docs/tracking/PLAN-m9.1-workspace-layout-v2.md`.
+  - `WorkspaceLayout.tsx`: top row (`ServicePanel` | `SlidesPanel` | `PreviewPanel` + `InspectorPanel`) over a full-width `BottomBin` + its splitter; removed the Library/Service splitter (`left-split`). `libraryTopPct` stays in `WorkspaceLayoutState` unused (no settings migrator needed).
+  - `LibraryPanel.tsx` replaced by `SongsTab.tsx` (`COLLECTIONS` sidebar: All Songs, collections, Recent, Flagged; search; tag pills; `N songs`; `+ New Song`; `TITLE · AUTHOR · KEY · TAGS · SLIDES · LAST USED · ACTION` table with `+ Service`; drag-to-service, OS `.txt` drop, ContextMenu and modals kept). New `PresentationsTab.tsx` (M23.2 empty state).
+  - `panel-registry.ts`: 11 panels (`songs`, `presentations`; `library` removed), zone `left` replaces `left-top`/`left-bottom`. `BottomBinTabId` adds `songs`/`presentations`; default `activeBottomTab` = `songs`. Removed `control-store.libraryFilter`/`setLibraryFilter` and `LibraryFilterKind`.
+  - Pure `formatLastUsed` in `library-filters.ts` (TDD). Dead library list/row/collections/subbar CSS removed; Songs tab CSS added. Empty-state copy now says "Songs" instead of "Libraries".
+  - Tests: new `songs-tab.test.tsx`, v2 layout + tab order tests in `workspace-shell.test.tsx`, `formatLastUsed` test, new E2E `m9-1-workspace-layout-v2.spec.ts`; re-pointed old tests (`panel-library` -> `bottom-panel-songs`, Recent/Flagged moved to sidebar, M4 bin-in-center assertion inverted, M5 clicks the Songs tab before dragging).
+  - Docs: `AGENTS.md`, `DESIGN.md`, `PLAN.md`, `PHASES.md` panel lists + M9.1 status; `STATUS.md`; `TEST_CASES.md` (C26, C27, E21, E22, manual `M9.1-1`..`M9.1-3`).
+  - Verified: `typecheck`, `lint`, `check:deps` (115 files, 0 cycles), `test` 215/215, `test:main` 78/78, `build` (1x `class AppFailure`), `test:e2e` 22/22; real-app screenshots at 1440x900 and 1280x720 checked against `#4887`.
+- **Gaps Still Existing:** `[manual]` `M9.1-1`..`M9.1-3` unchecked; Presentations deck grid, `+ Quick Slide`, `+ New Presentation` wait for M23.2; Songs table has no `LIVE` / `In Service` markers; E2E spec was not run red before implementation.
+- **Why the Gap:** Manual checks need the operator; presentation storage does not exist yet; markers need cross-store lookups outside the M9.1 Verify list; the E2E needed a build and was run only after implementing.
+- **Positives / What Went Well:** Keeping inner test ids (`library-search-input`, `library-song-*`, `library-collection-*`) limited test churn to the root id and three behavior changes; the full E2E run caught the M5 flow that assumed songs were always visible.
+- **Next Steps:** Operator runs `M9.1-1`..`M9.1-3` in `npm run dev`; on "done", commit on the branch.
+
+
+### 2026-12-12 17:33 +07:00 — Prefer High-Performance GPU (bundled with M9.1 commit)
+- **Date & Time:** 2026-12-12 17:33 +07:00
+- **Category:** Edit
+- **Feature / Function:** `src/main/index.ts` startup switches
+- **Problem / Request:** Operator added `app.commandLine.appendSwitch('force_high_performance_gpu')` so Output video and fades run on the discrete GPU of hybrid laptops, and asked to commit it with M9.1.
+- **Goal:** Ship the switch in the M9.1 commit.
+- **Details:** Switch is set before `app` ready (required for Chromium switches). Verified `typecheck`, `lint`, `build` (switch present in `out/main/index.js`), `test:e2e` 22/22 (second full run); M1 + M3.1 E2E repeated 4x: 20/20. **Files touched:** `src/main/index.ts`, `docs/tracking/WORKLOG.md`.
+- **Gaps Still Existing:** First full E2E run after the switch had one 30 s timeout in `m3-1-song-properties`; not reproduced in 21 later runs; root cause unknown. Real GPU selection not verified (needs a hybrid-GPU machine, check in Task Manager GPU column).
+- **Why the Gap:** No failure trace kept from that run; this machine's GPU setup is not known to the agent.
+- **Positives / What Went Well:** Switch is one line before `ready`, no renderer change.
+- **Next Steps:** Operator confirms Output uses the discrete GPU; if launch timeouts return, run E2E with `DEBUG=pw:browser` and compare with and without the switch.

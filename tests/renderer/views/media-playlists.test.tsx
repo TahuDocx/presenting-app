@@ -33,7 +33,7 @@ import {
 } from '../../../src/renderer/model/stores/settings-store';
 import { useToastsStore } from '../../../src/renderer/model/stores/toasts-store';
 import { BibleTab } from '../../../src/renderer/views/control/BibleTab';
-import { LibraryPanel } from '../../../src/renderer/views/control/LibraryPanel';
+import { SongsTab } from '../../../src/renderer/views/control/SongsTab';
 import { MediaTab } from '../../../src/renderer/views/control/MediaTab';
 import { PreviewPanel } from '../../../src/renderer/views/control/PreviewPanel';
 import { ServicePanel } from '../../../src/renderer/views/control/ServicePanel';
@@ -524,7 +524,7 @@ describe('M5 MediaTab & ServicePanel', () => {
 
     render(
       <>
-        <LibraryPanel />
+        <SongsTab />
         <ServicePanel />
         <SlidesPanel />
         <PreviewPanel />
@@ -540,7 +540,7 @@ describe('M5 MediaTab & ServicePanel', () => {
       expect(screen.getByTestId('panel-service')).toHaveTextContent('Sunday Morning');
     });
 
-    // Add Song 1 + Song 2 from LibraryPanel ContextMenu
+    // Add Song 1 + Song 2 from SongsTab ContextMenu
     const song1_row = await screen.findByTestId('library-song-amazing-grace');
     fireEvent.contextMenu(song1_row);
     await user.click(await screen.findByRole('menuitem', { name: 'Add to Service' }));
@@ -639,7 +639,7 @@ describe('M5 MediaTab & ServicePanel', () => {
 
     render(
       <>
-        <LibraryPanel />
+        <SongsTab />
         <ServicePanel />
         <MediaTab />
         <BibleTab />

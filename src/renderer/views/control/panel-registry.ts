@@ -1,16 +1,17 @@
 /**
  * renderer/views/control/panel-registry -- Modular leaf panel registration contract for M1 and M38.2 dockable panels.
  * Layer: renderer/views/control  Rank: 4  (pure registry over ReactNode descriptors; zero store imports)
- * Invariant: Registers all 10 core workspace panels cleanly so WorkspaceLayout and future dock-trees mount identical views.
+ * Invariant: Registers all 11 core workspace panels cleanly so WorkspaceLayout and future dock-trees mount identical views.
  */
 import type { ReactNode } from 'react';
 
 export type PanelId =
-  | 'library'
   | 'service'
   | 'slides'
   | 'preview'
   | 'inspector'
+  | 'songs'
+  | 'presentations'
   | 'media'
   | 'bible'
   | 'audio'
@@ -18,11 +19,12 @@ export type PanelId =
   | 'timers';
 
 export const ALL_PANEL_IDS: readonly PanelId[] = [
-  'library',
   'service',
   'slides',
   'preview',
   'inspector',
+  'songs',
+  'presentations',
   'media',
   'bible',
   'audio',
@@ -31,8 +33,7 @@ export const ALL_PANEL_IDS: readonly PanelId[] = [
 ] as const;
 
 export type PanelZone =
-  | 'left-top'
-  | 'left-bottom'
+  | 'left'
   | 'center'
   | 'right-top'
   | 'right-bottom'

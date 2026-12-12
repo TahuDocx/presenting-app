@@ -1,5 +1,5 @@
 /**
- * renderer/views/control/WorkspaceLayout -- ProPresenter 7 three-column layout with collapsible BottomBin docked in the center column between Left and Right panels.
+ * renderer/views/control/WorkspaceLayout -- M9.1 v2 layout: top row (full-height Service Plan | Slides | Preview + Inspector) over a full-width collapsible BottomBin.
  * Layer: renderer/views/control  Rank: 5  (composes PanelRegistry, BottomBin, lib/resize, and settings-store)
  * Invariant: Clamps every drag/keyboard resize through lib/resize and persists to settings.machine.json on commit.
  */
@@ -9,8 +9,7 @@ import type { WorkspaceLayoutState } from '../../../shared/types';
 import {
   WORKSPACE_LIMITS,
   computeBottomBinHeight,
-  computeHorizontalColumnWidth,
-  computeVerticalSplitPct
+  computeHorizontalColumnWidth
 } from '../../lib/resize';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { BottomBin } from './BottomBin';
@@ -20,7 +19,7 @@ export interface WorkspaceLayoutProps {
   panelRegistry: PanelRegistry;
 }
 
-type SplitterKind = 'left-col' | 'right-col' | 'left-split' | 'bottom-bin';
+type SplitterKind = 'left-col' | 'right-col' | 'bottom-bin';
 
 interface ActiveDrag {
   kind: SplitterKind;
@@ -30,10 +29,9 @@ interface ActiveDrag {
 }
 
 const KEYBOARD_STEP_PX = 16;
-const KEYBOARD_STEP_PCT = 4;
 
 /**
- * Render the 3-column ProPresenter studio workspace + collapsible BottomBin separated by drag/keyboard splitters.
+ * Render the 3-column top row and the full-width collapsible BottomBin below it, separated by drag/keyboard splitters.
  * Side effect: binds temporary window pointermove/pointerup listeners during splitter drags and persists via settings-store.
  */
 export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
@@ -45,7 +43,6 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
   const drag_layout_ref = useRef<WorkspaceLayoutState | null>(null);
 
   const workspace_ref = useRef<HTMLDivElement | null>(null);
-  const left_col_ref = useRef<HTMLDivElement | null>(null);
   const right_col_ref = useRef<HTMLDivElement | null>(null);
 
   const measureRightColumnMinWidth = (): number => {
@@ -122,20 +119,6 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
               container_width,
               drag.startLayout.leftColumnWidthPx,
               min_right_width_px
-            )
-          };
-        }
-        case 'left-split': {
-          const left_rect = left_col_ref.current?.getBoundingClientRect();
-          const col_height = left_rect && left_rect.height > 0 ? left_rect.height : 500;
-          return {
-            ...drag.startLayout,
-            libraryTopPct: computeVerticalSplitPct(
-              drag.startLayout.libraryTopPct,
-              delta_y,
-              col_height,
-              WORKSPACE_LIMITS.libraryMinHeightPx,
-              WORKSPACE_LIMITS.serviceMinHeightPx
             )
           };
         }
@@ -240,23 +223,6 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
       return;
     }
 
-    if (kind === 'left-split' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-      event.preventDefault();
-      const left_rect = left_col_ref.current?.getBoundingClientRect();
-      const col_height = left_rect && left_rect.height > 0 ? left_rect.height : 500;
-      const delta = event.key === 'ArrowDown' ? (KEYBOARD_STEP_PCT / 100) * col_height : -(KEYBOARD_STEP_PCT / 100) * col_height;
-      void updateWorkspaceLayout({
-        libraryTopPct: computeVerticalSplitPct(
-          persisted_layout.libraryTopPct,
-          delta,
-          col_height,
-          WORKSPACE_LIMITS.libraryMinHeightPx,
-          WORKSPACE_LIMITS.serviceMinHeightPx
-        )
-      });
-      return;
-    }
-
     if (kind === 'bottom-bin' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       event.preventDefault();
       const delta = event.key === 'ArrowUp' ? -KEYBOARD_STEP_PX : KEYBOARD_STEP_PX;
@@ -276,27 +242,13 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
       className="studio-workspace"
       data-testid="studio-workspace"
     >
-      <div className="studio-top-columns">
-        {/* Left Column: Library + Service */}
+      <div className="studio-top-columns" data-testid="studio-top-row">
+        {/* Left Column: full-height Service Plan */}
         <div
-          ref={left_col_ref}
           className="studio-column"
+          data-testid="studio-left-column"
           style={{ width: layout.leftColumnWidthPx }}
         >
-          <div className="studio-pane-slot" style={{ height: `${layout.libraryTopPct}%` }}>
-            {panelRegistry.get('library')?.render()}
-          </div>
-
-          <div
-            role="separator"
-            tabIndex={0}
-            aria-orientation="horizontal"
-            aria-label="Resize Library and Service panels"
-            className="studio-splitter"
-            onPointerDown={(event) => startSplitterDrag('left-split', event)}
-            onKeyDown={(event) => handleSplitterKeyDown('left-split', event)}
-          />
-
           <div className="studio-pane-slot studio-pane-slot--fill">
             {panelRegistry.get('service')?.render()}
           </div>
@@ -312,30 +264,11 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
           onKeyDown={(event) => handleSplitterKeyDown('left-col', event)}
         />
 
-        {/* Center Column: Slides + Collapsible BottomBin Drawer */}
+        {/* Center Column: Slides */}
         <main className="studio-center-column">
           <div className="studio-pane-slot studio-pane-slot--fill studio-pane-slot--slides">
             {panelRegistry.get('slides')?.render()}
           </div>
-
-          {!layout.bottomBinCollapsed && (
-            <div
-              role="separator"
-              tabIndex={0}
-              aria-orientation="horizontal"
-              aria-label="Resize Bottom Bin"
-              className="studio-splitter"
-              onPointerDown={(event) => startSplitterDrag('bottom-bin', event)}
-              onKeyDown={(event) => handleSplitterKeyDown('bottom-bin', event)}
-            />
-          )}
-
-          <BottomBin
-            panelRegistry={panelRegistry}
-            heightPx={layout.bottomBinHeightPx}
-            collapsed={layout.bottomBinCollapsed}
-            activeTab={layout.activeBottomTab}
-          />
         </main>
 
         <div
@@ -363,6 +296,26 @@ export function WorkspaceLayout({ panelRegistry }: WorkspaceLayoutProps) {
           </div>
         </div>
       </div>
+
+      {/* Full-width BottomBin: spans the window edge to edge under all three columns */}
+      {!layout.bottomBinCollapsed && (
+        <div
+          role="separator"
+          tabIndex={0}
+          aria-orientation="horizontal"
+          aria-label="Resize Bottom Bin"
+          className="studio-splitter"
+          onPointerDown={(event) => startSplitterDrag('bottom-bin', event)}
+          onKeyDown={(event) => handleSplitterKeyDown('bottom-bin', event)}
+        />
+      )}
+
+      <BottomBin
+        panelRegistry={panelRegistry}
+        heightPx={layout.bottomBinHeightPx}
+        collapsed={layout.bottomBinCollapsed}
+        activeTab={layout.activeBottomTab}
+      />
     </div>
   );
 }

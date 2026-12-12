@@ -218,6 +218,9 @@ test.describe('M5 Media Bin, Bundled FFmpeg & Service Playlists', () => {
     await page2.getByRole('button', { name: 'Create Service', exact: true }).click();
     await expect(service_panel).toContainText('Sunday Morning');
 
+    // M9.1: Songs live in their own Bottom Bin tab next to Media
+    await page2.getByTestId('bottom-bin').getByRole('tab', { name: 'Songs', exact: true }).click();
+
     // Verify [draggable="true"] overrides global -webkit-user-drag: none so HTML5 drag works in Chromium/Electron
     const song_drag_style = await page2
       .getByTestId('library-song-amazing-grace')
@@ -228,12 +231,13 @@ test.describe('M5 Media Bin, Bundled FFmpeg & Service Playlists', () => {
     await page2.getByTestId('library-song-amazing-grace').dragTo(service_panel);
     await expect(service_panel.getByTestId('service-item-count')).toHaveText('1 item');
 
-    // Add How Great Thou Art via LibraryPanel ContextMenu (verifies menu flow alongside drag)
+    // Add How Great Thou Art via SongsTab ContextMenu (verifies menu flow alongside drag)
     await page2.getByTestId('library-song-how-great-thou-art').click({ button: 'right' });
     await page2.getByRole('menuitem', { name: 'Add to Service', exact: true }).click();
     await expect(service_panel.getByTestId('service-item-count')).toHaveText('2 items');
 
     // Add Media card to Service
+    await page2.getByTestId('bottom-bin').getByRole('tab', { name: 'Media', exact: true }).click();
     await media_panel.getByTestId(`media-card-${png_id}`).click({ button: 'right' });
     await page2.getByRole('menuitem', { name: 'Add to Service', exact: true }).click();
     await expect(service_panel.getByTestId('service-item-count')).toHaveText('3 items');

@@ -11,7 +11,7 @@ Legend:
 - 🔲 **Manual — operator runs & checks** (never pre-checked by an agent!)
 - ⬜ **Not built yet**
 
-Last run: *2026-12-12 — `typecheck`, `lint`, `check:deps` (114 files, 0 cycles), `build` green; `210` renderer Vitest + `78` main Vitest + `20` Electron E2E passing (`M0`–`M7`, `M9`, and pulled-forward `M33` Undo/Redo foundation automated & manual green).*
+Last run: *2026-12-12 — `typecheck`, `lint`, `check:deps` (115 files, 0 cycles), `build` green; `215` renderer Vitest + `78` main Vitest + `22` Electron E2E passing (`M0`–`M7`, `M9`, pulled-forward `M33` foundation, and `M9.1` automated green; `M9.1` manual checks pending).*
 
 ---
 
@@ -82,6 +82,8 @@ Last run: *2026-12-12 — `typecheck`, `lint`, `check:deps` (114 files, 0 cycles
 | C23 | `autofit` binary search (3) | [autofit.test.ts](../../tests/renderer/render/autofit.test.ts) | Word-boundary wrapping + unbroken long-word handling, binary-search largest fitting font size, clamp to `minFontSizePx` |
 | C24 | `templates-edit-mode` (3) | [templates-edit-mode.test.tsx](../../tests/renderer/views/templates-edit-mode.test.tsx) | Bottom Bin `TemplatesTab` cards, apply-to-live, dark `<ContextMenu>` `Set as Default for ▸`, double-click into `EditMode`, 8 resize handles, add layer, Safe Area guide, Save Template pushing live, `Ctrl+Z` / `Ctrl+Shift+Z` & `Edit ▸ Undo` menubar history |
 | C25 | `history-store` (2) | [history-store.test.ts](../../tests/renderer/stores/history-store.test.ts) | Bounded Undo/Redo command stack (`DEFAULT_MAX_HISTORY`), redo branch clear on new push, scope clear (`clearScope`), re-entrancy guard (`isApplying`) |
+| C26 | `songs-tab` (3) + `library-filters` `formatLastUsed` (1) | [songs-tab.test.tsx](../../tests/renderer/views/songs-tab.test.tsx) · [library-filters.test.ts](../../tests/renderer/lib/library-filters.test.ts) | M9.1 Songs Bottom Bin tab: `COLLECTIONS` sidebar counts, `TITLE · AUTHOR · KEY · TAGS · SLIDES · LAST USED · ACTION` table, `+ Service` adds without selecting, sidebar collection filter; local-day `Today` / `Yesterday` / `N days ago` / short-date labels |
+| C27 | `workspace-shell` v2 layout (2) | [workspace-shell.test.tsx](../../tests/renderer/views/workspace-shell.test.tsx) | M9.1 11-panel registry (`songs`, `presentations`, no `library`), Bottom Bin tab order `Songs · Presentations · Media · Bible · Audio · Templates · Timers` with default `Songs`, BottomBin as a workspace child outside the top row, Service Plan alone in the left column (no Library/Service splitter) |
 | B1 | `ui/atoms` (18) | [atoms.test.tsx](../../tests/renderer/ui/atoms.test.tsx) | All 12 Atom & Control primitives (`Button`, `IconButton`, `Toggle`, `Checkbox`, `Radio`, `Spinner`, `Divider`, `Badge`, `Chip`, `Card`, `NumberInput`, `Slider`) |
 | B2 | `ui/overlays` (11) | [overlays.test.tsx](../../tests/renderer/ui/overlays.test.tsx) | All 10 Overlay, Menu & Input primitives + 7-item dark portaled `<ContextMenu>` on `TextInput` & `Textarea` |
 | E1 | `launches_with_presenter_bridge_sandboxed_and_writes_startup_log` | [m0-lockdown.spec.ts](../../tests/e2e/m0-lockdown.spec.ts) | Control window launches sandboxed (`contextIsolation`), exposes `window.presenter`, writes startup log |
@@ -104,6 +106,8 @@ Last run: *2026-12-12 — `typecheck`, `lint`, `check:deps` (114 files, 0 cycles
 | E18 | `filters_by_tag_and_collection_lists_recent_and_reloads_external_lyrics_edits` | [m6-1-library-organization.spec.ts](../../tests/e2e/m6-1-library-organization.spec.ts) | Seeded songs: `Hymn` tag pill and `Youth` collection narrow the list and toggle back, double-click present writes `lastPresentedAt` and lists the song under `Recent`, an external `lyrics.txt` edit reloads the open deck live |
 | E19 | `f2_opens_an_output_window_that_mirrors_live_slides_and_closing_it_resets_the_toggle` | [m7-output-window.spec.ts](../../tests/e2e/m7-output-window.spec.ts) | `F2` spawns real Audience Output window (`?window=output`), Control slide present mirrors into Output window one-way, `F2` closes Output and resets toggle, OS close of Output window also resets titlebar toggle |
 | E20 | `edits_and_saves_template_syncing_inline_preview_and_audience_output_across_restart` | [m9-templates-edit-mode.spec.ts](../../tests/e2e/m9-templates-edit-mode.spec.ts) | Built-in templates seed into `TemplatesTab`, editing & saving a template in `EditMode` (+ Text layer + 5% Safe Area) updates inline Preview and Audience Output identically and persists across Electron restart |
+| E21 | `places_service_plan_top_left_and_bottom_bin_edge_to_edge_at_1440x900_and_1280x720` | [m9-1-workspace-layout-v2.spec.ts](../../tests/e2e/m9-1-workspace-layout-v2.spec.ts) | M9.1 bounding boxes at `1440×900` and `1280×720`: BottomBin spans the window edge to edge and ends at the bottom, Service Plan top-left down to the bin, Slides and Preview to its right, Inspector stays above the bin |
+| E22 | `drags_a_song_from_the_songs_tab_into_the_service_plan` | [m9-1-workspace-layout-v2.spec.ts](../../tests/e2e/m9-1-workspace-layout-v2.spec.ts) | Fresh profile opens on the `Songs` tab; real HTML5 drag of a song row into the top-left Service Plan adds it |
 
 ---
 
@@ -168,6 +172,11 @@ Last run: *2026-12-12 — `typecheck`, `lint`, `check:deps` (114 files, 0 cycles
 ### M9 — Template Layout Model & Edit Mode `[manual]`
 - [x] **M9-1** Open TopBar `Edit` mode in `npm run dev`: drag and 8-handle resize elements with snapping guides, toggle `Safe Area` and adjust `Safe %`, add/reorder/delete layers, tweak Typography / Auto-Shrink (`Auto-Shrink` shrinks long lyrics cleanly inside a narrow box), click `Save Template`, and verify inline Preview and the Audience Output window match pixel-for-pixel (also after restart).
 - [x] **M9-2** Open Bottom Bin `Templates`: verify the 5 seeded templates render 16:9 thumbnails (incl. `Top Half Centered`), click a template card to apply live, double-click to edit, create/duplicate/delete (with `confirmOnDelete` guard), and use right-click `Set as Default for ▸` (`Song`, `Scripture`, `Presentation`, `Media Text`) to confirm Songs and Bible passages pick up their assigned default templates automatically.
+
+### M9.1 — Workspace Layout v2 `[manual]`
+- [ ] **M9.1-1** In `npm run dev` at `1440×900`: Service Plan fills the top-left column, Slides sit center, Live Preview + Inspector right, and the Bottom Bin spans the full window width; compare against FigCraft `04 Screens` `#4441` / `#4887` / `#5333`.
+- [ ] **M9.1-2** Bottom Bin tabs read `Songs · Presentations · Media · Bible · Audio · Templates · Timers`; the `Songs` tab shows the `COLLECTIONS` sidebar (All Songs, collections, Recent, Flagged), search, tag pills, `+ New Song`, and the song table; `+ Service` and drag of a song row (and a Media card) into the Service Plan both add items; `Presentations` shows the M23.2 empty state.
+- [ ] **M9.1-3** At `1280×720`: nothing clips; the Inspector scrolls inside the right column; the Bottom Bin and left/right splitters still resize and persist after restart.
 
 ### M33 (Foundation — Pulled Forward) — Undo/Redo Command Stack `[manual]`
 - [x] **M33-1** In `EditMode` (`npm run dev`), drag/resize an element, add/delete/reorder a layer, and tweak inspector typography: press `Ctrl/Cmd+Z` to undo step-by-step (one entry per completed drag gesture), press `Ctrl/Cmd+Shift+Z` or `Ctrl+Y` to redo, and verify `Edit ▸ Undo <action>` / `Edit ▸ Redo <action>` in the TitleBar Menubar updates labels/enabled states and executes cleanly (while `Ctrl/Cmd+Z` inside text inputs keeps native text undo).

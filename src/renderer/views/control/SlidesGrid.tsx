@@ -130,7 +130,7 @@ export function SlidesGrid({
       <EmptyState
         icon={<IconLayoutGrid size={24} stroke={1.75} />}
         title="Select a song or presentation"
-        description="Choose an item from Libraries or Service Plan to view and present slides."
+        description="Choose an item from Songs or Service Plan to view and present slides."
       />
     );
   }

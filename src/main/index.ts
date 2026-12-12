@@ -45,6 +45,9 @@ if (custom_user_data) {
   app.setPath('userData', path.resolve(custom_user_data));
 }
 
+// Prefer the discrete GPU on hybrid laptops so Output video and fades render there (must run before ready).
+app.commandLine.appendSwitch('force_high_performance_gpu');
+
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'media',

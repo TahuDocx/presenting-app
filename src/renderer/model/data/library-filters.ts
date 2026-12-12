@@ -1,5 +1,5 @@
 /**
- * renderer/model/data/library-filters -- Pure Library smart filters (All / Recent / Flagged / tag), collections, search.
+ * renderer/model/data/library-filters -- Pure Library smart filters (All / Recent / Flagged / tag), collections, search, last-used labels.
  * Layer: renderer/model/data  Rank: 2  (imports shared/types only; NEVER imports model/stores)
  * Invariant: Pure and non-mutating; tag and collection matching is case-insensitive.
  */
@@ -102,4 +102,36 @@ export function filterSongs(
   return filtered
     .sort((a, b) => (b.lastPresentedAt ?? '').localeCompare(a.lastPresentedAt ?? ''))
     .slice(0, RECENT_SONG_LIMIT);
+}
+
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Format a song's `lastPresentedAt` ISO timestamp for the Songs table LAST USED column, by local calendar day:
+ * `Today`, `Yesterday`, `N days ago` (2–6), `Dec 5` (same year) or `Dec 8, 2025`; `—` when missing or invalid.
+ * Side effect: none (pure; `now` is passed in).
+ */
+export function formatLastUsed(last_presented_at: string | undefined, now: Date): string {
+  if (!last_presented_at) {
+    return '—';
+  }
+  const when = new Date(last_presented_at);
+  if (Number.isNaN(when.getTime())) {
+    return '—';
+  }
+  const startOfDay = (date: Date): number =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const day_diff = Math.round((startOfDay(now) - startOfDay(when)) / DAY_MS);
+  if (day_diff === 0) {
+    return 'Today';
+  }
+  if (day_diff === 1) {
+    return 'Yesterday';
+  }
+  if (day_diff >= 2 && day_diff <= 6) {
+    return `${day_diff} days ago`;
+  }
+  const label = `${SHORT_MONTHS[when.getMonth()]} ${when.getDate()}`;
+  return when.getFullYear() === now.getFullYear() ? label : `${label}, ${when.getFullYear()}`;
 }

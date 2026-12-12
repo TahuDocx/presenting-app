@@ -1,5 +1,5 @@
 /**
- * renderer/views/control/BottomBin -- Collapsible bottom bin hosting Media, Bible, Audio, Templates, and Timers panels.
+ * renderer/views/control/BottomBin -- Full-width collapsible bottom bin hosting Songs, Presentations, Media, Bible, Audio, Templates, and Timers panels.
  * Layer: renderer/views/control  Rank: 5  (composes views/ui/*, panel-registry, and control/settings stores)
  * Invariant: Renders active panel strictly via PanelRegistry so M38.2 dockable panels reuse identical leaves.
  */
@@ -20,6 +20,8 @@ export interface BottomBinProps {
 }
 
 const BOTTOM_TABS: TabItem[] = [
+  { value: 'songs', label: 'Songs' },
+  { value: 'presentations', label: 'Presentations' },
   { value: 'media', label: 'Media' },
   { value: 'bible', label: 'Bible' },
   { value: 'audio', label: 'Audio' },

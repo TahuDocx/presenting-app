@@ -1,7 +1,7 @@
 /**
  * tests/renderer/views/song-properties -- Component & store tests for M3.1 unified NewSongModal, SongPropertiesModal, immutable slug rename, File > New Song, Ctrl+N, and confirmOnDelete.
  * Layer: tests/renderer  Rank: test  (TDD suite for unified NewSongModal + SongPropertiesModal)
- * Invariant: Verifies single LibraryPanel add button, single-window song creation (lyrics + details without chaining SongPropertiesModal), immutable slug rename, and confirmOnDelete guard.
+ * Invariant: Verifies single SongsTab add button, single-window song creation (lyrics + details without chaining SongPropertiesModal), immutable slug rename, and confirmOnDelete guard.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -30,7 +30,7 @@ import {
 import { useToastsStore } from '../../../src/renderer/model/stores/toasts-store';
 import { ControlRoot } from '../../../src/renderer/views/control/ControlRoot';
 import { InspectorPanel } from '../../../src/renderer/views/control/InspectorPanel';
-import { LibraryPanel } from '../../../src/renderer/views/control/LibraryPanel';
+import { SongsTab } from '../../../src/renderer/views/control/SongsTab';
 import { TitleBar } from '../../../src/renderer/views/control/TitleBar';
 
 beforeAll(() => {
@@ -237,12 +237,12 @@ describe('M3.1 New Song & Song Properties Modal', () => {
     render(
       <>
         <TitleBar />
-        <LibraryPanel />
+        <SongsTab />
         <InspectorPanel />
       </>
     );
 
-    // FigCraft parity: LibraryPanel header & empty state have a single add-song button (no separate Import Song button)
+    // FigCraft parity: SongsTab header & empty state have a single add-song button (no separate Import Song button)
     expect(screen.queryByRole('button', { name: /Import Song/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^New Song$/ }));
@@ -326,7 +326,7 @@ describe('M3.1 New Song & Song Properties Modal', () => {
 
     render(
       <>
-        <LibraryPanel />
+        <SongsTab />
         <InspectorPanel />
       </>
     );

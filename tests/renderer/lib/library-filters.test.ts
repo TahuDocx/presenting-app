@@ -8,7 +8,8 @@ import {
   RECENT_SONG_LIMIT,
   collectSongCollections,
   collectSongTags,
-  filterSongs
+  filterSongs,
+  formatLastUsed
 } from '../../../src/renderer/model/data/library-filters';
 import type { SongSummary } from '../../../src/shared/types';
 
@@ -86,5 +87,21 @@ describe('renderer/model/data/library-filters', () => {
     expect(recent).toHaveLength(RECENT_SONG_LIMIT);
     expect(recent[0].slug).toBe(`s-${RECENT_SONG_LIMIT + 4}`);
     expect(many.map((item) => item.slug)).toEqual(before);
+  });
+
+  it('formats_last_used_as_today_yesterday_days_ago_or_short_date_in_local_time', () => {
+    const now = new Date(2026, 11, 12, 10, 30);
+    const at = (year: number, month: number, day: number, hour = 9): string =>
+      new Date(year, month, day, hour).toISOString();
+
+    expect(formatLastUsed(undefined, now)).toBe('—');
+    expect(formatLastUsed('not-a-date', now)).toBe('—');
+    expect(formatLastUsed(at(2026, 11, 12, 0), now)).toBe('Today');
+    expect(formatLastUsed(at(2026, 11, 12, 23), now)).toBe('Today');
+    expect(formatLastUsed(at(2026, 11, 11, 23), now)).toBe('Yesterday');
+    expect(formatLastUsed(at(2026, 11, 10), now)).toBe('2 days ago');
+    expect(formatLastUsed(at(2026, 11, 6), now)).toBe('6 days ago');
+    expect(formatLastUsed(at(2026, 11, 5), now)).toBe('Dec 5');
+    expect(formatLastUsed(at(2025, 11, 8), now)).toBe('Dec 8, 2025');
   });
 });

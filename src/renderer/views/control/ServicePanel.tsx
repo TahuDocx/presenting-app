@@ -356,7 +356,7 @@ export function ServicePanel() {
         <EmptyState
           icon={<IconList size={24} stroke={1.75} />}
           title="No service plan selected"
-          description="Create a service playlist or add items from Libraries, Bible, or Media."
+          description="Create a service playlist or add items from Songs, Bible, or Media."
           action={
             <Button
               size="sm"

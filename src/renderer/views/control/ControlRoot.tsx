@@ -1,7 +1,7 @@
 /**
  * renderer/views/control/ControlRoot -- Top-level Control Studio root window shell.
  * Layer: renderer/views/control  Rank: 6  (composes TitleBar, WorkspaceLayout, PanelRegistry, ToastHost, Modal, and stores)
- * Invariant: Initializes studio settings once on mount, registers all 10 core panels, and wires non-blocking error reporting.
+ * Invariant: Initializes studio settings once on mount, registers all 11 core panels, and wires non-blocking error reporting.
  */
 import IconClock from '@tabler/icons-react/icons/IconClock';
 import IconVolume from '@tabler/icons-react/icons/IconVolume';
@@ -22,12 +22,13 @@ import { Button, EmptyState, Modal, ToastHost } from '../ui';
 import { BibleTab } from './BibleTab';
 import { EditMode } from './EditMode';
 import { InspectorPanel } from './InspectorPanel';
-import { LibraryPanel } from './LibraryPanel';
 import { MediaTab } from './MediaTab';
+import { PresentationsTab } from './PresentationsTab';
 import { PreviewPanel } from './PreviewPanel';
 import { ServicePanel } from './ServicePanel';
 import { ShortcutsModal } from './ShortcutsModal';
 import { SlidesPanel } from './SlidesPanel';
+import { SongsTab } from './SongsTab';
 import { TemplatesTab } from './TemplatesTab';
 import { TitleBar } from './TitleBar';
 import { WorkspaceLayout } from './WorkspaceLayout';
@@ -62,15 +63,9 @@ function handleRootMouseClick(event: ReactMouseEvent<HTMLDivElement>): void {
 function buildStudioPanelRegistry(): PanelRegistry {
   return createPanelRegistry([
     {
-      id: 'library',
-      title: 'Libraries',
-      defaultZone: 'left-top',
-      render: () => <LibraryPanel />
-    },
-    {
       id: 'service',
       title: 'Service Plan',
-      defaultZone: 'left-bottom',
+      defaultZone: 'left',
       render: () => <ServicePanel />
     },
     {
@@ -90,6 +85,18 @@ function buildStudioPanelRegistry(): PanelRegistry {
       title: 'Inspector',
       defaultZone: 'right-bottom',
       render: () => <InspectorPanel />
+    },
+    {
+      id: 'songs',
+      title: 'Songs',
+      defaultZone: 'bottom-bin',
+      render: () => <SongsTab />
+    },
+    {
+      id: 'presentations',
+      title: 'Presentations',
+      defaultZone: 'bottom-bin',
+      render: () => <PresentationsTab />
     },
     {
       id: 'media',

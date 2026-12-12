@@ -15,7 +15,6 @@ import type {
   ImportSongInput,
   InspectorTabId,
   LibraryChange,
-  LibraryFilterKind,
   MediaClickBehavior,
   MediaItem,
   MediaTranscodeProgress,
@@ -191,7 +190,6 @@ export interface ControlStoreState {
   viewMode: 'grid' | 'list';
   inspectorTab: InspectorTabId;
   librarySearch: string;
-  libraryFilter: LibraryFilterKind;
   outputsOpen: OutputsOpenState;
   lastShortcut: string;
   statusMessage: string;
@@ -308,7 +306,6 @@ export interface ControlStoreState {
   setViewMode: (view_mode: 'grid' | 'list') => void;
   setInspectorTab: (tab: InspectorTabId) => void;
   setLibrarySearch: (query: string) => void;
-  setLibraryFilter: (filter: LibraryFilterKind) => void;
   setBottomTab: (tab: BottomBinTabId) => Promise<void>;
   toggleBottomBin: () => Promise<void>;
   setBottomBinCollapsed: (collapsed: boolean) => Promise<void>;
@@ -405,7 +402,6 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   viewMode: 'grid',
   inspectorTab: 'groups',
   librarySearch: '',
-  libraryFilter: 'all',
   outputsOpen: { ...INITIAL_OUTPUTS_OPEN },
   lastShortcut: 'None',
   statusMessage: 'Ready',
@@ -1985,10 +1981,6 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({ librarySearch: query });
   },
 
-  setLibraryFilter: (filter) => {
-    set({ libraryFilter: filter });
-  },
-
   setBottomTab: async (tab) => {
     const res = await useSettingsStore
       .getState()
@@ -2247,7 +2239,6 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       viewMode: 'grid',
       inspectorTab: 'groups',
       librarySearch: '',
-      libraryFilter: 'all',
       outputsOpen: { ...INITIAL_OUTPUTS_OPEN },
       lastShortcut: 'None',
       statusMessage: 'Ready',

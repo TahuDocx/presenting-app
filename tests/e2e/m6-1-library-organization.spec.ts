@@ -90,7 +90,7 @@ test.describe('M6.1 Library Organization & Folder Watcher', () => {
     const launched = await launchIsolatedApp(tmp_dir);
     active_app = launched.app;
     const page = launched.page;
-    const library = page.getByTestId('panel-library');
+    const library = page.getByTestId('bottom-panel-songs');
     const pills = library.getByTestId('library-smart-filters');
 
     await expect(library.getByTestId('library-song-amazing-grace')).toBeVisible();
@@ -111,15 +111,15 @@ test.describe('M6.1 Library Organization & Folder Watcher', () => {
     await expect(library.getByTestId('library-song-amazing-grace')).toBeVisible();
 
     // Presenting a song records lastPresentedAt and lists it under Recent.
-    await library.getByTestId('library-song-living-hope').getByRole('button').dblclick();
+    await library.getByTestId('library-song-living-hope').getByRole('button', { name: 'Living Hope', exact: true }).dblclick();
     await expect.poll(() => readLastPresentedAt(tmp_dir, 'living-hope')).toBeTruthy();
-    await pills.getByRole('button', { name: 'Recent' }).click();
+    await library.getByTestId('library-smart-recent').click();
     await expect(library.getByTestId('library-song-living-hope')).toBeVisible();
     await expect(library.getByTestId('library-song-amazing-grace')).toHaveCount(0);
     await pills.getByRole('button', { name: 'All' }).click();
 
     // External edit of the open song reloads the library and the open deck.
-    await library.getByTestId('library-song-amazing-grace').getByRole('button').click();
+    await library.getByTestId('library-song-amazing-grace').getByRole('button', { name: 'Amazing Grace', exact: true }).click();
     await expect(page.getByTestId('panel-slides')).toContainText(
       'Amazing grace how sweet the sound'
     );

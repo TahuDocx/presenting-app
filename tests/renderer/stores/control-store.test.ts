@@ -160,12 +160,11 @@ describe('useControlStore', () => {
     });
   });
 
-  it('updates_mode_viewMode_inspectorTab_search_filter_outputs_and_shortcut', () => {
+  it('updates_mode_viewMode_inspectorTab_search_outputs_and_shortcut', () => {
     useControlStore.getState().setMode('edit');
     useControlStore.getState().setViewMode('list');
     useControlStore.getState().setInspectorTab('overlays');
     useControlStore.getState().setLibrarySearch('grace');
-    useControlStore.getState().setLibraryFilter('song');
     useControlStore.getState().toggleOutputWindow('output');
     useControlStore.getState().setLastShortcut('Ctrl+Shift+O');
 
@@ -174,7 +173,6 @@ describe('useControlStore', () => {
     expect(state.viewMode).toBe('list');
     expect(state.inspectorTab).toBe('overlays');
     expect(state.librarySearch).toBe('grace');
-    expect(state.libraryFilter).toBe('song');
     expect(state.outputsOpen).toEqual({ output: true, stage: false, confidence: false });
     expect(state.lastShortcut).toBe('Ctrl+Shift+O');
   });

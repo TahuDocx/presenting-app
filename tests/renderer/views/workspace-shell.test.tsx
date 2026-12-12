@@ -1,9 +1,9 @@
 /**
  * tests/renderer/views/workspace-shell -- Unit & component tests for M1 Studio Shell, TitleBar, PanelRegistry, Inspector, BottomBin, and WorkspaceLayout.
  * Layer: tests/renderer  Rank: test  (TDD suite written before M1 shell implementation)
- * Invariant: Verifies all 10 core panels register, modes/tabs/theme/splitters work, and forced IPC error surfaces a non-blocking toast.
+ * Invariant: Verifies all 11 core panels register, modes/tabs/theme/splitters work, and forced IPC error surfaces a non-blocking toast.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PresenterBridge } from '../../../src/shared/ipc';
@@ -140,31 +140,32 @@ describe('M1 Studio Shell & PanelRegistry', () => {
     useOutputStore.getState().resetOutput();
   });
 
-  it('registers_all_10_core_panels_in_PanelRegistry', () => {
+  it('registers_all_11_core_panels_in_PanelRegistry', () => {
     const registry = createPanelRegistry(
       ALL_PANEL_IDS.map((id) => ({
         id,
         title: id.toUpperCase(),
         defaultZone:
-          id === 'library'
-            ? 'left-top'
-            : id === 'service'
-              ? 'left-bottom'
-              : id === 'slides'
-                ? 'center'
-                : id === 'preview'
-                  ? 'right-top'
-                  : id === 'inspector'
-                    ? 'right-bottom'
-                    : 'bottom-bin',
+          id === 'service'
+            ? 'left'
+            : id === 'slides'
+              ? 'center'
+              : id === 'preview'
+                ? 'right-top'
+                : id === 'inspector'
+                  ? 'right-bottom'
+                  : 'bottom-bin',
         render: () => <div data-testid={`panel-${id}`}>{id}</div>
       }))
     );
 
-    expect(ALL_PANEL_IDS).toHaveLength(10);
+    expect(ALL_PANEL_IDS).toHaveLength(11);
+    expect(ALL_PANEL_IDS).not.toContain('library');
     expect(registry.hasAllCorePanels()).toBe(true);
-    expect(registry.list()).toHaveLength(10);
+    expect(registry.list()).toHaveLength(11);
     expect(registry.listByZone('bottom-bin').map((p) => p.id)).toEqual([
+      'songs',
+      'presentations',
       'media',
       'bible',
       'audio',
@@ -228,6 +229,19 @@ describe('M1 Studio Shell & PanelRegistry', () => {
 
     const bin = screen.getByTestId('bottom-bin');
     expect(bin).toHaveAttribute('data-collapsed', 'false');
+    expect(screen.getByTestId('bottom-panel-songs')).toBeInTheDocument();
+    expect(
+      within(bin)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent)
+    ).toEqual(['Songs', 'Presentations', 'Media', 'Bible', 'Audio', 'Templates', 'Timers']);
+
+    await user.click(screen.getByRole('tab', { name: 'Presentations' }));
+    expect(screen.getByTestId('bottom-panel-presentations')).toHaveTextContent(
+      'No presentations yet'
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'Media' }));
     expect(screen.getByTestId('bottom-panel-media')).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Bible' }));
@@ -241,6 +255,29 @@ describe('M1 Studio Shell & PanelRegistry', () => {
     await user.click(screen.getByTestId('bottom-bin-toggle'));
     expect(useSettingsStore.getState().machine.workspaceLayout.bottomBinCollapsed).toBe(false);
     expect(screen.getByTestId('bottom-panel-bible')).toBeInTheDocument();
+  });
+
+  it('mounts_v2_layout_with_full_height_ServicePanel_top_left_and_full_width_BottomBin', () => {
+    render(<ControlRoot />);
+
+    const workspace = screen.getByTestId('studio-workspace');
+    const top_row = screen.getByTestId('studio-top-row');
+    const bottom_bin = screen.getByTestId('bottom-bin');
+
+    // BottomBin sits under the whole top row as a direct workspace child, never inside the center column.
+    expect(top_row.parentElement).toBe(workspace);
+    expect(bottom_bin.parentElement).toBe(workspace);
+    expect(top_row.contains(bottom_bin)).toBe(false);
+
+    // Left column holds only the Service Plan (first column of the top row); no Library/Service splitter remains.
+    const left_column = screen.getByTestId('studio-left-column');
+    expect(top_row.firstElementChild).toBe(left_column);
+    expect(left_column.contains(screen.getByTestId('panel-service'))).toBe(true);
+    expect(left_column.contains(screen.getByTestId('bottom-panel-songs'))).toBe(false);
+    expect(
+      screen.queryByRole('separator', { name: 'Resize Library and Service panels' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('separator', { name: 'Resize Bottom Bin' })).toBeInTheDocument();
   });
 
   it('renders_TitleBar_macOS_inset_vs_Windows_window_buttons', async () => {

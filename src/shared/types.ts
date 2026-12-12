@@ -33,11 +33,16 @@ export type WindowKind = 'control' | 'output' | 'stage' | 'confidence';
 
 export type StudioMode = 'show' | 'edit' | 'stage';
 
-export type BottomBinTabId = 'media' | 'bible' | 'audio' | 'templates' | 'timers';
+export type BottomBinTabId =
+  | 'songs'
+  | 'presentations'
+  | 'media'
+  | 'bible'
+  | 'audio'
+  | 'templates'
+  | 'timers';
 
 export type InspectorTabId = 'groups' | 'metadata' | 'overlays';
-
-export type LibraryFilterKind = 'all' | 'song' | 'presentation';
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error';
 
@@ -65,7 +70,7 @@ export const DEFAULT_WORKSPACE_LAYOUT: WorkspaceLayoutState = {
   previewTopPct: 52,
   bottomBinHeightPx: 256,
   bottomBinCollapsed: false,
-  activeBottomTab: 'media'
+  activeBottomTab: 'songs'
 };
 
 export type MediaClickBehavior = 'singlePreviewDoubleShow' | 'singleClickShow';

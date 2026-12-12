@@ -54,16 +54,18 @@ test.describe('M4 Bible Bin & Bundled SQLite FTS5 Bibles', () => {
     expect(fs.existsSync(path.join(tmp_dir, 'bibles', 'kjv.sqlite'))).toBe(true);
     expect(fs.existsSync(path.join(tmp_dir, 'bibles', 'web.sqlite'))).toBe(true);
 
-    // 2) Confirm BottomBin is docked inside center column (between Left and Right panels) and list rows are not squashed
+    // 2) M9.1: BottomBin spans under the Left and Right panels (full width) and list rows are not squashed
     const bottom_bin_box = await page.getByTestId('bottom-bin').boundingBox();
-    const left_box = await page.getByTestId('panel-library').boundingBox();
+    const left_box = await page.getByTestId('panel-service').boundingBox();
     const right_box = await page.getByTestId('panel-preview').boundingBox();
     expect(bottom_bin_box).not.toBeNull();
     expect(left_box).not.toBeNull();
     expect(right_box).not.toBeNull();
     if (bottom_bin_box && left_box && right_box) {
-      expect(bottom_bin_box.x).toBeGreaterThanOrEqual(left_box.x + left_box.width - 1);
-      expect(bottom_bin_box.x + bottom_bin_box.width).toBeLessThanOrEqual(right_box.x + 1);
+      expect(bottom_bin_box.x).toBeLessThanOrEqual(left_box.x + 1);
+      expect(bottom_bin_box.x + bottom_bin_box.width).toBeGreaterThanOrEqual(
+        right_box.x + right_box.width - 1
+      );
     }
 
     // Open Bottom Bin Bible tab -> verify KJV + WEB translations loaded and rows have full height (>= 22px)

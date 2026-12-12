@@ -1,7 +1,7 @@
 /**
- * tests/renderer/views/songs-library -- Component & store integration tests for M3 LibraryPanel, ImportSongModal, .txt drop, ContextMenu, and persisted section recoloring.
+ * tests/renderer/views/songs-library -- Component & store integration tests for M3 SongsTab, ImportSongModal, .txt drop, ContextMenu, and persisted section recoloring.
  * Layer: tests/renderer  Rank: test  (TDD suite written before Wave 2 UI implementation)
- * Invariant: Exercises zero raw HTML controls inside LibraryPanel/ImportSongModal, confirmOnDelete guard, corrupt song skip toast, and IPC round-trips.
+ * Invariant: Exercises zero raw HTML controls inside SongsTab/ImportSongModal, confirmOnDelete guard, corrupt song skip toast, and IPC round-trips.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -26,7 +26,7 @@ import {
 } from '../../../src/renderer/model/stores/settings-store';
 import { useToastsStore } from '../../../src/renderer/model/stores/toasts-store';
 import { InspectorPanel } from '../../../src/renderer/views/control/InspectorPanel';
-import { LibraryPanel } from '../../../src/renderer/views/control/LibraryPanel';
+import { SongsTab } from '../../../src/renderer/views/control/SongsTab';
 import { SlidesPanel } from '../../../src/renderer/views/control/SlidesPanel';
 import { ToastHost } from '../../../src/renderer/views/ui';
 
@@ -247,7 +247,7 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
     useOutputStore.getState().resetOutput();
   });
 
-  it('loads_filters_presents_and_flags_corrupt_songs_in_LibraryPanel', async () => {
+  it('loads_filters_presents_and_flags_corrupt_songs_in_SongsTab', async () => {
     const user = userEvent.setup();
     const song_1 = makeStoredSong(
       'kasih-bapa',
@@ -266,7 +266,7 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
 
     render(
       <>
-        <LibraryPanel />
+        <SongsTab />
         <SlidesPanel />
       </>
     );
@@ -279,7 +279,7 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
     expect(useToastsStore.getState().toasts[0]?.tone).toBe('warning');
 
     // Click row -> loads into SlidesPanel with default start Blank slide (index 0) and stripped lyric slide (index 1)
-    await user.click(within(song_row).getByRole('button'));
+    await user.click(within(song_row).getByRole('button', { name: 'Kasih Bapa' }));
     await waitFor(() => {
       expect(useControlStore.getState().activeSongSlug).toBe('kasih-bapa');
     });
@@ -306,7 +306,7 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
 
     render(
       <>
-        <LibraryPanel />
+        <SongsTab />
         <SlidesPanel />
       </>
     );
@@ -333,7 +333,7 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
     expect(screen.getByTestId('slide-card-1')).toBeInTheDocument();
 
     // Drag-and-drop .txt file opens unified NewSongModal prefilled with filename fallback
-    const drop_zone = screen.getByTestId('panel-library');
+    const drop_zone = screen.getByTestId('bottom-panel-songs');
     const txt_file = new File(['[Reff]\nDropped line 1\nDropped line 2'], 'Dropped Grace.txt', {
       type: 'text/plain'
     });
@@ -370,7 +370,7 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
 
     render(
       <>
-        <LibraryPanel />
+        <SongsTab />
         <SlidesPanel />
         <InspectorPanel />
         <ToastWrapper />

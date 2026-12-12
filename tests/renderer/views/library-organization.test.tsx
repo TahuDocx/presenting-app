@@ -1,6 +1,6 @@
 /**
  * tests/renderer/views/library-organization -- Component tests for M6.1 Library smart filters, collections, and live reload.
- * Layer: tests/renderer  Rank: test  (LibraryPanel pills/Collections/submenu, ControlRoot `library:changed` subscription)
+ * Layer: tests/renderer  Rank: test  (SongsTab pills/Collections/submenu, ControlRoot `library:changed` subscription)
  * Invariant: Filters narrow the visible song rows only; collection edits persist through control-store IPC.
  */
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -20,7 +20,7 @@ import { useOutputStore } from '../../../src/renderer/model/stores/output-store'
 import { useSettingsStore } from '../../../src/renderer/model/stores/settings-store';
 import { useToastsStore } from '../../../src/renderer/model/stores/toasts-store';
 import { ControlRoot } from '../../../src/renderer/views/control/ControlRoot';
-import { LibraryPanel } from '../../../src/renderer/views/control/LibraryPanel';
+import { SongsTab } from '../../../src/renderer/views/control/SongsTab';
 
 beforeAll(() => {
   if (!Element.prototype.hasPointerCapture) {
@@ -126,16 +126,16 @@ describe('M6.1 library organization (views)', () => {
     useControlStore.setState({ songs: SONGS });
   });
 
-  it('filters_rows_by_all_recent_flagged_and_tag_pills', async () => {
+  it('filters_rows_by_tag_pills_and_sidebar_recent_flagged_lists', async () => {
     const user = userEvent.setup();
-    render(<LibraryPanel />);
+    render(<SongsTab />);
 
     const pills = screen.getByTestId('library-smart-filters');
     expect(
       within(pills)
         .getAllByRole('button')
         .map((pill) => pill.textContent)
-    ).toEqual(['All', 'Recent', 'Flagged', 'Easter', 'Hymn']);
+    ).toEqual(['All', 'Easter', 'Hymn']);
     expect(visibleSlugs()).toEqual([
       'amazing-grace',
       'broken-song',
@@ -150,10 +150,11 @@ describe('M6.1 library organization (views)', () => {
       'true'
     );
 
-    await user.click(within(pills).getByRole('button', { name: 'Recent' }));
+    await user.click(screen.getByTestId('library-smart-recent'));
     expect(visibleSlugs()).toEqual(['goodness-of-god', 'amazing-grace']);
+    expect(screen.getByTestId('library-smart-recent')).toHaveAttribute('aria-pressed', 'true');
 
-    await user.click(within(pills).getByRole('button', { name: 'Flagged' }));
+    await user.click(screen.getByTestId('library-smart-flagged'));
     expect(visibleSlugs()).toEqual(['broken-song']);
 
     await user.click(within(pills).getByRole('button', { name: 'All' }));
@@ -162,7 +163,7 @@ describe('M6.1 library organization (views)', () => {
 
   it('lists_collections_with_counts_and_toggles_a_collection_filter', async () => {
     const user = userEvent.setup();
-    render(<LibraryPanel />);
+    render(<SongsTab />);
 
     const sunday = screen.getByTestId('library-collection-Sunday Worship');
     expect(sunday).toHaveTextContent('Sunday Worship');
@@ -179,7 +180,7 @@ describe('M6.1 library organization (views)', () => {
 
   it('adds_a_song_to_an_existing_or_new_collection_from_the_row_menu', async () => {
     const user = userEvent.setup();
-    render(<LibraryPanel />);
+    render(<SongsTab />);
 
     fireEvent.contextMenu(screen.getByTestId('library-song-living-hope'));
     const menu = await screen.findByRole('menu');

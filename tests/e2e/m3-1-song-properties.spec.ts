@@ -52,10 +52,10 @@ test.describe('M3.1 New Song & Song Properties', () => {
 
     // 1) Click single 'New Song' button in Libraries -> fill title, maxLinesPerSlide=3, and details in ONE modal
     await expect(
-      page.getByTestId('panel-library').getByRole('button', { name: /Import Song/i })
+      page.getByTestId('bottom-panel-songs').getByRole('button', { name: /Import Song/i })
     ).toHaveCount(0);
     await page
-      .getByTestId('panel-library')
+      .getByTestId('bottom-panel-songs')
       .getByRole('button', { name: 'New Song', exact: true })
       .click();
 
