@@ -1517,3 +1517,24 @@ rst.
 - **Why the Gap:** Operator confirms live appearance before committing.
 - **Positives / What Went Well:** Real-Chromium bounding-box checks directly reproduced and verified both CSS layout invariants (`min-width: 120px` slider overflow and fixed-height select wrapping).
 - **Next Steps:** Operator checks both fixes visually in `npm run dev`.
+
+
+### 2026-12-12 11:02 +07:00 — Plan & FigCraft Design for M9.1 Workspace Layout v2 (Pending Evaluation)
+- **Date & Time:** 2026-12-12 11:02 +07:00
+- **Category:** Decision, Add, Docs
+- **Feature / Function:** `M9.1` Workspace Layout v2 (`design/presenting-app.figcraft`, `PLAN.md`, `PHASES.md`, `DESIGN.md`)
+- **Problem / Request:** Operator requested adding a layout redesign to the plan and authoring a FigCraft design first for evaluation before implementation: move `Service Plan` to top-left, put `Songs` and `Presentations` as two separate tabs in the bottom panel, and make the `Media`/bottom bin span full width left-to-right.
+- **Goal:** Capture the confirmed layout architecture in `PLAN.md` / `PHASES.md` / `DESIGN.md` and create visually verified `1440×900` dark-token evaluation frames in `design/presenting-app.figcraft` (`04 Screens`) without touching app code yet.
+- **Details:**
+  - Confirmed trade-offs and layout choices with operator: Top-Left = full-height `Service Plan`; Center = `SlidesGrid`; Right = `Live Preview` + compact scrollable `Inspector`; Bottom = 100% full-width edge-to-edge `BottomBin` with tabs `Songs · Presentations · Media · Bible · Audio · Templates · Timers`.
+  - Authored 3 new `1440×900` frames on `04 Screens` in `design/presenting-app.figcraft` using semantic `$var` tokens (`y = 3400` row, preserving all existing v1 frames intact):
+    - `#4441` `Control — Show Mode v2 (Media Full-Width)`: 10-item Top-Left `SERVICE PLAN`, unobstructed 12-slide `SlidesGrid`, `LIVE PREVIEW` + switched `Groups`, edge-to-edge `Media` bin (`PLAYLISTS` | 5×2 16:9 media grid | `PREVIEW · 1×` + `Show Live` / `+ Add to Service`).
+    - `#4887` `Control — Show Mode v2 (Songs Tab)`: `COLLECTIONS` sidebar + wide multi-column Songs browser (`TITLE · AUTHOR · KEY · TAGS · SLIDES · LAST USED · ACTION`) + search + tag pills + `+ New Song`.
+    - `#5333` `Control — Show Mode v2 (Presentations Tab)`: `COLLECTIONS` sidebar + search + tag pills + `+ Quick Slide` / `+ New Presentation` + 5-column 16:9 Presentation Deck card grid.
+  - Exported all 3 frames via `figcraft-cli export` and visually verified each PNG (`v2-media.png`, `v2-songs.png`, `v2-presentations.png`), fixing default white container fills, `Songs` column overflow, `PreviewStage` height, and `Worship` tag/sidebar width before handoff.
+  - Added `M9.1 — Workspace Layout v2` to `docs/specs/PLAN.md`, `docs/specs/PHASES.md`, and `docs/specs/DESIGN.md`.
+  - **Files touched:** `design/presenting-app.figcraft`, `docs/specs/{PLAN,PHASES,DESIGN}.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Implementation intentionally deferred until operator evaluates the FigCraft frames and approves implementing `M9.1`; `1280×720` compact right-column Inspector scrolling behavior will be verified when implementing `M9.1`.
+- **Why the Gap:** Operator requested FigCraft evaluation first before any code changes.
+- **Positives / What Went Well:** Visual inspection of exported PNGs caught FigCraft's default white `#FFFFFF` fill on new container frames and a substring `node.find` width leak on `Worship` before showing the design to the operator.
+- **Next Steps:** Operator inspects frames `#4441`, `#4887`, `#5333` in `design/presenting-app.figcraft` (or the exported PNGs) and gives approval/feedback before implementing `M9.1`.
