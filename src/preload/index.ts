@@ -20,6 +20,7 @@ import type {
   ServicePlaylist,
   ShortcutArrowPreset,
   ShortcutsConfig,
+  Template,
   UpdateSongPropertiesInput,
   WindowsOpenState
 } from '../shared/types';
@@ -123,6 +124,11 @@ const bridge: PresenterBridge = {
   savePlaylist: (playlist: ServicePlaylist) =>
     ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_SAVE, playlist),
   deletePlaylist: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_DELETE, id),
+  listTemplates: () => ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_LIST),
+  readTemplate: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_READ, id),
+  saveTemplate: (template: Template) => ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_SAVE, template),
+  duplicateTemplate: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_DUPLICATE, id),
+  deleteTemplate: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_DELETE, id),
   broadcastOutput: (state: OutputState) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_BROADCAST, state),
   getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET),
   onOutputState: (listener: (state: OutputState) => void) => {

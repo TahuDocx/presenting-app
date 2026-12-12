@@ -2185,6 +2185,13 @@
   padding: var(--spacing-24);
 }
 
+.studio-mode-shell--full {
+  align-items: stretch;
+  justify-content: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+
 /* Error Log Modal list */
 .studio-error-log-list {
   display: flex;

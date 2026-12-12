@@ -25,6 +25,7 @@ import { watchLibraryFolder } from './infra/watcher';
 import { createOutputWindowManager } from './infra/output-window';
 import { registerWindowsIpc } from './ipc/windows';
 import { registerSongsIpc } from './ipc/songs';
+import { registerTemplatesIpc } from './ipc/templates';
 import { ensureBundledBibles } from './services/bible';
 import { getRegisteredMediaFilePaths } from './services/media';
 
@@ -154,6 +155,7 @@ if (!has_single_instance_lock) {
     registerBibleIpc(app_state, onIpcError);
     registerMediaIpc(app_state, onIpcError);
     registerPlaylistsIpc(app_state, onIpcError);
+    registerTemplatesIpc(app_state, onIpcError);
 
     ipcMain.handle(IPC_CHANNELS.APP_INFO, () =>
       handleIpc<AppInfo>(

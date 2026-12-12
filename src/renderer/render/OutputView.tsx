@@ -13,6 +13,7 @@ import type {
   TextStyle,
   TimerState
 } from '../../shared/types';
+import { computeAutoFitFontSize, createTextWidthMeasurer } from './autofit';
 import { diffOutputState } from './output-diff';
 
 export interface OutputViewProps {
@@ -175,19 +176,76 @@ function useCrossDissolve(
   };
 }
 
-function buildTextStyle(style: TextStyle): CSSProperties {
+function buildTextStyle(style: TextStyle, resolved_font_size?: number): CSSProperties {
   return {
     fontFamily: style.fontFamily ?? 'Inter, system-ui, sans-serif',
-    fontSize: style.fontSize ?? 64,
+    fontSize: resolved_font_size ?? style.fontSize ?? 64,
     fontWeight: style.fontWeight ?? 600,
     color: style.color ?? '#FFFFFF',
     textAlign: style.align ?? 'center',
     lineHeight: style.lineHeight ?? 1.25,
     textShadow: style.shadow,
     WebkitTextStroke: style.stroke,
+    paintOrder: style.stroke ? 'stroke fill' : undefined,
     textTransform: style.uppercase ? 'uppercase' : undefined,
     padding: style.padding ?? 0
   };
+}
+
+function resolveElementFontSize(
+  el: LayoutElement,
+  state: OutputState,
+  box_width_px: number,
+  box_height_px: number
+): number {
+  const base_size = el.style.fontSize ?? 64;
+  if (!el.style.autoShrink) {
+    return base_size;
+  }
+
+  let lines: string[] = [];
+  let extra_height_px = 0;
+  let gap_px = 0;
+
+  if (el.type === 'content') {
+    if (state.content.verseSpans && state.content.verseSpans.length > 0) {
+      lines = state.content.verseSpans.map((span) =>
+        span.verseNumber !== undefined ? `${span.verseNumber} ${span.text}` : span.text
+      );
+    } else {
+      lines = state.content.lines;
+    }
+    if (state.content.reference) {
+      extra_height_px = base_size * 0.5 * 1.6;
+    }
+    gap_px = 12;
+  } else if (el.type === 'text') {
+    lines = el.text ? el.text.split('\n') : [];
+  } else if (el.type === 'copyright') {
+    const text = state.content.copyright ?? el.text ?? '';
+    lines = text ? text.split('\n') : [];
+  } else {
+    return base_size;
+  }
+
+  if (lines.length === 0) {
+    return base_size;
+  }
+
+  const font_family = el.style.fontFamily ?? 'Inter, system-ui, sans-serif';
+  const font_weight = el.style.fontWeight ?? 600;
+  return computeAutoFitFontSize({
+    lines,
+    boxWidthPx: box_width_px,
+    boxHeightPx: box_height_px,
+    maxFontSizePx: base_size,
+    minFontSizePx: el.style.minSize ?? 16,
+    lineHeight: el.style.lineHeight ?? 1.25,
+    paddingPx: el.style.padding ?? 0,
+    gapPx: gap_px,
+    extraHeightPx: extra_height_px,
+    measureTextWidth: createTextWidthMeasurer(font_family, font_weight, Boolean(el.style.uppercase))
+  });
 }
 
 function formatTimerLabel(timer: TimerState): string {
@@ -277,9 +335,12 @@ function renderLayoutElement(
   state: OutputState,
   is_thumbnail: boolean,
   mute_media: boolean,
-  is_outgoing: boolean
+  is_outgoing: boolean,
+  box_width_px: number,
+  box_height_px: number
 ) {
-  const text_style = buildTextStyle(el.style);
+  const fitted_font_size = resolveElementFontSize(el, state, box_width_px, box_height_px);
+  const text_style = buildTextStyle(el.style, fitted_font_size);
 
   switch (el.type) {
     case 'content':
@@ -428,28 +489,34 @@ function renderForegroundElements(
   slot_state: OutputState,
   is_thumbnail: boolean,
   mute_media: boolean,
-  is_outgoing: boolean
+  is_outgoing: boolean,
+  stage_width: number,
+  stage_height: number
 ): ReactNode {
   const elements = (slot_state.content.elements ?? slot_state.template.elements)
     .filter((el) => el.isBackground !== true)
     .sort((a, b) => a.z - b.z);
-  return elements.map((el) => (
-    <div
-      key={el.id}
-      style={{
-        position: 'absolute',
-        left: el.x * STAGE_WIDTH,
-        top: el.y * STAGE_HEIGHT,
-        width: el.w * STAGE_WIDTH,
-        height: el.h * STAGE_HEIGHT,
-        zIndex: el.z,
-        opacity: el.opacity ?? 1,
-        transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined
-      }}
-    >
-      {renderLayoutElement(el, slot_state, is_thumbnail, mute_media, is_outgoing)}
-    </div>
-  ));
+  return elements.map((el) => {
+    const box_w = el.w * stage_width;
+    const box_h = el.h * stage_height;
+    return (
+      <div
+        key={el.id}
+        style={{
+          position: 'absolute',
+          left: el.x * stage_width,
+          top: el.y * stage_height,
+          width: box_w,
+          height: box_h,
+          zIndex: el.z,
+          opacity: el.opacity ?? 1,
+          transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined
+        }}
+      >
+        {renderLayoutElement(el, slot_state, is_thumbnail, mute_media, is_outgoing, box_w, box_h)}
+      </div>
+    );
+  });
 }
 
 function renderMessageBar(slot_state: OutputState): ReactNode {
@@ -897,6 +964,13 @@ export function OutputView({
   const bg_outgoing_opacity =
     bg_outgoing_mode === 'fade-out' && bg_transition.incomingReady ? 0 : 1;
 
+  // Title-safe inset (`safeAreaPct`, 0..15%) shrinks foreground layers while backgrounds remain full-bleed.
+  const safe_area_pct = Math.min(15, Math.max(0, state.safeAreaPct ?? 0));
+  const safe_inset_x = (safe_area_pct / 100) * STAGE_WIDTH;
+  const safe_inset_y = (safe_area_pct / 100) * STAGE_HEIGHT;
+  const content_stage_w = STAGE_WIDTH - safe_inset_x * 2;
+  const content_stage_h = STAGE_HEIGHT - safe_inset_y * 2;
+
   return (
     <div
       ref={container_ref}
@@ -929,7 +1003,10 @@ export function OutputView({
           data-layer="background"
           style={{
             position: 'absolute',
-            inset: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
             zIndex: 0,
             backgroundColor: '#000000'
           }}
@@ -1015,35 +1092,43 @@ export function OutputView({
           )}
         </div>
 
-        {/* Layer 2: Content (slide backgrounds are static; foreground cross-dissolves) */}
+        {/* Layer 2: Content (slide backgrounds are static; foreground cross-dissolves inside title-safe bounds) */}
         <div
           data-layer="content"
+          data-safe-area-pct={String(safe_area_pct)}
           style={{
             position: 'absolute',
-            inset: 0,
+            left: safe_inset_x,
+            top: safe_inset_y,
+            width: content_stage_w,
+            height: content_stage_h,
             zIndex: 1,
             pointerEvents: 'none'
           }}
         >
           {shows_stage && !state.cleared.content && slide_bg_elements.length > 0 && (
             <div style={{ position: 'absolute', inset: 0, zIndex: 0 }}>
-              {slide_bg_elements.map((el) => (
-                <div
-                  key={`slide-bg-${layer_keys.slideBg}-${el.src ?? el.id}-${slide_bg_occurrence++}`}
-                  style={{
-                    position: 'absolute',
-                    left: el.x * STAGE_WIDTH,
-                    top: el.y * STAGE_HEIGHT,
-                    width: el.w * STAGE_WIDTH,
-                    height: el.h * STAGE_HEIGHT,
-                    zIndex: el.z,
-                    opacity: el.opacity ?? 1,
-                    transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined
-                  }}
-                >
-                  {renderLayoutElement(el, state, is_thumbnail, mute_media, false)}
-                </div>
-              ))}
+              {slide_bg_elements.map((el) => {
+                const box_w = el.w * content_stage_w;
+                const box_h = el.h * content_stage_h;
+                return (
+                  <div
+                    key={`slide-bg-${layer_keys.slideBg}-${el.src ?? el.id}-${slide_bg_occurrence++}`}
+                    style={{
+                      position: 'absolute',
+                      left: el.x * content_stage_w,
+                      top: el.y * content_stage_h,
+                      width: box_w,
+                      height: box_h,
+                      zIndex: el.z,
+                      opacity: el.opacity ?? 1,
+                      transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined
+                    }}
+                  >
+                    {renderLayoutElement(el, state, is_thumbnail, mute_media, false, box_w, box_h)}
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -1062,7 +1147,9 @@ export function OutputView({
                 content_dissolve.outgoing.payload,
                 is_thumbnail,
                 mute_media,
-                true
+                true,
+                content_stage_w,
+                content_stage_h
               )}
             </div>
           )}
@@ -1077,7 +1164,14 @@ export function OutputView({
                 ...fadeStyle(content_dissolve.activeOpacity, transition_duration_ms)
               }}
             >
-              {renderForegroundElements(state, is_thumbnail, mute_media, false)}
+              {renderForegroundElements(
+                state,
+                is_thumbnail,
+                mute_media,
+                false,
+                content_stage_w,
+                content_stage_h
+              )}
             </div>
           )}
         </div>
@@ -1087,7 +1181,10 @@ export function OutputView({
           data-layer="message"
           style={{
             position: 'absolute',
-            inset: 0,
+            left: safe_inset_x,
+            top: safe_inset_y,
+            width: content_stage_w,
+            height: content_stage_h,
             zIndex: 2,
             pointerEvents: 'none'
           }}
@@ -1127,7 +1224,10 @@ export function OutputView({
           data-layer="overlays"
           style={{
             position: 'absolute',
-            inset: 0,
+            left: safe_inset_x,
+            top: safe_inset_y,
+            width: content_stage_w,
+            height: content_stage_h,
             zIndex: 3,
             pointerEvents: 'none'
           }}

@@ -30,6 +30,8 @@ import type {
   Settings,
   Song,
   SongListResult,
+  Template,
+  TemplateListResult,
   UpdateSongPropertiesInput,
   WindowsOpenState
 } from './types';
@@ -86,6 +88,11 @@ export const IPC_CHANNELS = {
   PLAYLISTS_CREATE: 'playlists:create',
   PLAYLISTS_SAVE: 'playlists:save',
   PLAYLISTS_DELETE: 'playlists:delete',
+  TEMPLATES_LIST: 'templates:list',
+  TEMPLATES_READ: 'templates:read',
+  TEMPLATES_SAVE: 'templates:save',
+  TEMPLATES_DUPLICATE: 'templates:duplicate',
+  TEMPLATES_DELETE: 'templates:delete',
   OUTPUT_BROADCAST: 'output:broadcast',
   OUTPUT_GET: 'output:get',
   OUTPUT_STATE: 'output:state'
@@ -164,6 +171,11 @@ export interface PresenterBridge {
   createPlaylist(name: string, items?: ServiceItem[]): Promise<IpcResult<ServicePlaylist>>;
   savePlaylist(playlist: ServicePlaylist): Promise<IpcResult<ServicePlaylist>>;
   deletePlaylist(id: string): Promise<IpcResult<void>>;
+  listTemplates(): Promise<IpcResult<TemplateListResult>>;
+  readTemplate(id: string): Promise<IpcResult<Template>>;
+  saveTemplate(template: Template): Promise<IpcResult<Template>>;
+  duplicateTemplate(id: string): Promise<IpcResult<Template>>;
+  deleteTemplate(id: string): Promise<IpcResult<void>>;
   broadcastOutput(state: OutputState): Promise<IpcResult<OutputState>>;
   getOutputState(): Promise<IpcResult<OutputState>>;
   onOutputState(listener: (state: OutputState) => void): () => void;

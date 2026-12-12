@@ -4,7 +4,6 @@
  * Invariant: Initializes studio settings once on mount, registers all 10 core panels, and wires non-blocking error reporting.
  */
 import IconClock from '@tabler/icons-react/icons/IconClock';
-import IconTemplate from '@tabler/icons-react/icons/IconTemplate';
 import IconVolume from '@tabler/icons-react/icons/IconVolume';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,6 +20,7 @@ import { useOutputStore } from '../../model/stores/output-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Button, EmptyState, Modal, ToastHost } from '../ui';
 import { BibleTab } from './BibleTab';
+import { EditMode } from './EditMode';
 import { InspectorPanel } from './InspectorPanel';
 import { LibraryPanel } from './LibraryPanel';
 import { MediaTab } from './MediaTab';
@@ -28,6 +28,7 @@ import { PreviewPanel } from './PreviewPanel';
 import { ServicePanel } from './ServicePanel';
 import { ShortcutsModal } from './ShortcutsModal';
 import { SlidesPanel } from './SlidesPanel';
+import { TemplatesTab } from './TemplatesTab';
 import { TitleBar } from './TitleBar';
 import { WorkspaceLayout } from './WorkspaceLayout';
 import { createPanelRegistry } from './panel-registry';
@@ -120,15 +121,7 @@ function buildStudioPanelRegistry(): PanelRegistry {
       id: 'templates',
       title: 'Templates',
       defaultZone: 'bottom-bin',
-      render: () => (
-        <div data-testid="bottom-panel-templates">
-          <EmptyState
-            icon={<IconTemplate size={24} stroke={1.75} />}
-            title="Templates Bin"
-            description="Reusable slide templates and style presets connect in M10."
-          />
-        </div>
-      )
+      render: () => <TemplatesTab />
     },
     {
       id: 'timers',
@@ -278,11 +271,8 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
 
       {mode === 'show' && <WorkspaceLayout panelRegistry={panel_registry} />}
       {mode === 'edit' && (
-        <main className="studio-mode-shell" data-testid="mode-view-edit">
-          <EmptyState
-            title="Edit Mode"
-            description="Template editor and Rich Slide Editor arrive in M9 and M23."
-          />
+        <main className="studio-mode-shell studio-mode-shell--full" data-testid="mode-view-edit">
+          <EditMode />
         </main>
       )}
       {mode === 'stage' && (

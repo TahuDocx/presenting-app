@@ -78,6 +78,28 @@ export type EndOfDeckAction = 'clear' | 'advance' | 'stop';
 
 export type SongEmptySlideMode = 'none' | 'start' | 'end' | 'both';
 
+export type TemplateContentType = 'song' | 'scripture' | 'presentation' | 'mediaText';
+
+export type DefaultTemplatesMap = Record<TemplateContentType, string>;
+
+export const DEFAULT_TEMPLATES_MAP: DefaultTemplatesMap = {
+  song: 'default-song',
+  scripture: 'default-scripture',
+  presentation: 'title-card',
+  mediaText: 'lower-third'
+};
+
+/** Offline presentation font families bundled in `resources/fonts/` (M0.2). */
+export const BUNDLED_FONT_FAMILIES = [
+  'Inter',
+  'Noto Sans',
+  'Lora',
+  'Playfair Display',
+  'Montserrat',
+  'Bebas Neue',
+  'JetBrains Mono'
+] as const;
+
 export interface MachineSettings extends SchemaVersioned {
   libraryFolder: string | null;
   lastPlaylistId?: string | null;
@@ -105,6 +127,7 @@ export interface LibrarySettings extends SchemaVersioned {
   accent: string;
   mediaFolder: string | null;
   logoMedia: string | null;
+  defaultTemplates: DefaultTemplatesMap;
   maxLinesPerSlide: number;
   defaultSongEmptySlide: SongEmptySlideMode;
   endOfDeckAction: EndOfDeckAction;
@@ -265,6 +288,17 @@ export interface Template extends SchemaVersioned {
   transition: TransitionSpec;
   showVerseNumbers?: boolean;
   elements: LayoutElement[];
+}
+
+export interface TemplateCorruptSummary {
+  id: string;
+  fileName: string;
+  message: string;
+}
+
+export interface TemplateListResult {
+  templates: Template[];
+  corrupt: TemplateCorruptSummary[];
 }
 
 export interface VerseSpan {
@@ -627,6 +661,8 @@ export interface OutputState {
   alert?: AlertState;
   props?: PropItem[];
   freeze?: boolean;
+  /** Title-safe inset percentage (`0..15`) applied to foreground layers while backgrounds stay full-bleed. */
+  safeAreaPct?: number;
   screenOverrides?: Record<string, ScreenOverride>;
   cleared: LayerClearedFlags;
   rev: number;
@@ -754,7 +790,8 @@ export function createInitialOutputState(
   background_priority: BackgroundPriority = 'slide',
   empty_background: BackgroundSpec | null = null,
   logo_media: BackgroundSpec | null = null,
-  idle_output: InitialOutputMode | null = 'black'
+  idle_output: InitialOutputMode | null = 'black',
+  safe_area_pct = 0
 ): OutputState {
   return {
     showState: 'program',
@@ -776,6 +813,7 @@ export function createInitialOutputState(
     },
     template: DEFAULT_TEMPLATE,
     timers: [],
+    safeAreaPct: safe_area_pct,
     cleared: {
       bg: false,
       content: false,

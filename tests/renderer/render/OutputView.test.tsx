@@ -761,4 +761,52 @@ describe('OutputView', () => {
     const thumb = render(<OutputView state={idle_logo} isThumbnail />);
     expect(thumb.container.querySelector('[data-testid="output-logo-layer"]')).toBeNull();
   });
+
+  it('auto_shrinks_overflowing_content_down_to_minSize_and_insets_foreground_by_safeAreaPct', () => {
+    const base = instant(createInitialOutputState('slide', null, null, null, 5));
+    const long_lines = Array.from(
+      { length: 8 },
+      () => 'For God so loved the world that He gave His only begotten Son'
+    );
+    const state: OutputState = {
+      ...base,
+      background: { kind: 'image', src: 'media://full-bleed.jpg', fit: 'cover' },
+      content: {
+        id: 'long-slide',
+        lines: long_lines,
+        elements: [
+          {
+            id: 'small-box',
+            type: 'content',
+            x: 0.1,
+            y: 0.2,
+            w: 0.4,
+            h: 0.25,
+            z: 1,
+            style: {
+              fontFamily: 'Inter, sans-serif',
+              fontSize: 64,
+              lineHeight: 1.25,
+              autoShrink: true,
+              minSize: 16
+            }
+          }
+        ]
+      }
+    };
+
+    const { container } = render(<OutputView state={state} />);
+    const content_lines = screen.getByTestId('output-content-lines');
+    const rendered_size = Number.parseFloat(content_lines.style.fontSize);
+    expect(rendered_size).toBeGreaterThanOrEqual(16);
+    expect(rendered_size).toBeLessThan(64);
+
+    // Safe area 5% insets content layer (left: 96px, top: 54px) while background remains full-bleed (inset: 0).
+    const content_layer = container.querySelector('[data-layer="content"]') as HTMLElement;
+    const bg_layer = container.querySelector('[data-layer="background"]') as HTMLElement;
+    expect(content_layer.getAttribute('data-safe-area-pct')).toBe('5');
+    expect(content_layer.style.left).toBe('96px');
+    expect(content_layer.style.top).toBe('54px');
+    expect(bg_layer.style.left).toBe('0px');
+  });
 });

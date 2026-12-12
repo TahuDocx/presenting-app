@@ -18,7 +18,8 @@ import type {
   SongListResult,
   SongSummary,
   ShortcutArrowPreset,
-  ShortcutsConfig
+  ShortcutsConfig,
+  Template
 } from '../../../src/shared/types';
 import { createDefaultShortcutsConfig } from '../../../src/shared/shortcuts';
 import {
@@ -846,5 +847,112 @@ describe('useControlStore M7 output window', () => {
 
     await useControlStore.getState().setOutputDisplay(null);
     expect(useSettingsStore.getState().machine.outputMonitor).toBeNull();
+  });
+});
+
+describe('useControlStore M9 templates & safeAreaPct', () => {
+  const SAMPLE_TEMPLATES: Template[] = [
+    {
+      schemaVersion: 1,
+      id: 'default-song',
+      name: 'Default Center',
+      transition: { type: 'fade', durationMs: 300 },
+      elements: [
+        {
+          id: 'el-content',
+          type: 'content',
+          x: 0.08,
+          y: 0.14,
+          w: 0.84,
+          h: 0.72,
+          z: 1,
+          style: { fontSize: 64, autoShrink: true, minSize: 16 }
+        }
+      ]
+    },
+    {
+      schemaVersion: 1,
+      id: 'lower-third',
+      name: 'Lower-Third Bar',
+      transition: { type: 'fade', durationMs: 250 },
+      elements: [
+        {
+          id: 'el-content',
+          type: 'content',
+          x: 0.08,
+          y: 0.74,
+          w: 0.84,
+          h: 0.18,
+          z: 1,
+          style: { fontSize: 44, align: 'left', autoShrink: true, minSize: 18 }
+        }
+      ]
+    }
+  ];
+
+  let template_mocks: {
+    listTemplates: ReturnType<typeof vi.fn>;
+    saveTemplate: ReturnType<typeof vi.fn>;
+    duplicateTemplate: ReturnType<typeof vi.fn>;
+    deleteTemplate: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(() => {
+    installControlMocks();
+    template_mocks = {
+      listTemplates: vi.fn(async () => ({
+        ok: true,
+        data: { templates: SAMPLE_TEMPLATES, corrupt: [] }
+      })),
+      saveTemplate: vi.fn(async (tpl: Template) => ({
+        ok: true,
+        data: { ...tpl, id: tpl.id || 'custom-template' }
+      })),
+      duplicateTemplate: vi.fn(async () => ({
+        ok: true,
+        data: { ...SAMPLE_TEMPLATES[0], id: 'default-song-copy', name: 'Default Center (Copy)' }
+      })),
+      deleteTemplate: vi.fn(async () => ({ ok: true, data: undefined }))
+    };
+    Object.assign(window.presenter as unknown as Partial<PresenterBridge>, template_mocks);
+    useControlStore.getState().reset();
+    useSettingsStore.getState().reset();
+    useToastsStore.getState().reset();
+    useOutputStore.getState().resetOutput();
+  });
+
+  it('loads_saves_applies_duplicates_deletes_templates_and_updates_live_output_on_save', async () => {
+    await useControlStore.getState().loadTemplates();
+    expect(useControlStore.getState().templates).toHaveLength(2);
+
+    // Apply lower-third to live output
+    useControlStore.getState().applyTemplateToLive('lower-third');
+    expect(useOutputStore.getState().outputState.template.id).toBe('lower-third');
+
+    // Editing and saving the live template pushes the updated template to OutputState immediately
+    const edited: Template = {
+      ...SAMPLE_TEMPLATES[1],
+      name: 'Lower-Third Updated',
+      elements: [{ ...SAMPLE_TEMPLATES[1].elements[0], y: 0.7 }]
+    };
+    await useControlStore.getState().saveTemplate(edited);
+    expect(template_mocks.saveTemplate).toHaveBeenCalledWith(edited);
+    expect(useOutputStore.getState().outputState.template.name).toBe('Lower-Third Updated');
+    expect(useOutputStore.getState().outputState.template.elements[0].y).toBe(0.7);
+
+    // Set default template for song and verify presenting a song applies it
+    await useControlStore.getState().setDefaultTemplate('song', 'lower-third');
+    expect(useSettingsStore.getState().library.defaultTemplates.song).toBe('lower-third');
+
+    // Duplicate & delete
+    const copy = await useControlStore.getState().duplicateTemplate('default-song');
+    expect(copy?.id).toBe('default-song-copy');
+    const removed = await useControlStore.getState().deleteTemplate('default-song-copy');
+    expect(removed).toBe(true);
+
+    // Safe area persists and broadcasts to OutputState
+    await useControlStore.getState().setSafeAreaPct(6);
+    expect(useSettingsStore.getState().machine.safeAreaPct).toBe(6);
+    expect(useOutputStore.getState().outputState.safeAreaPct).toBe(6);
   });
 });

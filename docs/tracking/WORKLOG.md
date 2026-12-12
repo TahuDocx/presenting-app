@@ -1358,6 +1358,79 @@ rst.
 - **Positives / What Went Well:** Checked `origin/main` before amending and avoided force-pushing `main`.
 - **Next Steps:** Start `M8` (Stage Display Window) when ready; push `main` whenever desired.
 
+### 2026-12-11 14:44 +07:00 — M9 Partial Progress (Stopped by Operator) & Remaining Work
+- **Date & Time:** 2026-12-11 14:44 +07:00
+- **Category:** Feature (partial), Test, Decision
+- **Feature / Function:** `M9` — Template Layout Model & Edit Mode (plan: `docs/specs/PLAN-M9.md`)
+- **Problem / Request:** Operator approved reordering Phase 2 (`M7 → M9 → M8 → M8.1`, zero technical dependency on Stage/Confidence) and started `M9`, then paused ("stop first, I need to go").
+- **Goal:** Record exact completed vs. remaining `M9` work so the next session resumes cleanly without re-planning.
+- **Details (DONE, uncommitted):**
+  - Design & planning ✅: Exported/inspected FigCraft `04 Screens` `#3140` (`Control — Rich Slide Editor (M23)`); wrote `docs/specs/PLAN-M9.md` (approved); recorded Phase 2 reorder in `docs/specs/PHASES.md` and `docs/tracking/STATUS.md` (`Next: M9`).
+  - Step 1 ✅ Shared types, IPC & settings: `TemplateContentType`, `DefaultTemplatesMap`, `DEFAULT_TEMPLATES_MAP`, `BUNDLED_FONT_FAMILIES`, `TemplateCorruptSummary`, `TemplateListResult`, `LibrarySettings.defaultTemplates`, `OutputState.safeAreaPct` in `src/shared/types.ts`; `templates:list/read/save/duplicate/delete` in `src/shared/ipc.ts` & `src/preload/index.ts`; backfilled & validated `defaultTemplates` in `src/main/infra/config.ts`, `src/main/services/settings.ts`, `src/renderer/model/stores/settings-store.ts`; seeded `safeAreaPct` in `src/main/infra/state.ts` (updated `tests/main/infra/state.test.ts`).
+  - Step 2 ✅ Main templates service & IPC (TDD red → green): `src/main/services/templates.ts` (4 built-in templates seeded if empty, v0→v1 schema migrator, corrupt/future skip+flag, CRUD, path traversal & last-template guards), `src/main/ipc/templates.ts`, wired in `src/main/index.ts`. `tests/main/services/templates.test.ts` + settings/config/state (`18/18` green).
+  - Step 3 ✅ Pure geometry & auto-shrink (TDD red → green): `src/renderer/render/geometry.ts` (Rank 1: move, 8-handle resize, snap guides to center/safe-area/siblings, alignment, z-order) + `tests/renderer/render/geometry.test.ts` (4); `src/renderer/render/autofit.ts` (Rank 1: binary-search `computeAutoFitFontSize`, word wrap, Canvas 2D measurer with jsdom fallback) + `tests/renderer/render/autofit.test.ts` (3). `7/7` green.
+  - Step 4 ✅ `OutputView.tsx` integration (TDD red → green): wired `autofit.ts` for `autoShrink` elements and `safeAreaPct` foreground inset (full-bleed backgrounds preserved). `tests/renderer/render/OutputView.test.tsx` (`17/17` green).
+  - Step 5 ✅ Data & Store wiring (TDD red → green): `src/renderer/model/data/templates.ts`, `output-store.ts` (`setTemplate`, `setSafeAreaPct`, `PresentSlideOptions.template`), `control-store.ts` (`templates`, `editingTemplateId`, `activeTemplateOverrideId`, CRUD, `applyTemplateToLive`, `setDefaultTemplate`, `setSafeAreaPct`, `library:changed` reload for `'templates'`, default template resolution in `presentSlideAt`). `control-store.test.ts` + `output-store.test.ts` (`37/37` green).
+  - Step 6 (code written, not yet verified): wrote `tests/renderer/views/templates-edit-mode.test.tsx` (seen red), created `src/renderer/views/control/edit-mode.css`, `TemplatesTab.tsx`, `ElementProps.tsx`, `EditMode.tsx`, and wired `TemplatesTab` + `EditMode` into `ControlRoot.tsx`.
+- **Gaps Still Existing (NOT done):**
+  1. **Layout CSS fix in `ControlRoot.tsx` / `studio.css`**: `.studio-mode-shell` (`studio.css:2117`) has `align-items: center; justify-content: center; padding: var(--spacing-24);` (built for placeholder `EmptyState`). Give `mode === 'edit'` a full-bleed class (e.g. `studio-mode-shell--full` with `padding: 0; align-items: stretch; justify-content: stretch;`) so `<EditMode />` fills 100% width/height cleanly.
+  2. Run `tests/renderer/views/templates-edit-mode.test.tsx` to green (not run after writing the UI components yet).
+  3. Step 7: Add Playwright E2E `tests/e2e/m9-templates-edit-mode.spec.ts` (edit template in `EditMode`, save, open Output window, verify pixel-identical template & persistence across restart).
+  4. Run full gates: `npm run typecheck`, `npm run lint`, `npm run check:deps`, `npm run test:renderer`, `npm run test:main`, `npm run build` (`class AppFailure` count = 1), `npm run test:e2e`.
+  5. Update trackers: `docs/specs/DEPENDENCIES.md` (add `main/services/templates.ts`, `main/ipc/templates.ts`, `renderer/render/geometry.ts`, `renderer/render/autofit.ts`, `renderer/model/data/templates.ts`, `renderer/views/control/{TemplatesTab,EditMode,ElementProps}.tsx`), `docs/tracking/TEST_CASES.md` (new automated rows + unchecked `[manual]` `M9-1`..`M9-2`), `docs/tracking/STATUS.md`, `docs/specs/PLAN-M9.md`, and `docs/tracking/WORKLOG.md`.
+- **Why the Gap:** Operator paused session right after Step 6 UI files were written.
+- **Positives / What Went Well:** Steps 1–5 are completely TDD-verified green; Step 6 UI files are written and only need the `.studio-mode-shell` full-bleed CSS tweak before running component tests and Step 7.
+- **Next Steps:** Fix `.studio-mode-shell` for `mode === 'edit'`, run `templates-edit-mode.test.tsx` to green, add `m9-templates-edit-mode.spec.ts`, run all gates, update trackers, then hand off for manual checks `M9-1`..`M9-2`.
+
+### 2026-12-11 15:08 +07:00 — M9 Completed: EditMode, TemplatesTab, Auto-Shrink, Safe Area & Full Gates Green
+- **Date & Time:** 2026-12-11 15:08 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M9` — Template Layout Model & Edit Mode (`EditMode`, `ElementProps`, `TemplatesTab`, `geometry`, `autofit`, `OutputView`, `services/templates`, `ipc/templates`)
+- **Problem / Request:** Operator resumed (`continue`) to finish remaining `M9` gaps 1–5 from the 14:44 worklog.
+- **Goal:** Complete `M9` layout fix, component test, Playwright E2E, full verification gates, and tracker updates ready for operator manual checks `M9-1`..`M9-2`.
+- **Details:**
+  - Full-bleed layout fix: added `.studio-mode-shell--full` in `src/renderer/views/control/studio.css` and applied it to `mode === 'edit'` in `src/renderer/views/control/ControlRoot.tsx`.
+  - Component test fix: scoped `TemplatesTab` assertions to `template-card-default-song` / `template-card-lower-third` in `tests/renderer/views/templates-edit-mode.test.tsx` (`2/2` green).
+  - Typecheck & lint catches fixed: fixed `DeckItem.kind` comparison in `src/renderer/model/stores/control-store.ts` (`'bible'` → `'scripture'`, `'presentation'` → `'presentation'`, else `'song'`); renamed `measureTextWidth` parameter → `measure_text_width` in `src/renderer/render/autofit.ts` for ESLint `naming-convention`.
+  - E2E added: `tests/e2e/m9-templates-edit-mode.spec.ts` verifies built-in template seeding in `TemplatesTab`, editing & saving `+ Text` + `Safe % = 5` in `EditMode`, pixel-identical propagation to inline Preview and real Audience Output (`F2`), and persistence across Electron restart.
+  - Full verification gates: `typecheck` (0 errors), `lint` (0 errors, 0 warnings), `check:deps` (114 files, 0 circular deps), `test:renderer` (`207/207`), `test:main` (`78/78`), `build` (`class AppFailure` count = `1`), `test:e2e` (`20/20`, 29.9s).
+  - Trackers updated: `docs/tracking/TEST_CASES.md` (added `A17`, `C22`–`C24`, `E20`, updated `C2`/`C7`, added unchecked `[manual]` `M9-1`..`M9-2`), `docs/tracking/STATUS.md`, `docs/specs/PLAN-M9.md`, `docs/tracking/WORKLOG.md` (`DEPENDENCIES.md` already contained all new M9 paths).
+- **Gaps Still Existing:** Manual checks `M9-1` and `M9-2` in `docs/tracking/TEST_CASES.md` remain unchecked pending operator verification in `npm run dev`; changes are uncommitted per commit flow.
+- **Why the Gap:** Operator must verify visual drag/resize snapping, auto-shrink, and pixel-identical Audience Output in `npm run dev` before checking off `[manual]` items and committing.
+- **Positives / What Went Well:** `typecheck` caught the `'verse'` vs `'bible'` `DeckItem.kind` mismatch before E2E; all 20 Electron E2E tests passed on the first run.
+- **Next Steps:** Operator verifies `M9-1` and `M9-2` in `npm run dev` and confirms; then check off `M9-1`..`M9-2`, move `M9` to `Done` in `STATUS.md` (advancing `Next` to `M8`), and commit `feat(M9): ...`.
+
+### 2026-12-11 15:18 +07:00 — Add Built-In Template: Top Half Centered (`top-half`)
+- **Date & Time:** 2026-12-11 15:18 +07:00
+- **Category:** Add, Test, Docs
+- **Feature / Function:** `M9` built-in templates (`src/main/services/templates.ts`)
+- **Problem / Request:** Operator requested a new template where text is positioned in the top half of the screen and centered within that top half.
+- **Goal:** Ship `top-half` (`Top Half Centered`) as a built-in template with exact top-half centering and auto-shrink.
+- **Details:**
+  - Added `top-half` (`Top Half Centered`) to `BUILT_IN_TEMPLATES` in `src/main/services/templates.ts`: `x: 0.08, y: 0.04, w: 0.84, h: 0.42` (exact vertical midpoint `0.25` inside `[0, 0.5]`, centered horizontally `align: 'center'`, `Inter` 64pt bold, `autoShrink: true`, `minSize: 16`).
+  - TDD-first: updated `tests/main/services/templates.test.ts` (red → green) asserting 5 seeded templates and exact top-half bounds (`y + h <= 0.5`, `y + h/2 == 0.25`).
+  - Updated `docs/tracking/TEST_CASES.md` (`A17` and `M9-2`).
+- **Gaps Still Existing:** Existing `templates/` directories already seeded from an earlier `npm run dev` launch are not auto-overwritten/reseeded (so deleting built-ins stays respected). Manual checks `M9-1`..`M9-2` still pending.
+- **Why the Gap:** `ensureBuiltInTemplates` intentionally seeds only when `templates/` has no `.json` files so deleted built-ins do not respawn.
+- **Positives / What Went Well:** Exact fractional math (`0.04 + 0.42/2 = 0.25`) verified by unit test.
+- **Next Steps:** If operator already launched `npm run dev` before this addition, either add `top-half.json` into their app-data `templates/` folder on request or test fresh; then confirm `M9-1`..`M9-2`.
+
+### 2026-12-11 15:46 +07:00 — Add 2px Text Stroke to Top Half Centered + Text Stroke Field & Clean Paint-Order
+- **Date & Time:** 2026-12-11 15:46 +07:00
+- **Category:** Edit, Fix, Test
+- **Feature / Function:** `M9` text stroke rendering (`OutputView`, `ElementProps`, `top-half` template)
+- **Problem / Request:** Operator asked to add a 2px stroke on `Top Half Centered`.
+- **Goal:** Apply crisp `2px #000000` stroke on `top-half` (built-in and live `appData/templates/top-half.json`) and expose `Text Stroke` in `ElementProps`.
+- **Details:**
+  - `src/renderer/render/OutputView.tsx`: added `paintOrder: style.stroke ? 'stroke fill' : undefined` alongside `WebkitTextStroke` so outlines paint outside the letter fill instead of eating into glyph strokes.
+  - `src/renderer/views/control/ElementProps.tsx`: added `Text Stroke` `<TextInput>` (`placeholder="2px #000000"`) under `Fill · Stroke · Shadow` for text elements.
+  - `src/main/services/templates.ts` & `tests/main/services/templates.test.ts`: added `stroke: '2px #000000'` to built-in `top-half` and asserted it in unit test.
+  - Updated live `%APPDATA%\presenting-app\templates\top-half.json` with `stroke: "2px #000000"`.
+- **Gaps Still Existing:** Manual checks `M9-1`..`M9-2` still pending before committing `M9`.
+- **Why the Gap:** Awaiting operator "done" confirmation.
+- **Positives / What Went Well:** Caught missing `Text Stroke` input in `ElementProps` and `paintOrder: 'stroke fill'` crispness improvement.
+- **Next Steps:** Operator checks `Top Half Centered` and `M9-1`..`M9-2`, then commit `M9`.
+
 ### 2026-12-11 22:48 +07:00 — Fix: Keep Clear Mode Active When Changing Media Background
 - **Date & Time:** 2026-12-11 22:48 +07:00
 - **Category:** Fix, Test
@@ -1372,6 +1445,20 @@ rst.
 - **Why the Gap:** Awaiting operator confirmation.
 - **Positives / What Went Well:** Aligns media triggers with M6 semantics where `Clear` hides only text while backgrounds stay live.
 - **Next Steps:** Verify in `npm run dev`; confirm `M9-1`..`M9-2` when ready to commit.
+
+### 2026-12-12 10:02 +07:00 — Fix: EditMode Inspector/Toolbar Alignment & Magnetic Snap Guides
+- **Date & Time:** 2026-12-12 10:02 +07:00
+- **Category:** Fix, Test
+- **Feature / Function:** `M9` `EditMode`, `ElementProps`, `geometry.ts`, `edit-mode.css`
+- **Problem / Request:** Operator reported misaligned `TEMPLATE TRANSITION` (`Fade` select vs `Duration (ms)` input) and not feeling any snap in Edit Mode.
+- **Goal:** Align all 2-column inspector and toolbar inputs to exact 30px baselines, and make canvas snapping clearly felt and visible on single-element and multi-element templates.
+- **Details:**
+  - Alignment (`ElementProps.tsx`, `edit-mode.css`): wrapped `Font`, `Weight`, and `Transition Type` `<Select>` triggers in `.studio-edit-field` with matching labels, set `.studio-edit-grid-2` `align-items: end` + `.ui-select-trigger { min-width: 0; width: 100%; height: 30px; }` matching `.ui-number-group` (`30px`), and set `.studio-edit-safe-input` horizontal row alignment in the toolbar.
+  - Magnetic snap (`geometry.ts`, `EditMode.tsx`, `edit-mode.css`, `geometry.test.ts`): raised `DEFAULT_SNAP_THRESHOLD` `0.012 → 0.022`, added stage edges (`0`, `1`) and quarter lines (`0.25`, `0.75`) to `collectSnapCandidates` alongside center (`0.5`), safe-area (incl. visible 5% reference guide when `Safe Area` toggled on), and sibling edges/centers; measured drag deltas against `content_stage_ref` so drag/guides stay 1:1 inside `safeAreaPct`; added `Alt`-drag temporary snap bypass; upgraded snap guides to 2px glowing amber dashed lines with label tags (`CENTER`, `25%`, `75%`, `SAFE`, `EDGE`, `ALIGN`).
+- **Gaps Still Existing:** Manual confirmation of `M9-1`..`M9-2` pending before commit.
+- **Why the Gap:** Operator still verifying Edit Mode in `npm run dev`.
+- **Positives / What Went Well:** Found why single-element templates felt unsnapped (only `0.5` center existed at a 5px threshold) and fixed both layout height mismatch (`32px` vs `30px`) and missing `Type` label.
+- **Next Steps:** Operator re-checks alignment & snapping in `npm run dev`, then confirms `M9-1`..`M9-2` for commit.
 
 
 ### 2026-12-12 10:15 +07:00 — Unify Library Add-Song Button (FigCraft Parity) & Merge New Song Modal

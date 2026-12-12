@@ -31,10 +31,12 @@ import type {
   ShortcutsConfig,
   SongSummary,
   StudioMode,
+  Template,
+  TemplateContentType,
   UpdateSongPropertiesInput,
   WindowsOpenState
 } from '../../../shared/types';
-import { resolveEmptyBackground, resolveLogoMedia } from '../../../shared/types';
+import { DEFAULT_TEMPLATE, resolveEmptyBackground, resolveLogoMedia } from '../../../shared/types';
 import {
   applyArrowPresetToShortcuts,
   createDefaultShortcutsConfig
@@ -85,6 +87,13 @@ import {
   revealSongInFolder,
   updateSongPropertiesViaIpc
 } from '../data/songs';
+import {
+  createBlankTemplate,
+  deleteTemplateViaIpc,
+  duplicateTemplateViaIpc,
+  fetchTemplates,
+  saveTemplateViaIpc
+} from '../data/templates';
 import {
   fetchDisplays,
   hasWindowsBridge,
@@ -309,6 +318,19 @@ export interface ControlStoreState {
   displays: DisplayInfo[];
   loadDisplays: () => Promise<void>;
   setOutputDisplay: (display_id: string | null) => Promise<void>;
+  templates: Template[];
+  editingTemplateId: string;
+  activeTemplateOverrideId: string | null;
+  loadTemplates: () => Promise<void>;
+  setEditingTemplateId: (template_id: string) => void;
+  openTemplateInEditMode: (template_id: string) => void;
+  createTemplate: (name?: string) => Promise<Template | null>;
+  saveTemplate: (template: Template) => Promise<Template | null>;
+  duplicateTemplate: (template_id: string) => Promise<Template | null>;
+  deleteTemplate: (template_id: string) => Promise<boolean>;
+  applyTemplateToLive: (template_id: string) => void;
+  setDefaultTemplate: (content_type: TemplateContentType, template_id: string) => Promise<void>;
+  setSafeAreaPct: (safe_area_pct: number) => Promise<void>;
   setLastShortcut: (shortcut: string) => void;
   triggerForcedIpcError: () => Promise<void>;
   reset: () => void;
@@ -415,6 +437,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   lastMarkedSongSlug: null,
   liveSlide: null,
   displays: [],
+  templates: [DEFAULT_TEMPLATE],
+  editingTemplateId: DEFAULT_TEMPLATE.id,
+  activeTemplateOverrideId: null,
 
   setLibrarySmartFilter: (filter) => {
     set({ librarySmartFilter: filter });
@@ -438,6 +463,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   },
 
   handleLibraryChanged: async (change) => {
+    if (change.kinds.includes('templates')) {
+      await get().loadTemplates();
+    }
     if (!change.kinds.includes('songs')) {
       return;
     }
@@ -467,13 +495,14 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       useToastsStore.getState().reportError(res.error, 'Failed to load settings');
     }
 
-    const { library } = useSettingsStore.getState();
+    const { library, machine } = useSettingsStore.getState();
     const output_store = useOutputStore.getState();
     output_store.setEmptyBackground(
       resolveEmptyBackground(library.emptyBackground, library.logoMedia)
     );
     output_store.setLogoMedia(resolveLogoMedia(library.logoMedia));
     output_store.setBackgroundPriority(library.backgroundPriority);
+    output_store.setSafeAreaPct(machine.safeAreaPct);
     if (output_store.outputState.idleOutput !== null) {
       output_store.setIdleOutput(library.initialOutput);
     }
@@ -496,6 +525,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
     if (getPresenterBridge()?.listDisplays) {
       await get().loadDisplays();
+    }
+    if (getPresenterBridge()?.listTemplates) {
+      await get().loadTemplates();
     }
   },
 
@@ -1321,6 +1353,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       activeSong: res.data,
       activeBiblePassage: null,
       activeDeck: deck,
+      activeTemplateOverrideId: null,
       activeSlideIndex: restored_index,
       selectedSlideIndex:
         restored_index ?? (deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null),
@@ -1372,6 +1405,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
         verses: [...verses]
       },
       activeDeck: deck,
+      activeTemplateOverrideId: null,
       activeSlideIndex: null,
       selectedSlideIndex: deck.sections[0]?.slides.length ? 0 : null,
       statusMessage: `Loaded: ${deck.title}`
@@ -1654,6 +1688,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       activeSong: null,
       activeBiblePassage: null,
       activeDeck: deck,
+      activeTemplateOverrideId: null,
       activeSlideIndex: null,
       selectedSlideIndex: deck && deck.sections.length > 0 ? 0 : null
     });
@@ -1675,12 +1710,27 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
 
     const target = slides[index];
     const next = slides[index + 1];
+    const deck_kind = get().activeDeck?.kind;
+    const content_type: TemplateContentType =
+      deck_kind === 'bible'
+        ? 'scripture'
+        : deck_kind === 'presentation'
+          ? 'presentation'
+          : 'song';
+    const preferred_template_id =
+      get().activeTemplateOverrideId ??
+      useSettingsStore.getState().library.defaultTemplates[content_type];
+    const resolved_template =
+      options?.template ?? get().templates.find((tpl) => tpl.id === preferred_template_id);
     set({
       activeSlideIndex: index,
       selectedSlideIndex: index,
       statusMessage: `Live: Slide ${index + 1}/${slides.length}`
     });
-    useOutputStore.getState().presentSlide(target.content, next?.content, options);
+    useOutputStore.getState().presentSlide(target.content, next?.content, {
+      ...options,
+      template: resolved_template
+    });
 
     const live_song_slug = get().activeSongSlug;
     set({ liveSlide: live_song_slug ? { songSlug: live_song_slug, index } : null });
@@ -2013,6 +2063,156 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     useSettingsStore.setState({ machine: res.data });
   },
 
+  loadTemplates: async () => {
+    const res = await fetchTemplates();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to load templates');
+      return;
+    }
+    const templates = res.data.templates.length > 0 ? res.data.templates : [DEFAULT_TEMPLATE];
+    const current_edit = get().editingTemplateId;
+    const next_edit = templates.some((t) => t.id === current_edit)
+      ? current_edit
+      : templates[0].id;
+    set({ templates, editingTemplateId: next_edit });
+
+    if (res.data.corrupt.length > 0) {
+      useToastsStore.getState().pushToast({
+        tone: 'warning',
+        title: `${res.data.corrupt.length} corrupt template file(s) skipped`,
+        detail: res.data.corrupt.map((c) => c.fileName).join(', ')
+      });
+    }
+
+    // Keep live OutputState template in sync if the currently active template was updated on disk.
+    const live_template_id = useOutputStore.getState().outputState.template.id;
+    const updated_live = templates.find((t) => t.id === live_template_id);
+    if (updated_live) {
+      useOutputStore.getState().setTemplate(updated_live);
+    }
+  },
+
+  setEditingTemplateId: (template_id) => {
+    set({ editingTemplateId: template_id });
+  },
+
+  openTemplateInEditMode: (template_id) => {
+    set({ editingTemplateId: template_id, mode: 'edit' });
+  },
+
+  createTemplate: async (name) => {
+    const draft = createBlankTemplate(name?.trim() || 'New Template');
+    const res = await saveTemplateViaIpc(draft);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to create template');
+      return null;
+    }
+    const created = res.data;
+    set((state) => ({
+      templates: [...state.templates.filter((t) => t.id !== created.id), created],
+      editingTemplateId: created.id,
+      mode: 'edit',
+      statusMessage: `Created template: ${created.name}`
+    }));
+    return created;
+  },
+
+  saveTemplate: async (template) => {
+    const res = await saveTemplateViaIpc(template);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save template');
+      return null;
+    }
+    const saved = res.data;
+    set((state) => ({
+      templates: state.templates.some((t) => t.id === saved.id)
+        ? state.templates.map((t) => (t.id === saved.id ? saved : t))
+        : [...state.templates, saved],
+      editingTemplateId: saved.id,
+      statusMessage: `Saved template: ${saved.name}`
+    }));
+
+    // Live-edit safety: saving the currently live template pushes it immediately so Preview == Output.
+    if (useOutputStore.getState().outputState.template.id === saved.id) {
+      useOutputStore.getState().setTemplate(saved);
+    }
+    return saved;
+  },
+
+  duplicateTemplate: async (template_id) => {
+    const res = await duplicateTemplateViaIpc(template_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to duplicate template');
+      return null;
+    }
+    const copy = res.data;
+    set((state) => ({
+      templates: [...state.templates.filter((t) => t.id !== copy.id), copy],
+      editingTemplateId: copy.id,
+      statusMessage: `Duplicated template: ${copy.name}`
+    }));
+    return copy;
+  },
+
+  deleteTemplate: async (template_id) => {
+    const res = await deleteTemplateViaIpc(template_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to delete template');
+      return false;
+    }
+    set((state) => {
+      const remaining = state.templates.filter((t) => t.id !== template_id);
+      const safe_list = remaining.length > 0 ? remaining : [DEFAULT_TEMPLATE];
+      const next_edit =
+        state.editingTemplateId === template_id ? safe_list[0].id : state.editingTemplateId;
+      return {
+        templates: safe_list,
+        editingTemplateId: next_edit,
+        activeTemplateOverrideId:
+          state.activeTemplateOverrideId === template_id ? null : state.activeTemplateOverrideId,
+        statusMessage: 'Deleted template'
+      };
+    });
+    return true;
+  },
+
+  applyTemplateToLive: (template_id) => {
+    const found = get().templates.find((t) => t.id === template_id);
+    if (!found) {
+      return;
+    }
+    set({
+      activeTemplateOverrideId: found.id,
+      statusMessage: `Applied template: ${found.name}`
+    });
+    useOutputStore.getState().setTemplate(found);
+  },
+
+  setDefaultTemplate: async (content_type, template_id) => {
+    const current_defaults = useSettingsStore.getState().library.defaultTemplates;
+    const next_defaults = { ...current_defaults, [content_type]: template_id };
+    const res = await useSettingsStore
+      .getState()
+      .updateLibrarySettings({ defaultTemplates: next_defaults });
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save default template');
+      return;
+    }
+    set({ statusMessage: `Set default ${content_type} template` });
+  },
+
+  setSafeAreaPct: async (safe_area_pct) => {
+    const clamped = Math.min(15, Math.max(0, Number.isFinite(safe_area_pct) ? safe_area_pct : 0));
+    const res = await useSettingsStore
+      .getState()
+      .updateMachineSettings({ safeAreaPct: clamped });
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save title-safe area');
+      return;
+    }
+    useOutputStore.getState().setSafeAreaPct(clamped);
+  },
+
   setLastShortcut: (shortcut) => {
     set({ lastShortcut: shortcut });
   },
@@ -2078,7 +2278,10 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       libraryCollection: null,
       lastMarkedSongSlug: null,
       liveSlide: null,
-      displays: []
+      displays: [],
+      templates: [DEFAULT_TEMPLATE],
+      editingTemplateId: DEFAULT_TEMPLATE.id,
+      activeTemplateOverrideId: null
     });
   }
 }));

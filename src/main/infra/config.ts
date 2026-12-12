@@ -5,6 +5,7 @@
  */
 import type { MigrationStep } from '../../shared/migrate';
 import {
+  DEFAULT_TEMPLATES_MAP,
   DEFAULT_WORKSPACE_LAYOUT,
   type LibrarySettings,
   type MachineSettings
@@ -39,6 +40,7 @@ export const DEFAULT_LIBRARY_SETTINGS: LibrarySettings = {
   accent: '#EC9C14',
   mediaFolder: null,
   logoMedia: null,
+  defaultTemplates: { ...DEFAULT_TEMPLATES_MAP },
   maxLinesPerSlide: 2,
   defaultSongEmptySlide: 'start',
   endOfDeckAction: 'stop',
@@ -108,6 +110,7 @@ function cloneEmptyBackground(spec: LibrarySettings['emptyBackground']): Library
 function cloneDefaultLibrarySettings(): LibrarySettings {
   return {
     ...DEFAULT_LIBRARY_SETTINGS,
+    defaultTemplates: { ...DEFAULT_LIBRARY_SETTINGS.defaultTemplates },
     emptyBackground: cloneEmptyBackground(DEFAULT_LIBRARY_SETTINGS.emptyBackground)
   };
 }
@@ -184,6 +187,10 @@ export async function loadLibrarySettings(data_paths: DataPaths): Promise<Librar
     const merged: LibrarySettings = {
       ...cloneDefaultLibrarySettings(),
       ...data,
+      defaultTemplates: {
+        ...DEFAULT_TEMPLATES_MAP,
+        ...(data.defaultTemplates ?? {})
+      },
       emptyBackground: data.emptyBackground
         ? cloneEmptyBackground(data.emptyBackground)
         : cloneEmptyBackground(DEFAULT_LIBRARY_SETTINGS.emptyBackground)

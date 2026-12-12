@@ -13,7 +13,7 @@ import type {
   Settings,
   WorkspaceLayoutState
 } from '../../../shared/types';
-import { DEFAULT_WORKSPACE_LAYOUT } from '../../../shared/types';
+import { DEFAULT_TEMPLATES_MAP, DEFAULT_WORKSPACE_LAYOUT } from '../../../shared/types';
 import { clampWorkspaceLayout } from '../../lib/resize';
 
 export const DEFAULT_MACHINE_FALLBACK: MachineSettings = {
@@ -37,6 +37,7 @@ export const DEFAULT_LIBRARY_FALLBACK: LibrarySettings = {
   accent: '#EC9C14',
   mediaFolder: null,
   logoMedia: null,
+  defaultTemplates: { ...DEFAULT_TEMPLATES_MAP },
   maxLinesPerSlide: 2,
   defaultSongEmptySlide: 'start',
   endOfDeckAction: 'stop',
@@ -96,6 +97,7 @@ function cloneLibraryFallback(): LibrarySettings {
 
   return {
     ...DEFAULT_LIBRARY_FALLBACK,
+    defaultTemplates: { ...DEFAULT_LIBRARY_FALLBACK.defaultTemplates },
     emptyBackground: empty_bg
   };
 }
@@ -200,7 +202,11 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
     const prev = get().library;
     const next_library: LibrarySettings = {
       ...prev,
-      ...patch
+      ...patch,
+      defaultTemplates: {
+        ...prev.defaultTemplates,
+        ...(patch.defaultTemplates ?? {})
+      }
     };
 
     if (patch.theme !== undefined) {

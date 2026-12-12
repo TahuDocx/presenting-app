@@ -143,9 +143,23 @@ export async function updateLibrarySettings(
     }
   }
 
+  if (patch.defaultTemplates !== undefined) {
+    for (const [key, template_id] of Object.entries(patch.defaultTemplates)) {
+      if (typeof template_id !== 'string' || template_id.trim().length === 0) {
+        throw new AppFailure(
+          createAppError('INVALID_INPUT', `Default template for ${key} must be a non-empty id.`)
+        );
+      }
+    }
+  }
+
   const next_library: LibrarySettings = {
     ...current_library,
     ...patch,
+    defaultTemplates: {
+      ...current_library.defaultTemplates,
+      ...(patch.defaultTemplates ?? {})
+    },
     schemaVersion: current_library.schemaVersion
   };
 

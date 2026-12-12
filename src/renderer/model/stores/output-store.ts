@@ -11,12 +11,14 @@ import type {
   ClearLayerTarget,
   InitialOutputMode,
   OutputState,
-  SlideContent
+  SlideContent,
+  Template
 } from '../../../shared/types';
 import { createInitialOutputState, extractSlideBackground } from '../../../shared/types';
 
 export interface PresentSlideOptions {
   releaseClear?: boolean;
+  template?: Template;
 }
 
 export interface OutputStoreState {
@@ -34,6 +36,8 @@ export interface OutputStoreState {
   setEmptyBackground: (empty_background: BackgroundSpec | null) => void;
   setLogoMedia: (logo_media: BackgroundSpec | null) => void;
   setIdleOutput: (idle_output: InitialOutputMode | null) => void;
+  setTemplate: (template: Template) => void;
+  setSafeAreaPct: (safe_area_pct: number) => void;
   setBackgroundPriority: (priority: BackgroundPriority) => void;
   clearLayer: (target: ClearLayerTarget) => void;
   resetOutput: () => void;
@@ -137,7 +141,8 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
             ? 'clear'
             : 'program';
 
-      const slide_bg = extractSlideBackground(content, prev.template);
+      const active_template = options?.template ?? prev.template;
+      const slide_bg = extractSlideBackground(content, active_template);
       const keep_active_media_bg =
         slide_bg !== null &&
         prev.backgroundPriority === 'media' &&
@@ -149,6 +154,7 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
           showState: next_show_state,
           clearHeld: next_clear_held,
           idleOutput: null,
+          template: active_template,
           background: slide_bg,
           backgroundSource: 'slide',
           cleared: { ...prev.cleared, bg: false, content: false },
@@ -163,6 +169,7 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
         showState: next_show_state,
         clearHeld: next_clear_held,
         idleOutput: null,
+        template: active_template,
         cleared: { ...prev.cleared, bg: false, content: false },
         content,
         nextPreview: next_preview
@@ -207,6 +214,15 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
 
   setIdleOutput: (idle_output) => {
     commitAndBroadcast(set, get, () => ({ idleOutput: idle_output }));
+  },
+
+  setTemplate: (template) => {
+    commitAndBroadcast(set, get, () => ({ template }));
+  },
+
+  setSafeAreaPct: (safe_area_pct) => {
+    const clamped = Math.min(15, Math.max(0, Number.isFinite(safe_area_pct) ? safe_area_pct : 0));
+    commitAndBroadcast(set, get, () => ({ safeAreaPct: clamped }));
   },
 
   setBackgroundPriority: (priority) => {
