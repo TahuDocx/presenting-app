@@ -205,6 +205,45 @@ describe('main/services/storage', () => {
     expect(collision.maxLinesPerSlide).toBe(2);
     expect(collision.sections[0].slides).toHaveLength(2);
 
+    const with_details = await createNewSong(
+      data_paths,
+      {
+        title: 'Amazing Mercy',
+        maxLinesPerSlide: 3,
+        lyricsText: '[Verse 1]\nLine 1\nLine 2\nLine 3\nLine 4',
+        author: ' Worship Team ',
+        key: ' A ',
+        ccli: ' 998877 ',
+        copyright: ' Public Domain ',
+        tags: [' worship ', 'Opener', 'WORSHIP', '']
+      },
+      2
+    );
+    expect(with_details.slug).toBe('amazing-mercy');
+    expect(with_details.author).toBe('Worship Team');
+    expect(with_details.key).toBe('A');
+    expect(with_details.ccli).toBe('998877');
+    expect(with_details.copyright).toBe('Public Domain');
+    expect(with_details.tags).toEqual(['worship', 'Opener']);
+    expect(with_details.sections[0].slides).toHaveLength(2);
+
+    const lyrics_only = await createNewSong(
+      data_paths,
+      {
+        lyricsText:
+          'Title: Holy Forever\nAuthor: Chris Tomlin\nKey: G\n\n[Verse 1]\nLine 1\nLine 2\nLine 3\nLine 4',
+        key: 'A',
+        tags: ['praise']
+      },
+      2
+    );
+    expect(lyrics_only.slug).toBe('holy-forever');
+    expect(lyrics_only.title).toBe('Holy Forever');
+    expect(lyrics_only.author).toBe('Chris Tomlin');
+    expect(lyrics_only.key).toBe('A');
+    expect(lyrics_only.tags).toEqual(['praise']);
+    expect(lyrics_only.sections[0].slides).toHaveLength(2);
+
     await expect(
       createNewSong(data_paths, { title: '   ', maxLinesPerSlide: 2 }, 2)
     ).rejects.toMatchObject({

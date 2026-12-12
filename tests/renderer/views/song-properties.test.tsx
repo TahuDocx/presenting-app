@@ -1,7 +1,7 @@
 /**
- * tests/renderer/views/song-properties -- Component & store tests for M3.1 NewSongModal, SongPropertiesModal, immutable slug rename, File > New Song, Ctrl+N, and confirmOnDelete.
- * Layer: tests/renderer  Rank: test  (TDD suite written before M3.1 UI & store implementation)
- * Invariant: Verifies NewSongModal auto-opens SongPropertiesModal, title rename preserves folder slug, tags/metadata persist & render in Inspector/Library, and confirmOnDelete stays guarded.
+ * tests/renderer/views/song-properties -- Component & store tests for M3.1 unified NewSongModal, SongPropertiesModal, immutable slug rename, File > New Song, Ctrl+N, and confirmOnDelete.
+ * Layer: tests/renderer  Rank: test  (TDD suite for unified NewSongModal + SongPropertiesModal)
+ * Invariant: Verifies single LibraryPanel add button, single-window song creation (lyrics + details without chaining SongPropertiesModal), immutable slug rename, and confirmOnDelete guard.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -124,11 +124,24 @@ function installM31Mocks(initial_songs: Song[]): MockM31Env {
   });
 
   const createSong = vi.fn(async (input: CreateSongInput): Promise<IpcResult<Song>> => {
-    const slug = allocateUniqueSlug(input.title, new Set(songs_map.keys()));
     const max_lines = input.maxLinesPerSlide ?? 2;
-    const lyrics_raw = input.lyricsText?.trim() ? input.lyricsText : `Title: ${input.title}\n\n[Verse 1]\n`;
-    const created = makeStoredSong(slug, input.title.trim(), lyrics_raw, {
-      maxLinesPerSlide: max_lines
+    const explicit_title = input.title?.trim() ?? '';
+    const lyrics_raw = input.lyricsText?.trim()
+      ? input.lyricsText
+      : `Title: ${explicit_title}\n\n[Verse 1]\n`;
+    const parsed = parseLyricsText(lyrics_raw, {
+      maxLinesPerSlide: max_lines,
+      titleFallback: explicit_title || undefined
+    });
+    const resolved_title = explicit_title || parsed.title;
+    const slug = allocateUniqueSlug(resolved_title, new Set(songs_map.keys()));
+    const created = makeStoredSong(slug, resolved_title, lyrics_raw, {
+      maxLinesPerSlide: max_lines,
+      author: input.author?.trim() || parsed.author,
+      key: input.key?.trim() || parsed.key,
+      ccli: input.ccli?.trim() || parsed.ccli,
+      copyright: input.copyright?.trim() || parsed.copyright,
+      tags: input.tags ? [...input.tags] : []
     });
     songs_map.set(slug, created);
     return { ok: true, data: created };
@@ -217,7 +230,7 @@ describe('M3.1 New Song & Song Properties Modal', () => {
     useOutputStore.getState().resetOutput();
   });
 
-  it('creates_new_song_via_NewSongModal_and_opens_SongPropertiesModal', async () => {
+  it('renders_single_add_button_and_creates_song_with_lyrics_and_details_in_one_modal', async () => {
     const user = userEvent.setup();
     const env = installM31Mocks([]);
 
@@ -225,8 +238,12 @@ describe('M3.1 New Song & Song Properties Modal', () => {
       <>
         <TitleBar />
         <LibraryPanel />
+        <InspectorPanel />
       </>
     );
+
+    // FigCraft parity: LibraryPanel header & empty state have a single add-song button (no separate Import Song button)
+    expect(screen.queryByRole('button', { name: /Import Song/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /^New Song$/ }));
     const new_dialog = await screen.findByRole('dialog');
@@ -237,21 +254,44 @@ describe('M3.1 New Song & Song Properties Modal', () => {
     fireEvent.change(within(new_dialog).getByLabelText('Max lines per slide'), {
       target: { value: '3' }
     });
+    fireEvent.change(within(new_dialog).getByLabelText('Lyrics'), {
+      target: { value: '[Verse 1]\nYou give life\nYou are love\nYou bring light to the darkness' }
+    });
+    expect(within(new_dialog).getByText('1 sections · 1 slides')).toBeInTheDocument();
+
+    await user.type(within(new_dialog).getByLabelText('Author'), 'All Sons & Daughters');
+    await user.type(within(new_dialog).getByLabelText('Key'), 'G');
+    await user.type(within(new_dialog).getByLabelText('CCLI'), '6460220');
+    await user.type(within(new_dialog).getByLabelText('Copyright'), '2012 Open Hands Music');
+    const tag_input = within(new_dialog).getByLabelText('Add tag');
+    await user.type(tag_input, 'worship{Enter}');
+    await user.type(tag_input, 'opener');
+
     await user.click(within(new_dialog).getByRole('button', { name: 'Create Song' }));
 
     await waitFor(() => {
       expect(env.createSong).toHaveBeenCalledWith(
         expect.objectContaining({
           title: 'Great Are You Lord',
-          maxLinesPerSlide: 3
+          maxLinesPerSlide: 3,
+          author: 'All Sons & Daughters',
+          key: 'G',
+          ccli: '6460220',
+          copyright: '2012 Open Hands Music',
+          tags: ['worship', 'opener']
         })
       );
     });
 
-    const props_dialog = await screen.findByRole('dialog');
-    expect(within(props_dialog).getByText('Song Properties')).toBeInTheDocument();
-    expect(within(props_dialog).getByText('great-are-you-lord')).toBeInTheDocument();
-    expect(within(props_dialog).getByLabelText('Title')).toHaveValue('Great Are You Lord');
+    // Single modal closes cleanly — no second SongPropertiesModal prompt opens
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(useControlStore.getState().songPropertiesTarget).toBeNull();
+
+    const row = await screen.findByTestId('library-song-great-are-you-lord');
+    expect(within(row).getByText('Great Are You Lord')).toBeInTheDocument();
+    expect(within(row).getByText('G')).toBeInTheDocument();
   });
 
   it('supports_File_New_Song_menu_and_Ctrl_N_shortcut', async () => {

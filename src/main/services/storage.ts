@@ -323,7 +323,7 @@ export async function importSong(
 }
 
 /**
- * Create a new canonical song (`songs/<slug>/lyrics.txt` + `song.json`) from a title, `maxLinesPerSlide`, and optional starter lyrics.
+ * Create a new canonical song (`songs/<slug>/lyrics.txt` + `song.json`) from a title and/or lyrics plus optional metadata & tags.
  * Side effect: allocates an ASCII unique slug (`-2`/`-3` on collisions) and writes both canonical files atomically.
  */
 export async function createNewSong(
@@ -331,32 +331,43 @@ export async function createNewSong(
   input: CreateSongInput,
   default_max_lines: number = 2
 ): Promise<Song> {
-  const title = typeof input.title === 'string' ? input.title.trim() : '';
-  if (!title) {
-    throw new AppFailure(createAppError('INVALID_INPUT', 'Song title cannot be empty.'));
+  const explicit_title = typeof input.title === 'string' ? input.title.trim() : '';
+  const custom_lyrics = typeof input.lyricsText === 'string' ? input.lyricsText : '';
+  const has_lyrics = custom_lyrics.trim().length > 0;
+  if (!explicit_title && !has_lyrics) {
+    throw new AppFailure(
+      createAppError('INVALID_INPUT', 'Song title or lyrics cannot be empty.')
+    );
   }
 
   const max_lines = normalizeMaxLinesPerSlide(input.maxLinesPerSlide, default_max_lines);
-  const custom_lyrics = typeof input.lyricsText === 'string' ? input.lyricsText : '';
-  const lyrics_raw =
-    custom_lyrics.trim().length > 0 ? custom_lyrics : `Title: ${title}\n\n[Verse 1]\n`;
+  const lyrics_raw = has_lyrics ? custom_lyrics : `Title: ${explicit_title}\n\n[Verse 1]\n`;
 
   const parsed = parseLyricsText(lyrics_raw, {
     maxLinesPerSlide: max_lines,
-    titleFallback: title
+    titleFallback: explicit_title || undefined
   });
 
+  // Explicit form inputs override metadata headers parsed from pasted/dropped lyrics.
+  const resolved_title = explicit_title || parsed.title;
+  const author = normalizeOptionalString(input.author) ?? normalizeOptionalString(parsed.author);
+  const key = normalizeOptionalString(input.key) ?? normalizeOptionalString(parsed.key);
+  const ccli = normalizeOptionalString(input.ccli) ?? normalizeOptionalString(parsed.ccli);
+  const copyright =
+    normalizeOptionalString(input.copyright) ?? normalizeOptionalString(parsed.copyright);
+  const tags = normalizeTags(input.tags);
+
   const existing_slugs = await listExistingSlugs(paths.songsDir);
-  const slug = allocateUniqueSlug(title, existing_slugs);
+  const slug = allocateUniqueSlug(resolved_title, existing_slugs);
   const meta: SongMeta = {
     schemaVersion: CURRENT_SONG_SCHEMA_VERSION,
     slug,
-    title,
-    ...(parsed.author ? { author: parsed.author } : {}),
-    ...(parsed.key ? { key: parsed.key } : {}),
-    ...(parsed.ccli ? { ccli: parsed.ccli } : {}),
-    ...(parsed.copyright ? { copyright: parsed.copyright } : {}),
-    tags: [],
+    title: resolved_title,
+    ...(author ? { author } : {}),
+    ...(key ? { key } : {}),
+    ...(ccli ? { ccli } : {}),
+    ...(copyright ? { copyright } : {}),
+    tags,
     collections: [],
     maxLinesPerSlide: max_lines
   };

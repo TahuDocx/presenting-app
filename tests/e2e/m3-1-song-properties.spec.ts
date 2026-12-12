@@ -50,7 +50,10 @@ test.describe('M3.1 New Song & Song Properties', () => {
     active_app = session.app;
     let { page } = session;
 
-    // 1) Click 'New Song' in Libraries -> fill title & maxLinesPerSlide=3 -> auto-opens SongPropertiesModal
+    // 1) Click single 'New Song' button in Libraries -> fill title, maxLinesPerSlide=3, and details in ONE modal
+    await expect(
+      page.getByTestId('panel-library').getByRole('button', { name: /Import Song/i })
+    ).toHaveCount(0);
     await page
       .getByTestId('panel-library')
       .getByRole('button', { name: 'New Song', exact: true })
@@ -60,23 +63,28 @@ test.describe('M3.1 New Song & Song Properties', () => {
     await expect(new_dialog).toBeVisible();
     await new_dialog.getByLabel('Title').fill('Amazing Mercy');
     await new_dialog.getByLabel('Max lines per slide').fill('3');
+    await new_dialog.getByLabel('Author').fill('Worship Team');
+    await new_dialog.getByLabel('Key').fill('A');
+    await new_dialog.getByLabel('CCLI').fill('998877');
+    const tag_input = new_dialog.getByRole('textbox', { name: 'Add tag' });
+    await tag_input.fill('worship');
+    await tag_input.press('Enter');
+    await tag_input.fill('opener');
+    await tag_input.press('Enter');
     await new_dialog.getByRole('button', { name: 'Create Song' }).click();
+    await expect(new_dialog).toHaveCount(0);
+
+    // 2) Right-click -> Edit Properties… -> rename title while keeping folder slug immutable
+    const created_row = page.getByTestId('library-song-amazing-mercy');
+    await expect(created_row).toBeVisible();
+    await created_row.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Edit Properties…' }).click();
 
     const props_dialog = page.getByRole('dialog');
     await expect(props_dialog).toBeVisible();
     await expect(props_dialog.getByText('Song Properties')).toBeVisible();
     await expect(props_dialog.getByText('amazing-mercy')).toBeVisible();
-
-    // 2) Rename title and populate author/key/ccli/tags -> save
     await props_dialog.getByLabel('Title').fill('Amazing Mercy (Reprise)');
-    await props_dialog.getByLabel('Author').fill('Worship Team');
-    await props_dialog.getByLabel('Key').fill('A');
-    await props_dialog.getByLabel('CCLI').fill('998877');
-    const tag_input = props_dialog.getByRole('textbox', { name: 'Add tag' });
-    await tag_input.fill('worship');
-    await tag_input.press('Enter');
-    await tag_input.fill('opener');
-    await tag_input.press('Enter');
     await props_dialog.getByRole('button', { name: 'Save Properties' }).click();
     await expect(props_dialog).toHaveCount(0);
 

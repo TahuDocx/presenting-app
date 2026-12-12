@@ -38,6 +38,29 @@ function unavailableResult<T>(message: string): IpcResult<T> {
 }
 
 /**
+ * Parse comma-separated tag text and append trimmed, case-insensitively unique tags to `existing`.
+ */
+export function appendUniqueTags(existing: readonly string[], raw_input: string): string[] {
+  const candidates = raw_input
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  if (candidates.length === 0) {
+    return [...existing];
+  }
+  const next = [...existing];
+  const seen = new Set(existing.map((tag) => tag.toLowerCase()));
+  for (const candidate of candidates) {
+    const key = candidate.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      next.push(candidate);
+    }
+  }
+  return next;
+}
+
+/**
  * Fetch all song summaries (including corrupt flags) via preload IPC.
  */
 export async function fetchSongs(): Promise<IpcResult<SongListResult>> {

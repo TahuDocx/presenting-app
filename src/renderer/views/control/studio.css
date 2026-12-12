@@ -604,10 +604,22 @@
   font-size: var(--font-size-12);
 }
 
+.studio-new-song-modal.ui-modal-content {
+  width: min(580px, calc(100vw - var(--spacing-32)));
+}
+
 .studio-props-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--spacing-10);
+}
+
+.studio-props-row--author-key {
+  grid-template-columns: 1fr 112px;
+}
+
+.studio-props-row--ccli-copy {
+  grid-template-columns: 140px 1fr;
 }
 
 .studio-props-tags {

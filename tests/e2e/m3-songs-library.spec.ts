@@ -46,14 +46,14 @@ test.describe('M3 Songs Library & Disk Persistence', () => {
   });
 
   test('imports_song_strips_chords_persists_section_type_across_restart_duplicates_and_deletes', async () => {
-    // 1) Launch app, import a song via '+' ImportSongModal using default maxLinesPerSlide=2
+    // 1) Launch app, add/paste a song via single '+' NewSongModal using default maxLinesPerSlide=2
     let session = await launchIsolatedApp(tmp_dir);
     active_app = session.app;
     let { page } = session;
 
     await page
       .getByTestId('panel-library')
-      .getByRole('button', { name: 'Import Song', exact: true })
+      .getByRole('button', { name: 'New Song', exact: true })
       .click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
@@ -75,7 +75,8 @@ test.describe('M3 Songs Library & Disk Persistence', () => {
         '[G]Engkau kekuatan dan perisaiku'
       ].join('\n')
     );
-    await dialog.getByRole('button', { name: 'Import Song' }).click();
+    await dialog.getByRole('button', { name: 'Create Song' }).click();
+    await expect(dialog).toHaveCount(0);
 
     const song_row = page.getByTestId('library-song-kasih-bapa');
     await expect(song_row).toBeVisible();

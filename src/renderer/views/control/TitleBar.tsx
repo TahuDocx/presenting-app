@@ -56,7 +56,6 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const displays = useControlStore((s) => s.displays);
   const loadDisplays = useControlStore((s) => s.loadDisplays);
   const setOutputDisplay = useControlStore((s) => s.setOutputDisplay);
-  const openImportSongModal = useControlStore((s) => s.openImportSongModal);
   const openNewSongModal = useControlStore((s) => s.openNewSongModal);
   const triggerForcedIpcError = useControlStore((s) => s.triggerForcedIpcError);
   const shortcuts = useControlStore((s) => s.shortcuts);
@@ -86,13 +85,6 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
         id: 'file',
         label: 'File',
         items: [
-          {
-            id: 'file-import-song',
-            label: 'Import Song…',
-            onSelect: () => {
-              openImportSongModal();
-            }
-          },
           {
             id: 'file-new-song',
             label: 'New Song',
@@ -296,7 +288,6 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
     is_mac,
     mod_key,
     onOpenErrorLog,
-    openImportSongModal,
     openNewSongModal,
     output_monitor,
     setMode,

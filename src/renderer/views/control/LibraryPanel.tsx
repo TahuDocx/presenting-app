@@ -1,12 +1,11 @@
 /**
  * renderer/views/control/LibraryPanel -- Left-top Songs and Presentations library panel with OS .txt drop, ContextMenu, and delete confirmation.
- * Layer: renderer/views/control  Rank: 5  (composes ImportSongModal, views/ui/*, control/settings/toasts stores)
- * Invariant: Zero raw HTML controls; OS .txt drop prompts maxLinesPerSlide via ImportSongModal before writing disk; corrupt entries stay flagged.
+ * Layer: renderer/views/control  Rank: 5  (composes NewSongModal, SongPropertiesModal, views/ui/*, control/settings/toasts stores)
+ * Invariant: Zero raw HTML controls; single FigCraft '+' add button; OS .txt drop opens NewSongModal prefilled before writing disk; corrupt entries stay flagged.
  */
 import IconAlertTriangle from '@tabler/icons-react/icons/IconAlertTriangle';
 import IconCopy from '@tabler/icons-react/icons/IconCopy';
 import IconEdit from '@tabler/icons-react/icons/IconEdit';
-import IconFileImport from '@tabler/icons-react/icons/IconFileImport';
 import IconFolder from '@tabler/icons-react/icons/IconFolder';
 import IconMusic from '@tabler/icons-react/icons/IconMusic';
 import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
@@ -28,7 +27,6 @@ import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Badge, Button, Chip, ContextMenu, EmptyState, IconButton, Modal, TextInput } from '../ui';
 import type { ContextMenuEntry } from '../ui';
-import { ImportSongModal } from './ImportSongModal';
 import { NewSongModal } from './NewSongModal';
 import { SongPropertiesModal } from './SongPropertiesModal';
 
@@ -61,7 +59,7 @@ function handleSongRowKeyDown(
 
 /**
  * Render the Libraries panel with search, All/Songs/Presentations filter chips, OS `.txt` drop zone,
- * clickable song list with dark ContextMenu, ImportSongModal, and confirmOnDelete modal.
+ * clickable song list with dark ContextMenu, unified NewSongModal, SongPropertiesModal, and confirmOnDelete modal.
  */
 export function LibraryPanel() {
   const library_search = useControlStore((s) => s.librarySearch);
@@ -71,7 +69,6 @@ export function LibraryPanel() {
   const setLibrarySearch = useControlStore((s) => s.setLibrarySearch);
   const setLibraryFilter = useControlStore((s) => s.setLibraryFilter);
   const selectSong = useControlStore((s) => s.selectSong);
-  const openImportSongModal = useControlStore((s) => s.openImportSongModal);
   const openNewSongModal = useControlStore((s) => s.openNewSongModal);
   const openSongPropertiesModal = useControlStore((s) => s.openSongPropertiesModal);
   const duplicateSong = useControlStore((s) => s.duplicateSong);
@@ -164,7 +161,7 @@ export function LibraryPanel() {
     void txt_file
       .text()
       .then((text) => {
-        openImportSongModal({
+        openNewSongModal({
           lyricsText: text,
           titleFallback: stripTxtExtension(txt_file.name)
         });
@@ -287,9 +284,6 @@ export function LibraryPanel() {
             <div className="studio-empty-actions">
               <Button size="sm" variant="primary" onClick={() => openNewSongModal()}>
                 New Song…
-              </Button>
-              <Button size="sm" variant="secondary" onClick={() => openImportSongModal()}>
-                Import Song…
               </Button>
             </div>
           }
@@ -428,13 +422,6 @@ export function LibraryPanel() {
             onClick={() => openNewSongModal()}
             icon={<IconPlus size={14} stroke={2} />}
           />
-          <IconButton
-            size="sm"
-            className="studio-header-icon-btn"
-            label="Import Song"
-            onClick={() => openImportSongModal()}
-            icon={<IconFileImport size={14} stroke={2} />}
-          />
         </div>
       </div>
 
@@ -513,7 +500,6 @@ export function LibraryPanel() {
         {renderLibraryBody()}
       </div>
 
-      <ImportSongModal />
       <NewSongModal />
       <SongPropertiesModal />
 

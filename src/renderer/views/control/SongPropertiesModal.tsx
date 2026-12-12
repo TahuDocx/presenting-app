@@ -7,29 +7,10 @@ import IconPlus from '@tabler/icons-react/icons/IconPlus';
 import IconX from '@tabler/icons-react/icons/IconX';
 import { useEffect, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { appendUniqueTags } from '../../model/data/songs';
 import { useControlStore } from '../../model/stores/control-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { Badge, Button, IconButton, Modal, NumberInput, TextInput } from '../ui';
-
-function appendUniqueTags(existing: readonly string[], raw_input: string): string[] {
-  const candidates = raw_input
-    .split(',')
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
-  if (candidates.length === 0) {
-    return [...existing];
-  }
-  const next = [...existing];
-  const seen = new Set(existing.map((tag) => tag.toLowerCase()));
-  for (const candidate of candidates) {
-    const key = candidate.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      next.push(candidate);
-    }
-  }
-  return next;
-}
 
 /**
  * Render the Song Properties modal for editing `title / author / ccli / key / copyright / tags / maxLinesPerSlide`

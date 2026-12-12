@@ -512,9 +512,14 @@ export interface SaveSongInput {
 }
 
 export interface CreateSongInput {
-  title: string;
+  title?: string;
   maxLinesPerSlide?: number;
   lyricsText?: string;
+  author?: string;
+  ccli?: string;
+  key?: string;
+  copyright?: string;
+  tags?: string[];
 }
 
 export interface UpdateSongPropertiesInput {

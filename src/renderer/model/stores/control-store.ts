@@ -102,7 +102,7 @@ export interface OutputsOpenState {
   confidence: boolean;
 }
 
-export interface ImportSongDraft {
+export interface NewSongDraft {
   lyricsText: string;
   titleFallback: string;
 }
@@ -204,9 +204,8 @@ export interface ControlStoreState {
   activePlaylist: ServicePlaylist | null;
   activeServiceItemId: string | null;
   playlistSaveStatus: string;
-  importSongModalOpen: boolean;
-  importSongDraft: ImportSongDraft | null;
   newSongModalOpen: boolean;
+  newSongDraft: NewSongDraft | null;
   songPropertiesTarget: Song | null;
   shortcuts: ShortcutsConfig;
   shortcutsModalOpen: boolean;
@@ -278,10 +277,8 @@ export interface ControlStoreState {
     translation_id?: string,
     insert_index?: number
   ) => Promise<void>;
-  openImportSongModal: (draft?: ImportSongDraft) => void;
-  closeImportSongModal: () => void;
   importSong: (input: ImportSongInput) => Promise<boolean>;
-  openNewSongModal: () => void;
+  openNewSongModal: (draft?: NewSongDraft) => void;
   closeNewSongModal: () => void;
   createSong: (input: CreateSongInput) => Promise<Song | null>;
   openSongPropertiesModal: (slug: string) => Promise<void>;
@@ -408,9 +405,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   activePlaylist: null,
   activeServiceItemId: null,
   playlistSaveStatus: 'Ready',
-  importSongModalOpen: false,
-  importSongDraft: null,
   newSongModalOpen: false,
+  newSongDraft: null,
   songPropertiesTarget: null,
   shortcuts: createDefaultShortcutsConfig('leftRight'),
   shortcutsModalOpen: false,
@@ -1480,22 +1476,6 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
   },
 
-  openImportSongModal: (draft) => {
-    set({
-      importSongModalOpen: true,
-      importSongDraft: draft ?? null
-    });
-  },
-
-  closeImportSongModal: () => {
-    set({
-      importSongModalOpen: false,
-      importSongDraft: null,
-      newSongModalOpen: false,
-      songPropertiesTarget: null
-    });
-  },
-
   importSong: async (input) => {
     const res = await importSongViaIpc(input);
     if (!res.ok) {
@@ -1512,8 +1492,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       activeDeck: deck,
       activeSlideIndex: null,
       selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null,
-      importSongModalOpen: false,
-      importSongDraft: null,
+      newSongModalOpen: false,
+      newSongDraft: null,
       statusMessage: `Imported: ${res.data.title}`
     });
 
@@ -1521,12 +1501,18 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     return true;
   },
 
-  openNewSongModal: () => {
-    set({ newSongModalOpen: true });
+  openNewSongModal: (draft) => {
+    set({
+      newSongModalOpen: true,
+      newSongDraft: draft ?? null
+    });
   },
 
   closeNewSongModal: () => {
-    set({ newSongModalOpen: false });
+    set({
+      newSongModalOpen: false,
+      newSongDraft: null
+    });
   },
 
   createSong: async (input) => {
@@ -1546,7 +1532,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       activeSlideIndex: null,
       selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null,
       newSongModalOpen: false,
-      songPropertiesTarget: res.data,
+      newSongDraft: null,
       statusMessage: `Created: ${res.data.title}`
     });
 
@@ -2085,9 +2071,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       activePlaylist: null,
       activeServiceItemId: null,
       playlistSaveStatus: 'Ready',
-      importSongModalOpen: false,
-      importSongDraft: null,
       newSongModalOpen: false,
+      newSongDraft: null,
       songPropertiesTarget: null,
       shortcuts: createDefaultShortcutsConfig('leftRight'),
       shortcutsModalOpen: false,

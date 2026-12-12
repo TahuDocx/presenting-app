@@ -9,7 +9,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PresenterBridge } from '../../../src/shared/ipc';
 import { parseLyricsText } from '../../../src/shared/lyrics';
 import type {
-  ImportSongInput,
+  CreateSongInput,
   IpcResult,
   LibrarySettings,
   OutputState,
@@ -57,7 +57,7 @@ beforeAll(() => {
 interface MockSongsEnv {
   songs_map: Map<string, Song>;
   corrupt_entries: SongSummary[];
-  importSong: ReturnType<typeof vi.fn<(input: ImportSongInput) => Promise<IpcResult<Song>>>>;
+  createSong: ReturnType<typeof vi.fn<(input: CreateSongInput) => Promise<IpcResult<Song>>>>;
   duplicateSong: ReturnType<typeof vi.fn<(slug: string) => Promise<IpcResult<Song>>>>;
   deleteSong: ReturnType<typeof vi.fn<(slug: string) => Promise<IpcResult<void>>>>;
   revealSong: ReturnType<typeof vi.fn<(slug: string) => Promise<IpcResult<void>>>>;
@@ -120,13 +120,19 @@ function installM3Mocks(initial_songs: Song[], corrupt_entries: SongSummary[] = 
     return { ok: true, data: found };
   });
 
-  const importSong = vi.fn(async (input: ImportSongInput): Promise<IpcResult<Song>> => {
-    const parsed = parseLyricsText(input.lyricsText, {
+  const createSong = vi.fn(async (input: CreateSongInput): Promise<IpcResult<Song>> => {
+    const explicit_title = input.title?.trim() ?? '';
+    const lyrics_raw = input.lyricsText?.trim()
+      ? input.lyricsText
+      : `Title: ${explicit_title}\n\n[Verse 1]\n`;
+    const parsed = parseLyricsText(lyrics_raw, {
       maxLinesPerSlide: input.maxLinesPerSlide ?? 2,
-      sectionTypes: input.sectionTypes,
-      titleFallback: input.titleFallback
+      titleFallback: explicit_title || undefined
     });
-    const base_slug = parsed.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'untitled-song';
+    const resolved_title = explicit_title || parsed.title;
+    const base_slug =
+      resolved_title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') ||
+      'untitled-song';
     let slug = base_slug;
     let suffix = 2;
     while (songs_map.has(slug)) {
@@ -136,16 +142,15 @@ function installM3Mocks(initial_songs: Song[], corrupt_entries: SongSummary[] = 
     const created: Song = {
       schemaVersion: 1,
       slug,
-      title: parsed.title,
-      author: parsed.author,
-      key: parsed.key,
-      ccli: parsed.ccli,
-      copyright: parsed.copyright,
-      tags: [],
+      title: resolved_title,
+      author: input.author?.trim() || parsed.author,
+      key: input.key?.trim() || parsed.key,
+      ccli: input.ccli?.trim() || parsed.ccli,
+      copyright: input.copyright?.trim() || parsed.copyright,
+      tags: input.tags ? [...input.tags] : [],
       collections: [],
       maxLinesPerSlide: input.maxLinesPerSlide ?? 2,
-      sectionTypes: input.sectionTypes,
-      lyricsRaw: input.lyricsText,
+      lyricsRaw: lyrics_raw,
       sections: parsed.sections
     };
     songs_map.set(slug, created);
@@ -195,7 +200,7 @@ function installM3Mocks(initial_songs: Song[], corrupt_entries: SongSummary[] = 
   const bridge: Partial<PresenterBridge> = {
     listSongs,
     readSong,
-    importSong,
+    createSong,
     duplicateSong,
     deleteSong,
     revealSong,
@@ -226,7 +231,7 @@ function installM3Mocks(initial_songs: Song[], corrupt_entries: SongSummary[] = 
   return {
     songs_map,
     corrupt_entries,
-    importSong,
+    createSong,
     duplicateSong,
     deleteSong,
     revealSong,
@@ -306,8 +311,8 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
       </>
     );
 
-    // Paste import via '+' button -> ImportSongModal (defaults maxLinesPerSlide to 2)
-    await user.click(screen.getByRole('button', { name: 'Import Song' }));
+    // Paste lyrics via single '+' button -> unified NewSongModal (defaults maxLinesPerSlide to 2)
+    await user.click(screen.getByRole('button', { name: 'New Song' }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByLabelText('Max lines per slide')).toHaveValue(2);
     fireEvent.change(within(dialog).getByLabelText('Lyrics'), {
@@ -315,10 +320,10 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
         value: 'Title: Holy Forever\nAuthor: Chris Tomlin\n\n[Verse 1]\nLine 1\nLine 2\nLine 3\nLine 4'
       }
     });
-    await user.click(within(dialog).getByRole('button', { name: 'Import Song' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Create Song' }));
 
     await waitFor(() => {
-      expect(env.importSong).toHaveBeenCalledWith(
+      expect(env.createSong).toHaveBeenCalledWith(
         expect.objectContaining({
           maxLinesPerSlide: 2
         })
@@ -327,7 +332,7 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
     expect(await screen.findByTestId('library-song-holy-forever')).toBeInTheDocument();
     expect(screen.getByTestId('slide-card-1')).toBeInTheDocument();
 
-    // Drag-and-drop .txt file opens ImportSongModal prefilled with filename fallback
+    // Drag-and-drop .txt file opens unified NewSongModal prefilled with filename fallback
     const drop_zone = screen.getByTestId('panel-library');
     const txt_file = new File(['[Reff]\nDropped line 1\nDropped line 2'], 'Dropped Grace.txt', {
       type: 'text/plain'
@@ -343,7 +348,7 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
     });
 
     const drop_dialog = await screen.findByRole('dialog');
-    expect(within(drop_dialog).getByLabelText('Title (optional)')).toHaveValue('Dropped Grace');
+    expect(within(drop_dialog).getByLabelText('Title')).toHaveValue('Dropped Grace');
     expect(within(drop_dialog).getByLabelText('Lyrics')).toHaveValue(
       '[Reff]\nDropped line 1\nDropped line 2'
     );

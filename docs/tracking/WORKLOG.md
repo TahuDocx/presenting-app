@@ -1357,3 +1357,22 @@ rst.
 - **Why the Gap:** N/A.
 - **Positives / What Went Well:** Checked `origin/main` before amending and avoided force-pushing `main`.
 - **Next Steps:** Start `M8` (Stage Display Window) when ready; push `main` whenever desired.
+
+
+### 2026-12-12 10:15 +07:00 — Unify Library Add-Song Button (FigCraft Parity) & Merge New Song Modal
+- **Date & Time:** 2026-12-12 10:15 +07:00
+- **Category:** Refactor, Feature, Test, Docs
+- **Feature / Function:** `LibraryPanel` single `+` button, unified `NewSongModal` (lyrics + details in one dialog), `createNewSong` (`src/main/services/storage.ts`), `control-store`, `TitleBar`
+- **Problem / Request:** User pointed out `LibraryPanel` had two song-add buttons (`New Song` + `Import Song`) whereas `design/presenting-app.figcraft` (`03 Workspace Panels / LibraryPanel` node `974` and `04 Screens / Control — Show Mode (Dark)` node `1748`) only has one button, and creating a song opened two chained modals (first lyrics/title, then `SongPropertiesModal` for details).
+- **Goal:** Match FigCraft with a single `+` add-song button in `LibraryPanel` (plus single empty-state button and single `File ▸ New Song` menu entry) and merge lyrics entry/paste/drop + song details (`Author`, `Key`, `CCLI`, `Copyright`, `Tags`) into a single `NewSongModal` without chaining `SongPropertiesModal` on create.
+- **Details:**
+  - Verified `design/presenting-app.figcraft` via `.tools/figcraft-cli.exe export` on node `974` (`LibraryPanel`: single `+` button) and node `1748` (`Control — Show Mode (Dark)`: single `+ New` button).
+  - Contracts & Storage (`src/shared/types.ts`, `src/main/services/storage.ts`): extended `CreateSongInput` with optional `title`, `author`, `key`, `ccli`, `copyright`, and `tags`; updated `createNewSong` to accept title-only, lyrics-only (auto-deriving title/headers from `parseLyricsText`), or both, with explicit form inputs overriding parsed headers and persisting normalized tags in one atomic write. Kept `songs:import` IPC/storage intact for compatibility.
+  - Data & Store (`src/renderer/model/data/songs.ts`, `src/renderer/model/stores/control-store.ts`): extracted shared `appendUniqueTags` helper; replaced separate `importSongModalOpen`/`importSongDraft` with `newSongModalOpen` + `newSongDraft: NewSongDraft | null` and `openNewSongModal(draft?)`; stopped `createSong` from setting `songPropertiesTarget` after creation (`SongPropertiesModal` remains for editing existing songs via `Edit Properties…`).
+  - Views & CSS (`src/renderer/views/control/{NewSongModal,SongPropertiesModal,LibraryPanel,TitleBar}.tsx`, `studio.css`, removed `ImportSongModal.tsx`): unified `NewSongModal` with `Title`, `Max lines per slide`, `Lyrics` + live `sections · slides` badge + auto-detected header placeholders, `Author`/`Key`, `CCLI`/`Copyright`, and `Tags` pill editor; removed second `Import Song` header/empty-state button in `LibraryPanel` and duplicate `File ▸ Import Song…` in `TitleBar`; routed OS `.txt` drop on `LibraryPanel` directly into `openNewSongModal`.
+  - Verification results: `npm run typecheck` (0), `npm run lint` (0), `npm run check:deps` (0 cycles), `npm run test` (`210/210` renderer + `78/78` main), `npm run build` (clean), and Playwright Electron E2E (`m3-songs-library.spec.ts` + `m3-1-song-properties.spec.ts` `2/2` passed in `7.2s` with `BypassSandbox: true`).
+  - **Files touched:** `src/shared/types.ts`, `src/main/services/storage.ts`, `src/renderer/model/{data/songs,stores/control-store}.ts`, `src/renderer/views/control/{NewSongModal,SongPropertiesModal,LibraryPanel,TitleBar}.tsx`, `src/renderer/views/control/studio.css`, removed `src/renderer/views/control/ImportSongModal.tsx`, `tests/main/services/storage.test.ts`, `tests/renderer/views/{song-properties,songs-library}.test.tsx`, `tests/e2e/{m3-songs-library,m3-1-song-properties}.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Manual visual check in `npm run dev` awaiting operator confirmation; repo remains uncommitted.
+- **Why the Gap:** Operator confirms UI manually before committing.
+- **Positives / What Went Well:** TDD-first tests caught both backend metadata precedence and UI single-modal expectations cleanly; reusing `createNewSong` for both blank creation and pasted/dropped lyrics eliminated duplicate modal code (`ImportSongModal.tsx`) without breaking existing `importSong` IPC callers.
+- **Next Steps:** Operator verifies the single `+` button and merged `New Song` modal in `npm run dev`.
