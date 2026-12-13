@@ -1572,3 +1572,19 @@ rst.
 - **Why the Gap:** No failure trace kept from that run; this machine's GPU setup is not known to the agent.
 - **Positives / What Went Well:** Switch is one line before `ready`, no renderer change.
 - **Next Steps:** Operator confirms Output uses the discrete GPU; if launch timeouts return, run E2E with `DEBUG=pw:browser` and compare with and without the switch.
+
+
+### 2026-12-12 17:35 +07:00 — Log Open Decision: CLI and/or MCP Server for AI Integration
+- **Date & Time:** 2026-12-12 17:35 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** Open Decision — AI Integration Surface (`CLI` / `MCP` server, candidate `M36.2` in Phase 8)
+- **Problem / Request:** Operator requested adding an app CLI or MCP server to the plan so the app can connect to an AI, recorded as an open decision.
+- **Goal:** Record the capability, architectural constraints, trade-offs, and unresolved design questions cleanly in `PHASES.md` and `PLAN.md` without altering committed MVP scope.
+- **Details:**
+  - Added `AI Integration Surface: CLI and/or MCP Server` under `## Deferred Decisions (Open Questions)` in `docs/specs/PHASES.md` capturing: offline-first/model-agnostic alignment, limits of raw disk + `fs.watch` access, Electron `requestSingleInstanceLock()` + `better-sqlite3` Electron-ABI considerations, live-service safety risks, and 4 open questions (CLI vs. MCP vs. both, prep-only vs. live-control gating, running-app vs. headless mode, target phase/milestone).
+  - Added matching `[Open Decision / Deferred]` entries in `docs/specs/PLAN.md` (Section `N. Triggers, Pro Signal I/O, Search & Reliability` and Phase 8 alongside `M36 / M36.1`, referencing candidate `M36.2`).
+  - **Files touched:** `docs/specs/PHASES.md`, `docs/specs/PLAN.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Surface choice (CLI vs. MCP vs. both), permission/safety model (prep-only vs. opt-in live control), headless vs. running-app runtime, and exact target phase remain intentionally undecided until the operator resolves them.
+- **Why the Gap:** Operator explicitly requested logging this as an open decision.
+- **Positives / What Went Well:** Fits naturally alongside existing `M36` (Local Presentation HTTP/WS API) and preserves the 100% offline-first core invariant.
+- **Next Steps:** Resolve the 4 open questions when ready to schedule (e.g., at a future Phase Gate or Phase 8 planning).

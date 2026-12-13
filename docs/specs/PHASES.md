@@ -201,6 +201,21 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
   3. **Keymap change:** default countdown keys moved from `F5` / `Shift+F5` to `Ctrl/Cmd+F5` / `Ctrl/Cmd+Shift+F5`, so a clicker's "start slideshow" button can never start or reset the countdown, even with rejection off.
   4. Mouse/touch suppression: not part of the requirement.
 
+### AI Integration Surface: CLI and/or MCP Server *(Open — logged 2026-12-12)*
+
+- **Requested behavior:** Give `presenting-app` a local **CLI** and/or **MCP (Model Context Protocol) server** so external AI tools/assistants (e.g., Claude, Codex, Cursor, local Ollama/LM Studio agents) can connect to the app.
+- **Technical constraints & trade-offs (checked against `PLAN.md` architecture):**
+  - **Offline-first & model-agnostic invariant:** Core app stays 100% offline with zero bundled LLM SDK, API keys, or cloud dependency. Exposing a local CLI/MCP keeps the app model-agnostic and lets users connect either local or cloud AI clients on their own terms.
+  - **Why canonical disk files + `fs.watch` (`M6.1`) are not enough alone:** Direct file edits bypass `schemaVersion` migrators, slug collision rules, `library.lock`, FTS5 index updates (`M15`), Bible SQLite lookups (`M4`), and `history-store` Undo/Redo (`M33`), and cannot read or control live `OutputState`.
+  - **Electron single-instance lock (`M0`) & shared core:** `app.requestSingleInstanceLock()` blocks launching a second Electron GUI instance as a CLI. Both CLI and MCP should be thin Node/TS adapters over **one** shared boundary — talking to the running app's loopback-only (`127.0.0.1`) `M36` Local Presentation HTTP/WS API (token-authenticated, routing mutations through `Control`'s one-way store flow) and optionally calling `src/main/services/*` headless when closed (note: `better-sqlite3` is built for Electron's ABI via `postinstall`, so headless Node access either runs through `ELECTRON_RUN_AS_NODE=1` or defers DB-backed commands to the running app).
+  - **Live-service safety risk:** Unconstrained AI actions during a live service (advancing slides, Black/Clear, mutating active decks) can disrupt worship projection; permission boundaries are critical.
+- **Open questions to resolve before scheduling:**
+  1. **Surface:** CLI only (`presenting-cli`), MCP server only (stdio / loopback HTTP), or both from one binary (`presenting-cli` + `presenting-cli mcp`, mirroring `figcraft-cli`)?
+  2. **Capability & safety tiers:** Prep-only by default (search/create/format songs, presentations, templates, service playlists, Bible lookups) vs. opt-in live show control (transport, show states, countdowns, tickers)? Should live mutations require an explicit toggle in Settings and honor `Lock Output`?
+  3. **Runtime mode:** Running-app bridge only (over `M36` loopback API) vs. also supporting headless offline library operations when the GUI is closed (respecting `library.lock`)?
+  4. **Target phase / milestone:** Attach to **Phase 8** right after `M36` (candidate `M36.2`, reusing the local HTTP/WS API) or pull a read/prep-only CLI/MCP earlier post-MVP?
+- **Status:** Open (not yet scheduled into a milestone; MVP Phases 0–3 unchanged).
+
 ---
 
 ## Phase Review Log
