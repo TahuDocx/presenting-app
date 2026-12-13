@@ -7,9 +7,11 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 import type { PresenterBridge } from '../shared/ipc';
 import type {
+  BackgroundSpec,
   CreateSongInput,
   ImportSongInput,
   LibraryChange,
+  LibraryLockStatus,
   LibrarySettings,
   MachineSettings,
   MediaTranscodeProgress,
@@ -60,7 +62,30 @@ const bridge: PresenterBridge = {
   deleteSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_DELETE, slug),
   setSongSectionType: (slug: string, section_label: string, type_id: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.SONGS_SET_SECTION_TYPE, slug, section_label, type_id),
+  setSongArrangement: (slug: string, arrangement: string[] | null) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SONGS_SET_ARRANGEMENT, slug, arrangement),
+  setSongSlideBackground: (
+    slug: string,
+    slide_key: string,
+    background: BackgroundSpec | null
+  ) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_SET_SLIDE_BACKGROUND, slug, slide_key, background),
   revealSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_REVEAL, slug),
+  listFonts: () => ipcRenderer.invoke(IPC_CHANNELS.FONTS_LIST),
+  getLibraryLockStatus: () => ipcRenderer.invoke(IPC_CHANNELS.LIBRARY_GET_LOCK_STATUS),
+  overrideLibraryLock: () => ipcRenderer.invoke(IPC_CHANNELS.LIBRARY_OVERRIDE_LOCK),
+  pickFolder: (title?: string, default_path?: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.LIBRARY_PICK_FOLDER, title, default_path),
+  relocateLibraryFolder: (library_folder: string | null) =>
+    ipcRenderer.invoke(IPC_CHANNELS.LIBRARY_RELOCATE, library_folder),
+  onLibraryLockChanged: (listener: (status: LibraryLockStatus) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, status: LibraryLockStatus): void => {
+      listener(status);
+    };
+    ipcRenderer.on(IPC_CHANNELS.LIBRARY_LOCK_CHANGED, wrapped);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.LIBRARY_LOCK_CHANGED, wrapped);
+    };
+  },
   listBibleTranslations: () => ipcRenderer.invoke(IPC_CHANNELS.BIBLE_LIST_TRANSLATIONS),
   getBibleBooks: (translation_id: string) =>
     ipcRenderer.invoke(IPC_CHANNELS.BIBLE_GET_BOOKS, translation_id),

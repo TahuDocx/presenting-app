@@ -3,6 +3,7 @@
  * Layer: renderer/render  Rank: 1  (imports shared/types only; NEVER imports model/stores)
  * Invariant: Pure deterministic helpers with zero DOM, IPC, or store side effects.
  */
+import { formatDeckCopyright } from '../../shared/lyrics';
 import type {
   DeckItem,
   EndOfDeckAction,
@@ -85,7 +86,7 @@ export function getSectionColorVar(
 /**
  * Resolve sections in arrangement order (matching section id or label) when `deck.arrangement` is non-empty.
  */
-function resolveOrderedSections(deck: DeckItem): readonly Section[] {
+export function resolveOrderedSections(deck: DeckItem): readonly Section[] {
   if (!deck.arrangement || deck.arrangement.length === 0) {
     return deck.sections;
   }
@@ -112,6 +113,11 @@ export function buildFlatDeckSlides(deck: DeckItem | null): FlatDeckSlide[] {
   }
 
   const ordered_sections = resolveOrderedSections(deck);
+  const formatted_copyright = formatDeckCopyright({
+    copyright: deck.copyright,
+    author: deck.author,
+    ccli: deck.ccli
+  });
   const flat_slides: FlatDeckSlide[] = [];
 
   for (const section of ordered_sections) {
@@ -130,8 +136,9 @@ export function buildFlatDeckSlides(deck: DeckItem | null): FlatDeckSlide[] {
           title: deck.title,
           sectionLabel: section.label,
           lines: slide.lines,
-          copyright: deck.copyright,
+          copyright: formatted_copyright,
           elements: slide.elements,
+          ...(slide.background ? { background: slide.background } : {}),
           ...(slide.verseSpans ? { verseSpans: slide.verseSpans } : {}),
           ...(slide.reference ? { reference: slide.reference } : {})
         }

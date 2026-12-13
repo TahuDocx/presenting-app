@@ -7,7 +7,7 @@ import { BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { IPC_CHANNELS } from '../../shared/ipc';
 import type { AppError, ImportMediaResult, MediaLibrarySnapshot } from '../../shared/types';
 import { handleIpc } from '../infra/error';
-import { setRegisteredMediaPaths } from '../infra/state';
+import { assertLibraryWritable, setRegisteredMediaPaths } from '../infra/state';
 import type { AppState } from '../infra/state';
 import {
   copyMediaIntoFolder,
@@ -49,6 +49,7 @@ export function registerMediaIpc(
     IPC_CHANNELS.MEDIA_IMPORT_FILES,
     (_event, file_paths: string[], collection?: string) =>
       handleIpc<ImportMediaResult>(async () => {
+        assertLibraryWritable(app_state);
         const result = await importMediaFiles(
           app_state.paths,
           Array.isArray(file_paths) ? file_paths : [],
@@ -104,6 +105,7 @@ export function registerMediaIpc(
 
   ipcMain.handle(IPC_CHANNELS.MEDIA_COPY_TO_FOLDER, (_event, media_id: string) =>
     handleIpc<MediaLibrarySnapshot>(async () => {
+      assertLibraryWritable(app_state);
       const snapshot = await copyMediaIntoFolder(
         app_state.paths,
         media_id,
@@ -117,6 +119,7 @@ export function registerMediaIpc(
     IPC_CHANNELS.MEDIA_TRANSCODE,
     (event, media_id: string, keep_original?: boolean) =>
       handleIpc<MediaLibrarySnapshot>(async () => {
+        assertLibraryWritable(app_state);
         const controller = new AbortController();
         active_transcodes.set(media_id, controller);
         try {
@@ -155,6 +158,7 @@ export function registerMediaIpc(
 
   ipcMain.handle(IPC_CHANNELS.MEDIA_CREATE_COLLECTION, (_event, name: string) =>
     handleIpc<MediaLibrarySnapshot>(async () => {
+      assertLibraryWritable(app_state);
       const snapshot = await createMediaCollection(
         app_state.paths,
         name,
@@ -168,6 +172,7 @@ export function registerMediaIpc(
     IPC_CHANNELS.MEDIA_SET_COLLECTIONS,
     (_event, media_id: string, collections: string[]) =>
       handleIpc<MediaLibrarySnapshot>(async () => {
+        assertLibraryWritable(app_state);
         const snapshot = await setMediaItemCollections(
           app_state.paths,
           media_id,
@@ -187,6 +192,7 @@ export function registerMediaIpc(
 
   ipcMain.handle(IPC_CHANNELS.MEDIA_REMOVE, (_event, media_id: string) =>
     handleIpc<MediaLibrarySnapshot>(async () => {
+      assertLibraryWritable(app_state);
       const snapshot = await removeMediaItem(
         app_state.paths,
         media_id,

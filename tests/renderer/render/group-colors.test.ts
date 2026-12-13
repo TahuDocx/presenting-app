@@ -141,6 +141,21 @@ describe('buildFlatDeckSlides', () => {
     expect(flat[2].isSectionStart).toBe(false);
     expect(flat[3].isSectionStart).toBe(true);
   });
+
+  it('propagates_slide_background_across_repeated_arrangement_sections', () => {
+    const bg = { kind: 'image' as const, src: 'media://chorus-bg.png', fit: 'cover' as const };
+    const deck = makeSampleDeck({
+      ccli: '22025',
+      arrangement: ['Chorus', 'Verse 1', 'Chorus']
+    });
+    deck.sections[1].slides[0].background = bg;
+
+    const flat = buildFlatDeckSlides(deck);
+    expect(flat[0].content.background).toEqual(bg);
+    expect(flat[1].content.background).toBeUndefined();
+    expect(flat[3].content.background).toEqual(bg);
+    expect(flat[0].content.copyright).toBe('Public Domain · CCLI #22025');
+  });
 });
 
 describe('computeNextSlideAction', () => {

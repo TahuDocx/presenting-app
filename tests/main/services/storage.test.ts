@@ -21,6 +21,8 @@ import {
   resolveSongFilePath,
   saveSong,
   setSongCollections,
+  setSongSlideBackground,
+  updateSongArrangement,
   updateSongProperties,
   updateSongSectionType
 } from '../../../src/main/services/storage';
@@ -390,5 +392,42 @@ describe('main/services/storage', () => {
     await expect(setSongCollections(data_paths, 'missing', ['Hymns'])).rejects.toMatchObject({
       appError: { code: 'NOT_FOUND' }
     });
+  });
+
+  it('updates_arrangement_and_slide_backgrounds_preserving_them_across_property_and_lyric_saves', async () => {
+    const data_paths = resolveDataPaths(temp_dir);
+    await importSong(data_paths, {
+      lyricsText: 'Title: Grace\n\n[Verse 1]\nLine 1\n\n[Chorus]\nChorus line',
+      maxLinesPerSlide: 2
+    });
+
+    const arranged = await updateSongArrangement(data_paths, 'grace', [
+      'Verse 1',
+      'Chorus',
+      'Verse 1',
+      'Chorus'
+    ]);
+    expect(arranged.arrangement).toEqual(['Verse 1', 'Chorus', 'Verse 1', 'Chorus']);
+
+    const bg = { kind: 'image' as const, src: 'media://bg-chorus.png', fit: 'cover' as const };
+    const with_bg = await setSongSlideBackground(data_paths, 'grace', 'Chorus#1', bg);
+    expect(with_bg.slideBackgrounds).toEqual({ 'Chorus#1': bg });
+
+    // Property updates and section type updates preserve both arrangement and slideBackgrounds.
+    await updateSongProperties(data_paths, { slug: 'grace', title: 'Grace Updated', tags: ['hymn'] });
+    await updateSongSectionType(data_paths, 'grace', 'Chorus', 'chorus');
+    const reread = await readSong(data_paths, 'grace');
+    expect(reread.arrangement).toEqual(['Verse 1', 'Chorus', 'Verse 1', 'Chorus']);
+    expect(reread.slideBackgrounds).toEqual({ 'Chorus#1': bg });
+
+    // Duplicate copies slideBackgrounds cleanly.
+    const dup = await duplicateSong(data_paths, 'grace');
+    expect(dup.slideBackgrounds).toEqual({ 'Chorus#1': bg });
+
+    // Clearing slide background removes the entry; clearing arrangement resets to undefined.
+    const cleared_bg = await setSongSlideBackground(data_paths, 'grace', 'Chorus#1', null);
+    expect(cleared_bg.slideBackgrounds).toBeUndefined();
+    const cleared_arr = await updateSongArrangement(data_paths, 'grace', null);
+    expect(cleared_arr.arrangement).toBeUndefined();
   });
 });

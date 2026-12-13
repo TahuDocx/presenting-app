@@ -5,22 +5,26 @@
  */
 import type {
   AppInfo,
+  BackgroundSpec,
   BibleBook,
   BibleLookupResult,
   BibleTranslationInfo,
   BibleVerse,
   CreateSongInput,
   DisplayInfo,
+  FontCatalog,
   ImportMediaResult,
   ImportSongInput,
   IpcResult,
   LibraryChange,
+  LibraryLockStatus,
   LibrarySettings,
   MachineSettings,
   MediaLibrarySnapshot,
   MediaTranscodeProgress,
   OutputState,
   PlaylistListResult,
+  RelocateLibraryResult,
   SaveSongInput,
   SectionTypeDef,
   ServiceItem,
@@ -62,7 +66,15 @@ export const IPC_CHANNELS = {
   SONGS_DUPLICATE: 'songs:duplicate',
   SONGS_DELETE: 'songs:delete',
   SONGS_SET_SECTION_TYPE: 'songs:setSectionType',
+  SONGS_SET_ARRANGEMENT: 'songs:setArrangement',
+  SONGS_SET_SLIDE_BACKGROUND: 'songs:setSlideBackground',
   SONGS_REVEAL: 'songs:reveal',
+  FONTS_LIST: 'fonts:list',
+  LIBRARY_GET_LOCK_STATUS: 'library:getLockStatus',
+  LIBRARY_OVERRIDE_LOCK: 'library:overrideLock',
+  LIBRARY_PICK_FOLDER: 'library:pickFolder',
+  LIBRARY_RELOCATE: 'library:relocate',
+  LIBRARY_LOCK_CHANGED: 'library:lockChanged',
   BIBLE_LIST_TRANSLATIONS: 'bible:listTranslations',
   BIBLE_GET_BOOKS: 'bible:getBooks',
   BIBLE_GET_CHAPTER: 'bible:getChapter',
@@ -128,7 +140,19 @@ export interface PresenterBridge {
     section_label: string,
     type_id: string
   ): Promise<IpcResult<Song>>;
+  setSongArrangement(slug: string, arrangement: string[] | null): Promise<IpcResult<Song>>;
+  setSongSlideBackground(
+    slug: string,
+    slide_key: string,
+    background: BackgroundSpec | null
+  ): Promise<IpcResult<Song>>;
   revealSong(slug: string): Promise<IpcResult<void>>;
+  listFonts(): Promise<IpcResult<FontCatalog>>;
+  getLibraryLockStatus(): Promise<IpcResult<LibraryLockStatus>>;
+  overrideLibraryLock(): Promise<IpcResult<LibraryLockStatus>>;
+  pickFolder(title?: string, default_path?: string): Promise<IpcResult<string | null>>;
+  relocateLibraryFolder(library_folder: string | null): Promise<IpcResult<RelocateLibraryResult>>;
+  onLibraryLockChanged(listener: (status: LibraryLockStatus) => void): () => void;
   listBibleTranslations(): Promise<IpcResult<BibleTranslationInfo[]>>;
   getBibleBooks(translation_id: string): Promise<IpcResult<BibleBook[]>>;
   getBibleChapter(

@@ -1,9 +1,18 @@
 /**
- * shared/lyrics -- Pure structured lyrics parser, ChordPro/directive stripper, section-type inference, and ASCII slugifier.
+ * shared/lyrics -- Pure structured lyrics parser, canonical serializer, ChordPro/directive stripper, section-type inference, and ASCII slugifier.
  * Layer: shared  Rank: 1  (imports shared/types only; never imports Node, Electron, or DOM APIs)
- * Invariant: Single source of truth for lyrics.txt parsing across renderer preview/import, storage, and search; explicit song.json sectionTypes override auto-recognition.
+ * Invariant: Single source of truth for lyrics.txt parsing and serialization across renderer, storage, and search; explicit song.json sectionTypes override auto-recognition.
  */
 import type { DeckItem, Section, Slide, Song, SongEmptySlideMode } from './types';
+
+export interface SerializeLyricsInput {
+  title?: string;
+  author?: string;
+  key?: string;
+  ccli?: string;
+  copyright?: string;
+  sections: readonly Section[];
+}
 
 export interface SongToDeckOptions {
   emptySlide?: SongEmptySlideMode;
@@ -299,15 +308,116 @@ export function parseLyricsText(raw_text: string, options: ParseLyricsOptions = 
 }
 
 /**
+ * Build the canonical `song.json` `slideBackgrounds` key (`"<section label>#<1-based slide index>"`).
+ */
+export function slideBackgroundKey(section_label: string, slide_index_in_section: number): string {
+  return `${section_label.trim()}#${slide_index_in_section + 1}`;
+}
+
+/**
+ * Format deck copyright/CCLI metadata for `copyright` layout elements without duplicating an embedded CCLI number.
+ */
+export function formatDeckCopyright(meta: {
+  copyright?: string;
+  author?: string;
+  ccli?: string;
+}): string | undefined {
+  const copyright = meta.copyright?.trim();
+  const author = meta.author?.trim();
+  const ccli = meta.ccli?.trim();
+  const parts: string[] = [];
+
+  if (copyright) {
+    parts.push(copyright);
+  } else if (author) {
+    parts.push(author);
+  }
+
+  if (ccli && !(copyright && copyright.includes(ccli))) {
+    parts.push(`CCLI #${ccli}`);
+  }
+
+  return parts.length > 0 ? parts.join(' \u00b7 ') : undefined;
+}
+
+/**
+ * Serialize structured song metadata and sections back into canonical `lyrics.txt` form so
+ * `parseLyricsText(serializeLyrics(parsed))` round-trips headers, sections, slides, `@note:`, `@dwell:`, and `\@` escapes.
+ */
+export function serializeLyrics(input: SerializeLyricsInput): string {
+  const header_lines: string[] = [];
+  if (input.title?.trim()) header_lines.push(`Title: ${input.title.trim()}`);
+  if (input.author?.trim()) header_lines.push(`Author: ${input.author.trim()}`);
+  if (input.key?.trim()) header_lines.push(`Key: ${input.key.trim()}`);
+  if (input.ccli?.trim()) header_lines.push(`CCLI: ${input.ccli.trim()}`);
+  if (input.copyright?.trim()) header_lines.push(`Copyright: ${input.copyright.trim()}`);
+
+  const section_blocks: string[] = [];
+  for (const section of input.sections) {
+    if (section.id.startsWith('sec-blank-')) {
+      continue;
+    }
+    const slide_blocks: string[] = [];
+    for (const slide of section.slides) {
+      const slide_lines: string[] = [];
+      if (slide.notes) {
+        for (const note_line of slide.notes.replace(/\r\n?/g, '\n').split('\n')) {
+          const trimmed_note = note_line.trim();
+          if (trimmed_note.length > 0) {
+            slide_lines.push(`@note: ${trimmed_note}`);
+          }
+        }
+      }
+      if (slide.dwellMs !== undefined && Number.isInteger(slide.dwellMs) && slide.dwellMs > 0) {
+        slide_lines.push(`@dwell: ${slide.dwellMs}`);
+      }
+      for (const line of slide.lines) {
+        const trimmed_start = line.trimStart();
+        if (trimmed_start.startsWith('@') || trimmed_start.startsWith('\\@')) {
+          slide_lines.push(`\\${trimmed_start}`);
+        } else {
+          slide_lines.push(line);
+        }
+      }
+      if (slide_lines.length > 0) {
+        slide_blocks.push(slide_lines.join('\n'));
+      }
+    }
+    const header = `[${section.label.trim()}]`;
+    section_blocks.push(slide_blocks.length > 0 ? `${header}\n${slide_blocks.join('\n\n')}` : header);
+  }
+
+  const out_parts: string[] = [];
+  if (header_lines.length > 0) {
+    out_parts.push(header_lines.join('\n'));
+  }
+  if (section_blocks.length > 0) {
+    out_parts.push(section_blocks.join('\n\n'));
+  }
+
+  return out_parts.length > 0 ? `${out_parts.join('\n\n')}\n` : '';
+}
+
+/**
  * Convert a parsed stored `Song` into a render-ready `DeckItem` for `SlidesPanel` and `OutputStore`.
- * Optionally injects a blank slide (`lines: []`) at start, end, or both based on `options.emptySlide`.
+ * Optionally injects a blank slide (`lines: []`) at start, end, or both based on `options.emptySlide`,
+ * and attaches any persisted per-slide `slideBackgrounds` entries by `"<section label>#<n>"` key.
  */
 export function songToDeckItem(song: Song, options: SongToDeckOptions = {}): DeckItem {
   const empty_mode = options.emptySlide ?? 'none';
   const include_start = empty_mode === 'start' || empty_mode === 'both';
   const include_end = empty_mode === 'end' || empty_mode === 'both';
+  const slide_bgs = song.slideBackgrounds;
 
-  const sections: Section[] = [...song.sections];
+  const sections: Section[] = slide_bgs
+    ? song.sections.map((section) => ({
+        ...section,
+        slides: section.slides.map((slide, slide_idx) => {
+          const bg = slide_bgs[slideBackgroundKey(section.label, slide_idx)];
+          return bg ? { ...slide, background: { ...bg } } : slide;
+        })
+      }))
+    : [...song.sections];
   if (include_start) {
     sections.unshift({
       id: `sec-blank-start-${song.slug}`,

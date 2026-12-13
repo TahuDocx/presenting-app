@@ -17,6 +17,7 @@ export interface NumberInputProps {
   step?: number;
   disabled?: boolean;
   label?: string;
+  ariaLabel?: string;
   state?: string;
   className?: string;
 }
@@ -53,6 +54,7 @@ export const NumberInput = ({
   step = 1,
   disabled = false,
   label,
+  ariaLabel,
   state,
   className
 }: NumberInputProps) => {
@@ -103,6 +105,7 @@ export const NumberInput = ({
           type="number"
           role="spinbutton"
           className="ui-number-input"
+          aria-label={ariaLabel}
           value={value}
           min={min}
           max={max}

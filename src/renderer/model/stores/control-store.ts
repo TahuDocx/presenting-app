@@ -5,16 +5,21 @@
  */
 import { create } from 'zustand';
 import type { PresenterBridge } from '../../../shared/ipc';
-import { songToDeckItem } from '../../../shared/lyrics';
+import { parseLyricsText, songToDeckItem } from '../../../shared/lyrics';
 import type {
+  BackgroundSpec,
   BibleVerse,
   BottomBinTabId,
   CreateSongInput,
   DeckItem,
   DisplayInfo,
+  FontCatalog,
   ImportSongInput,
   InspectorTabId,
   LibraryChange,
+  LibraryLockStatus,
+  LibrarySettings,
+  MachineSettings,
   MediaClickBehavior,
   MediaItem,
   MediaTranscodeProgress,
@@ -73,6 +78,13 @@ import { formatVerseRangeRef, versesToDeckItem } from '../data/scripture';
 import type { LibrarySmartFilter } from '../data/library-filters';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
 import { fetchShortcuts, persistShortcuts, resetShortcutsViaIpc } from '../data/shortcuts';
+import { DEFAULT_FONT_CATALOG, fetchFontCatalog } from '../data/fonts';
+import {
+  DEFAULT_LOCK_STATUS,
+  fetchLibraryLockStatus,
+  overrideLibraryLockViaIpc,
+  relocateLibraryFolderViaIpc
+} from '../data/library';
 import {
   createSongViaIpc,
   deleteSongViaIpc,
@@ -81,9 +93,12 @@ import {
   fetchSongs,
   importSongViaIpc,
   markSongPresentedViaIpc,
-  setSongCollectionsViaIpc,
+  persistSong,
   persistSongSectionType,
   revealSongInFolder,
+  setSongArrangementViaIpc,
+  setSongCollectionsViaIpc,
+  setSongSlideBackgroundViaIpc,
   updateSongPropertiesViaIpc
 } from '../data/songs';
 import {
@@ -99,10 +114,22 @@ import {
   setOutputDisplayViaIpc,
   toggleWindowViaIpc
 } from '../data/windows';
+import { useHistoryStore } from './history-store';
 import { useOutputStore } from './output-store';
 import type { PresentSlideOptions } from './output-store';
 import { useSettingsStore } from './settings-store';
 import { useToastsStore } from './toasts-store';
+
+export type SettingsTabId =
+  | 'general'
+  | 'display'
+  | 'media'
+  | 'bible'
+  | 'audio'
+  | 'remote'
+  | 'reliability'
+  | 'shortcuts'
+  | 'clicker';
 
 export interface OutputsOpenState {
   output: boolean;
@@ -214,8 +241,16 @@ export interface ControlStoreState {
   newSongModalOpen: boolean;
   newSongDraft: NewSongDraft | null;
   songPropertiesTarget: Song | null;
+  quickEditSongTarget: Song | null;
   shortcuts: ShortcutsConfig;
   shortcutsModalOpen: boolean;
+  settingsModalOpen: boolean;
+  settingsActiveTab: SettingsTabId;
+  libraryLock: LibraryLockStatus;
+  fontCatalog: FontCatalog;
+  clickerIgnoredVisible: boolean;
+  clickerIgnoredCount: number;
+  clickerDetectActive: boolean;
   librarySmartFilter: LibrarySmartFilter;
   libraryCollection: string | null;
   /** Song already recorded as presented for the current run; re-marked when another song goes live in between. */
@@ -291,6 +326,29 @@ export interface ControlStoreState {
   openSongPropertiesModal: (slug: string) => Promise<void>;
   closeSongPropertiesModal: () => void;
   updateSongProperties: (input: UpdateSongPropertiesInput) => Promise<boolean>;
+  openQuickEditModal: (slug: string) => Promise<void>;
+  closeQuickEditModal: () => void;
+  saveQuickEditLyrics: (slug: string, lyrics_raw: string) => Promise<boolean>;
+  setSongArrangement: (slug: string, arrangement: string[] | null) => Promise<boolean>;
+  setSongSlideBackground: (
+    slug: string,
+    slide_key: string,
+    background: BackgroundSpec | null
+  ) => Promise<boolean>;
+  openSettingsModal: (tab?: SettingsTabId) => void;
+  closeSettingsModal: () => void;
+  setSettingsActiveTab: (tab: SettingsTabId) => void;
+  applySettingsUpdate: (
+    machine_patch: Partial<MachineSettings>,
+    library_patch: Partial<LibrarySettings>
+  ) => Promise<boolean>;
+  loadLibraryLockStatus: () => Promise<void>;
+  handleLibraryLockChanged: (status: LibraryLockStatus) => void;
+  overrideLibraryLock: () => Promise<boolean>;
+  relocateLibraryFolder: (library_folder: string | null) => Promise<boolean>;
+  loadFontCatalog: () => Promise<void>;
+  flashClickerIgnored: () => void;
+  setClickerDetectActive: (active: boolean) => void;
   duplicateSong: (slug: string) => Promise<void>;
   deleteSong: (slug: string) => Promise<void>;
   revealSong: (slug: string) => Promise<void>;
@@ -387,6 +445,9 @@ function createUniqueCopyId(base_id: string, existing_ids: ReadonlySet<string>):
 /** Increments on every `selectSong` call so only the newest song load is applied. */
 let select_song_request_seq = 0;
 
+/** Active timer handle clearing the transient `"Clicker ignored"` titlebar flash. */
+let clicker_flash_timer: ReturnType<typeof setTimeout> | null = null;
+
 const INITIAL_OUTPUTS_OPEN: OutputsOpenState = {
   output: false,
   stage: false,
@@ -426,8 +487,16 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   newSongModalOpen: false,
   newSongDraft: null,
   songPropertiesTarget: null,
+  quickEditSongTarget: null,
   shortcuts: createDefaultShortcutsConfig('leftRight'),
   shortcutsModalOpen: false,
+  settingsModalOpen: false,
+  settingsActiveTab: 'general',
+  libraryLock: { ...DEFAULT_LOCK_STATUS },
+  fontCatalog: { bundled: [...DEFAULT_FONT_CATALOG.bundled], system: [] },
+  clickerIgnoredVisible: false,
+  clickerIgnoredCount: 0,
+  clickerDetectActive: false,
   librarySmartFilter: { kind: 'all' },
   libraryCollection: null,
   lastMarkedSongSlug: null,
@@ -524,6 +593,12 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
     if (getPresenterBridge()?.listTemplates) {
       await get().loadTemplates();
+    }
+    if (getPresenterBridge()?.getLibraryLockStatus) {
+      await get().loadLibraryLockStatus();
+    }
+    if (getPresenterBridge()?.listFonts) {
+      void get().loadFontCatalog();
     }
   },
 
@@ -2209,6 +2284,358 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({ lastShortcut: shortcut });
   },
 
+  openQuickEditModal: async (slug) => {
+    const active_song = get().activeSong;
+    if (active_song && active_song.slug === slug) {
+      set({ quickEditSongTarget: active_song });
+      return;
+    }
+    const res = await fetchSong(slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to open Quick Edit');
+      return;
+    }
+    set({ quickEditSongTarget: res.data });
+  },
+
+  closeQuickEditModal: () => {
+    set({ quickEditSongTarget: null });
+  },
+
+  saveQuickEditLyrics: async (slug, lyrics_raw) => {
+    const existing =
+      (get().activeSong?.slug === slug ? get().activeSong : null) ??
+      (get().quickEditSongTarget?.slug === slug ? get().quickEditSongTarget : null);
+    const current_song =
+      existing ??
+      (await fetchSong(slug).then((res) => (res.ok ? res.data : null)));
+    if (!current_song) {
+      useToastsStore.getState().reportError(
+        { code: 'NOT_FOUND', message: `Song "${slug}" not found.` },
+        'Failed to save lyrics'
+      );
+      return false;
+    }
+
+    const applySavedSong = async (
+      target_lyrics: string,
+      base_song: Song
+    ): Promise<Song | null> => {
+      const parsed = parseLyricsText(target_lyrics, {
+        maxLinesPerSlide: base_song.maxLinesPerSlide,
+        sectionTypes: base_song.sectionTypes,
+        titleFallback: base_song.title
+      });
+      const res = await persistSong({
+        slug: base_song.slug,
+        meta: {
+          title: parsed.title || base_song.title,
+          ...(parsed.author ?? base_song.author
+            ? { author: parsed.author ?? base_song.author }
+            : {}),
+          ...(parsed.ccli ?? base_song.ccli ? { ccli: parsed.ccli ?? base_song.ccli } : {}),
+          ...(parsed.key ?? base_song.key ? { key: parsed.key ?? base_song.key } : {}),
+          ...(parsed.copyright ?? base_song.copyright
+            ? { copyright: parsed.copyright ?? base_song.copyright }
+            : {}),
+          ...(base_song.transpose !== undefined ? { transpose: base_song.transpose } : {}),
+          ...(base_song.capo !== undefined ? { capo: base_song.capo } : {}),
+          tags: [...base_song.tags],
+          collections: [...base_song.collections],
+          ...(base_song.defaultTemplate ? { defaultTemplate: base_song.defaultTemplate } : {}),
+          ...(base_song.arrangement ? { arrangement: [...base_song.arrangement] } : {}),
+          ...(base_song.lastBackground !== undefined
+            ? { lastBackground: base_song.lastBackground }
+            : {}),
+          ...(base_song.slideBackgrounds
+            ? { slideBackgrounds: { ...base_song.slideBackgrounds } }
+            : {}),
+          ...(base_song.lastPresentedAt ? { lastPresentedAt: base_song.lastPresentedAt } : {}),
+          ...(base_song.maxLinesPerSlide !== undefined
+            ? { maxLinesPerSlide: base_song.maxLinesPerSlide }
+            : {}),
+          ...(base_song.sectionTypes ? { sectionTypes: { ...base_song.sectionTypes } } : {})
+        },
+        lyricsRaw: target_lyrics
+      });
+      if (!res.ok) {
+        useToastsStore.getState().reportError(res.error, 'Failed to save lyrics');
+        return null;
+      }
+      const saved = res.data;
+      const slide_count = saved.sections.reduce((acc, sec) => acc + sec.slides.length, 0);
+      const empty_mode = useSettingsStore.getState().library.defaultSongEmptySlide;
+      set((state) => ({
+        songs: state.songs.map((item) =>
+          item.slug === saved.slug
+            ? {
+                ...item,
+                title: saved.title,
+                author: saved.author,
+                key: saved.key,
+                ccli: saved.ccli,
+                slideCount: slide_count
+              }
+            : item
+        ),
+        activeSong: state.activeSongSlug === saved.slug ? saved : state.activeSong,
+        activeDeck:
+          state.activeSongSlug === saved.slug
+            ? songToDeckItem(saved, { emptySlide: empty_mode })
+            : state.activeDeck,
+        quickEditSongTarget: null,
+        statusMessage: `Saved lyrics: ${saved.title}`
+      }));
+      return saved;
+    };
+
+    const prev_lyrics = current_song.lyricsRaw;
+    const saved = await applySavedSong(lyrics_raw, current_song);
+    if (!saved) {
+      return false;
+    }
+
+    if (prev_lyrics !== lyrics_raw) {
+      useHistoryStore.getState().push({
+        id: `quick-edit-${slug}-${Date.now()}`,
+        label: `Quick Edit ${saved.title}`,
+        scope: 'song',
+        undo: async () => {
+          await applySavedSong(prev_lyrics, saved);
+        },
+        redo: async () => {
+          await applySavedSong(lyrics_raw, current_song);
+        }
+      });
+    }
+    return true;
+  },
+
+  setSongArrangement: async (slug, arrangement) => {
+    const prev_arrangement =
+      get().activeSong?.slug === slug ? (get().activeSong?.arrangement ?? null) : null;
+
+    const applyArrangement = async (next_arr: string[] | null): Promise<Song | null> => {
+      const res = await setSongArrangementViaIpc(slug, next_arr);
+      if (!res.ok) {
+        useToastsStore.getState().reportError(res.error, 'Failed to save song arrangement');
+        return null;
+      }
+      const saved = res.data;
+      const empty_mode = useSettingsStore.getState().library.defaultSongEmptySlide;
+      set((state) => ({
+        activeSong: state.activeSongSlug === slug ? saved : state.activeSong,
+        activeDeck:
+          state.activeSongSlug === slug
+            ? songToDeckItem(saved, { emptySlide: empty_mode })
+            : state.activeDeck,
+        statusMessage:
+          saved.arrangement && saved.arrangement.length > 0
+            ? `Updated arrangement (${saved.arrangement.length} sections)`
+            : 'Reset song arrangement to default order'
+      }));
+      return saved;
+    };
+
+    const saved = await applyArrangement(arrangement);
+    if (!saved) {
+      return false;
+    }
+    const prev_copy = prev_arrangement ? [...prev_arrangement] : null;
+    const next_copy = arrangement ? [...arrangement] : null;
+    useHistoryStore.getState().push({
+      id: `arrangement-${slug}-${Date.now()}`,
+      label: 'Change Arrangement',
+      scope: 'song',
+      undo: async () => {
+        await applyArrangement(prev_copy);
+      },
+      redo: async () => {
+        await applyArrangement(next_copy);
+      }
+    });
+    return true;
+  },
+
+  setSongSlideBackground: async (slug, slide_key, background) => {
+    const res = await setSongSlideBackgroundViaIpc(slug, slide_key, background);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to update slide background');
+      return false;
+    }
+    const saved = res.data;
+    const empty_mode = useSettingsStore.getState().library.defaultSongEmptySlide;
+    set((state) => ({
+      activeSong: state.activeSongSlug === slug ? saved : state.activeSong,
+      activeDeck:
+        state.activeSongSlug === slug
+          ? songToDeckItem(saved, { emptySlide: empty_mode })
+          : state.activeDeck,
+      statusMessage: background
+        ? `Assigned background to ${slide_key}`
+        : `Cleared background on ${slide_key}`
+    }));
+    return true;
+  },
+
+  openSettingsModal: (tab = 'general') => {
+    set({ settingsModalOpen: true, settingsActiveTab: tab });
+    void get().loadDisplays();
+    void get().loadLibraryLockStatus();
+  },
+
+  closeSettingsModal: () => {
+    set({ settingsModalOpen: false, clickerDetectActive: false });
+  },
+
+  setSettingsActiveTab: (tab) => {
+    set({ settingsActiveTab: tab });
+  },
+
+  applySettingsUpdate: async (machine_patch, library_patch) => {
+    const settings_store = useSettingsStore.getState();
+    const has_machine = Object.keys(machine_patch).length > 0;
+    const has_library = Object.keys(library_patch).length > 0;
+
+    if (has_machine) {
+      const m_res = await settings_store.updateMachineSettings(machine_patch);
+      if (!m_res.ok) {
+        useToastsStore.getState().reportError(m_res.error, 'Failed to save computer settings');
+        return false;
+      }
+      if (machine_patch.safeAreaPct !== undefined) {
+        useOutputStore.getState().setSafeAreaPct(m_res.data.safeAreaPct);
+      }
+      if (machine_patch.outputMonitor !== undefined) {
+        await get().setOutputDisplay(machine_patch.outputMonitor);
+      }
+    }
+
+    if (has_library) {
+      const l_res = await settings_store.updateLibrarySettings(library_patch);
+      if (!l_res.ok) {
+        useToastsStore.getState().reportError(l_res.error, 'Failed to save library settings');
+        return false;
+      }
+      const next_lib = useSettingsStore.getState().library;
+      const output_store = useOutputStore.getState();
+      if (library_patch.backgroundPriority !== undefined) {
+        output_store.setBackgroundPriority(next_lib.backgroundPriority);
+      }
+      if (library_patch.emptyBackground !== undefined || library_patch.logoMedia !== undefined) {
+        output_store.setEmptyBackground(
+          resolveEmptyBackground(next_lib.emptyBackground, next_lib.logoMedia)
+        );
+        output_store.setLogoMedia(resolveLogoMedia(next_lib.logoMedia));
+      }
+      if (
+        library_patch.initialOutput !== undefined &&
+        output_store.outputState.idleOutput !== null
+      ) {
+        output_store.setIdleOutput(next_lib.initialOutput);
+      }
+      if (library_patch.defaultSongEmptySlide !== undefined) {
+        const active_song = get().activeSong;
+        if (active_song) {
+          set({
+            activeDeck: songToDeckItem(active_song, {
+              emptySlide: next_lib.defaultSongEmptySlide
+            })
+          });
+        }
+      }
+      if (library_patch.mediaFolder !== undefined) {
+        await get().loadMedia();
+      }
+    }
+
+    set({ statusMessage: 'Settings saved' });
+    return true;
+  },
+
+  loadLibraryLockStatus: async () => {
+    const res = await fetchLibraryLockStatus();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to check library lock');
+      return;
+    }
+    set({ libraryLock: res.data });
+  },
+
+  handleLibraryLockChanged: (status) => {
+    set({ libraryLock: status });
+  },
+
+  overrideLibraryLock: async () => {
+    const res = await overrideLibraryLockViaIpc();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to override library lock');
+      return false;
+    }
+    set({ libraryLock: res.data, statusMessage: 'Library lock overridden — editing enabled' });
+    return true;
+  },
+
+  relocateLibraryFolder: async (library_folder) => {
+    const res = await relocateLibraryFolderViaIpc(library_folder);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to relocate library folder');
+      return false;
+    }
+    useSettingsStore.setState({
+      machine: res.data.machine,
+      library: res.data.library
+    });
+    if (typeof document !== 'undefined' && document.documentElement) {
+      document.documentElement.dataset.theme = res.data.library.theme;
+    }
+    set({
+      libraryLock: res.data.lockStatus,
+      activeSong: null,
+      activeSongSlug: null,
+      activeDeck: cloneDefaultDemoDeck(),
+      activeSlideIndex: null,
+      selectedSlideIndex: null,
+      statusMessage: `Library folder set to ${res.data.libraryDir}`
+    });
+
+    await Promise.all([
+      get().loadShortcuts(),
+      get().loadSectionTypes(),
+      get().loadSongs(),
+      get().loadMedia(),
+      get().loadPlaylists(),
+      get().loadTemplates()
+    ]);
+    return true;
+  },
+
+  loadFontCatalog: async () => {
+    const res = await fetchFontCatalog();
+    if (!res.ok) {
+      return;
+    }
+    set({ fontCatalog: res.data });
+  },
+
+  flashClickerIgnored: () => {
+    set((state) => ({
+      clickerIgnoredVisible: true,
+      clickerIgnoredCount: state.clickerIgnoredCount + 1
+    }));
+    if (clicker_flash_timer !== null) {
+      clearTimeout(clicker_flash_timer);
+    }
+    clicker_flash_timer = setTimeout(() => {
+      clicker_flash_timer = null;
+      useControlStore.setState({ clickerIgnoredVisible: false });
+    }, 1800);
+  },
+
+  setClickerDetectActive: (active) => {
+    set({ clickerDetectActive: active });
+  },
+
   triggerForcedIpcError: async () => {
     const bridge = getPresenterBridge();
     if (!bridge?.forceTestError) {
@@ -2263,8 +2690,16 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       newSongModalOpen: false,
       newSongDraft: null,
       songPropertiesTarget: null,
+      quickEditSongTarget: null,
       shortcuts: createDefaultShortcutsConfig('leftRight'),
       shortcutsModalOpen: false,
+      settingsModalOpen: false,
+      settingsActiveTab: 'general',
+      libraryLock: { ...DEFAULT_LOCK_STATUS },
+      fontCatalog: { bundled: [...DEFAULT_FONT_CATALOG.bundled], system: [] },
+      clickerIgnoredVisible: false,
+      clickerIgnoredCount: 0,
+      clickerDetectActive: false,
       librarySmartFilter: { kind: 'all' },
       libraryCollection: null,
       lastMarkedSongSlug: null,

@@ -348,4 +348,29 @@ describe('useOutputStore', () => {
     store.setBackground({ kind: 'image', src: 'media://bg.jpg', fit: 'cover' });
     expect(useOutputStore.getState().outputState.idleOutput).toBeNull();
   });
+
+  it('respects_D22_slide_vs_media_backgroundPriority_for_song_slide_background_field', () => {
+    const store = useOutputStore.getState();
+    const song_bg = { kind: 'image' as const, src: 'media://song-bg.png', fit: 'cover' as const };
+    const media_bg = { kind: 'video' as const, src: 'media://live-loop.mp4', fit: 'cover' as const };
+    const song_slide = {
+      id: 'song-s1',
+      lines: ['Amazing grace'],
+      background: song_bg
+    };
+
+    // D22 default ('slide'): presenting a song slide with its own background overrides Media Bin bg.
+    store.setBackgroundPriority('slide');
+    store.setBackground(media_bg);
+    store.presentSlide(song_slide);
+    expect(useOutputStore.getState().outputState.background).toEqual(song_bg);
+    expect(useOutputStore.getState().outputState.backgroundSource).toBe('slide');
+
+    // D22 ('media'): active Media Bin background stays on air even when song slide has slideBackground.
+    store.setBackgroundPriority('media');
+    store.setBackground(media_bg);
+    store.presentSlide(song_slide);
+    expect(useOutputStore.getState().outputState.background).toEqual(media_bg);
+    expect(useOutputStore.getState().outputState.backgroundSource).toBe('media');
+  });
 });

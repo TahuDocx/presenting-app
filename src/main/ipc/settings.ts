@@ -14,7 +14,7 @@ import type {
   Settings
 } from '../../shared/types';
 import { handleIpc } from '../infra/error';
-import { broadcastOutputState } from '../infra/state';
+import { assertLibraryWritable, broadcastOutputState } from '../infra/state';
 import type { AppState } from '../infra/state';
 import { updateLibrarySettings, updateMachineSettings } from '../services/settings';
 
@@ -74,6 +74,7 @@ export function registerSettingsIpc(
     IPC_CHANNELS.SETTINGS_SAVE_LIBRARY,
     (_event, patch: Partial<LibrarySettings>) =>
       handleIpc<LibrarySettings>(async () => {
+        assertLibraryWritable(app_state);
         const next_library = await updateLibrarySettings(
           app_state.paths,
           app_state.settings.library,

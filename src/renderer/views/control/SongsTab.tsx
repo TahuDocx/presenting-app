@@ -69,6 +69,7 @@ export function SongsTab() {
   const selectSong = useControlStore((s) => s.selectSong);
   const openNewSongModal = useControlStore((s) => s.openNewSongModal);
   const openSongPropertiesModal = useControlStore((s) => s.openSongPropertiesModal);
+  const openQuickEditModal = useControlStore((s) => s.openQuickEditModal);
   const duplicateSong = useControlStore((s) => s.duplicateSong);
   const deleteSong = useControlStore((s) => s.deleteSong);
   const revealSong = useControlStore((s) => s.revealSong);
@@ -214,6 +215,15 @@ export function SongsTab() {
       disabled: Boolean(song.corrupt),
       onSelect: () => {
         void addSongToService(song);
+      }
+    },
+    {
+      id: `quick-edit-song-${song.slug}`,
+      label: 'Quick Edit Lyrics…',
+      icon: <IconEdit size={14} stroke={2} />,
+      disabled: Boolean(song.corrupt),
+      onSelect: () => {
+        void openQuickEditModal(song.slug);
       }
     },
     {

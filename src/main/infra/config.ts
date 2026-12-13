@@ -55,7 +55,8 @@ export const DEFAULT_LIBRARY_SETTINGS: LibrarySettings = {
   autoShrinkMinPt: 16,
   mediaClickBehavior: 'singlePreviewDoubleShow',
   backgroundPriority: 'slide',
-  emptyBackground: { mode: 'black' }
+  emptyBackground: { mode: 'black' },
+  clickerRejection: { enabled: false, keys: [] }
 };
 
 const MACHINE_SETTINGS_MIGRATORS: Record<number, MigrationStep> = {
@@ -111,7 +112,11 @@ function cloneDefaultLibrarySettings(): LibrarySettings {
   return {
     ...DEFAULT_LIBRARY_SETTINGS,
     defaultTemplates: { ...DEFAULT_LIBRARY_SETTINGS.defaultTemplates },
-    emptyBackground: cloneEmptyBackground(DEFAULT_LIBRARY_SETTINGS.emptyBackground)
+    emptyBackground: cloneEmptyBackground(DEFAULT_LIBRARY_SETTINGS.emptyBackground),
+    clickerRejection: {
+      enabled: DEFAULT_LIBRARY_SETTINGS.clickerRejection.enabled,
+      keys: [...DEFAULT_LIBRARY_SETTINGS.clickerRejection.keys]
+    }
   };
 }
 
@@ -177,7 +182,10 @@ export async function saveMachineSettings(
  * Load `settings.library.json` from `data_paths.settingsLibrary`, creating defaults if missing or persisting migrations.
  * Side effect: reads/writes `settings.library.json` on disk.
  */
-export async function loadLibrarySettings(data_paths: DataPaths): Promise<LibrarySettings> {
+export async function loadLibrarySettings(
+  data_paths: DataPaths,
+  options: { readOnly?: boolean } = {}
+): Promise<LibrarySettings> {
   try {
     const { data, migrated } = await readJsonFile<LibrarySettings>(
       data_paths.settingsLibrary,
@@ -193,16 +201,24 @@ export async function loadLibrarySettings(data_paths: DataPaths): Promise<Librar
       },
       emptyBackground: data.emptyBackground
         ? cloneEmptyBackground(data.emptyBackground)
-        : cloneEmptyBackground(DEFAULT_LIBRARY_SETTINGS.emptyBackground)
+        : cloneEmptyBackground(DEFAULT_LIBRARY_SETTINGS.emptyBackground),
+      clickerRejection: {
+        enabled: Boolean(data.clickerRejection?.enabled),
+        keys: Array.isArray(data.clickerRejection?.keys)
+          ? data.clickerRejection.keys.filter((item): item is string => typeof item === 'string')
+          : []
+      }
     };
-    if (migrated) {
+    if (migrated && !options.readOnly) {
       await writeJsonAtomic(data_paths.settingsLibrary, merged);
     }
     return merged;
   } catch (err) {
     if (err instanceof AppFailure && err.appError.code === 'NOT_FOUND') {
       const defaults = cloneDefaultLibrarySettings();
-      await writeJsonAtomic(data_paths.settingsLibrary, defaults);
+      if (!options.readOnly) {
+        await writeJsonAtomic(data_paths.settingsLibrary, defaults);
+      }
       return defaults;
     }
     throw err;

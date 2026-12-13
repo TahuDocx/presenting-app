@@ -3,7 +3,12 @@
  * Layer: shared  Rank: 1  (imports shared/types only; zero DOM, Node, or Electron imports)
  * Invariant: Bindings are canonical strings (`Mod+Alt+Shift+Key`); `Mod` = Ctrl on Windows/Linux, Cmd on macOS.
  */
-import type { ShortcutActionId, ShortcutArrowPreset, ShortcutsConfig } from './types';
+import type {
+  ClickerRejectionSettings,
+  ShortcutActionId,
+  ShortcutArrowPreset,
+  ShortcutsConfig
+} from './types';
 
 export const CURRENT_SHORTCUTS_VERSION = 1;
 
@@ -411,4 +416,78 @@ export function createDefaultShortcutsConfig(
     },
     preset
   );
+}
+
+export interface ClickerConflict {
+  binding: string;
+  actionId: ShortcutActionId;
+  actionLabel: string;
+}
+
+/**
+ * Normalize and deduplicate a list of clicker key bindings, dropping invalid/empty entries.
+ */
+export function normalizeClickerKeys(raw_keys: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw_key of raw_keys) {
+    const normalized = normalizeShortcutBinding(raw_key);
+    if (!normalized || seen.has(normalized)) {
+      continue;
+    }
+    seen.add(normalized);
+    result.push(normalized);
+  }
+  return result;
+}
+
+/**
+ * Return true when presenter clicker rejection is enabled and `event` matches one of the configured clicker keys.
+ */
+export function isClickerRejectedEvent(
+  config: ClickerRejectionSettings | undefined,
+  event: ShortcutEventLike,
+  is_mac: boolean
+): boolean {
+  if (!config?.enabled || !Array.isArray(config.keys) || config.keys.length === 0) {
+    return false;
+  }
+  const pressed = parseKeyboardEventToShortcut(event, is_mac);
+  if (!pressed) {
+    return false;
+  }
+  for (const raw_key of config.keys) {
+    if (normalizeShortcutBinding(raw_key) === pressed) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * List every app shortcut in `shortcuts` whose binding overlaps any configured presenter clicker key.
+ */
+export function findClickerShortcutConflicts(
+  clicker_keys: readonly string[],
+  shortcuts: ShortcutsConfig
+): ClickerConflict[] {
+  const rejected_set = new Set(normalizeClickerKeys(clicker_keys));
+  if (rejected_set.size === 0) {
+    return [];
+  }
+  const conflicts: ClickerConflict[] = [];
+  for (const action_id of SHORTCUT_ACTION_IDS) {
+    const bindings = shortcuts.bindings[action_id] ?? [];
+    for (const raw_binding of bindings) {
+      const normalized = normalizeShortcutBinding(raw_binding);
+      if (normalized && rejected_set.has(normalized)) {
+        conflicts.push({
+          binding: normalized,
+          actionId: action_id,
+          actionLabel: SHORTCUT_ACTION_META[action_id].label
+        });
+      }
+    }
+  }
+  return conflicts;
 }

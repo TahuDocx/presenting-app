@@ -52,7 +52,8 @@ export const DEFAULT_LIBRARY_FALLBACK: LibrarySettings = {
   autoShrinkMinPt: 16,
   mediaClickBehavior: 'singlePreviewDoubleShow',
   backgroundPriority: 'slide',
-  emptyBackground: { mode: 'black' }
+  emptyBackground: { mode: 'black' },
+  clickerRejection: { enabled: false, keys: [] }
 };
 
 export interface SettingsStoreState {
@@ -98,7 +99,11 @@ function cloneLibraryFallback(): LibrarySettings {
   return {
     ...DEFAULT_LIBRARY_FALLBACK,
     defaultTemplates: { ...DEFAULT_LIBRARY_FALLBACK.defaultTemplates },
-    emptyBackground: empty_bg
+    emptyBackground: empty_bg,
+    clickerRejection: {
+      enabled: DEFAULT_LIBRARY_FALLBACK.clickerRejection.enabled,
+      keys: [...DEFAULT_LIBRARY_FALLBACK.clickerRejection.keys]
+    }
   };
 }
 
@@ -146,7 +151,16 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
       applyDocumentTheme(res.data.library.theme);
       set({
         machine: res.data.machine,
-        library: res.data.library,
+        library: {
+          ...cloneLibraryFallback(),
+          ...res.data.library,
+          clickerRejection: res.data.library.clickerRejection
+            ? {
+                enabled: Boolean(res.data.library.clickerRejection.enabled),
+                keys: [...res.data.library.clickerRejection.keys]
+              }
+            : { enabled: false, keys: [] }
+        },
         loaded: true,
         loading: false,
         lastError: null
@@ -206,7 +220,16 @@ export const useSettingsStore = create<SettingsStoreState>((set, get) => ({
       defaultTemplates: {
         ...prev.defaultTemplates,
         ...(patch.defaultTemplates ?? {})
-      }
+      },
+      clickerRejection: patch.clickerRejection
+        ? {
+            enabled: Boolean(patch.clickerRejection.enabled),
+            keys: [...patch.clickerRejection.keys]
+          }
+        : {
+            enabled: prev.clickerRejection.enabled,
+            keys: [...prev.clickerRejection.keys]
+          }
     };
 
     if (patch.theme !== undefined) {

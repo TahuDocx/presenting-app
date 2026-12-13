@@ -6,6 +6,7 @@
 import type { PresenterBridge } from '../../../shared/ipc';
 import type {
   AppError,
+  BackgroundSpec,
   CreateSongInput,
   ImportSongInput,
   IpcResult,
@@ -248,6 +249,46 @@ export async function persistSongSectionType(
     return await bridge.setSongSectionType(slug, section_label, type_id);
   } catch (err) {
     return { ok: false, error: toInternalError(err, 'Failed to update song section type') };
+  }
+}
+
+/**
+ * Persist a song's custom playback arrangement sequence (`null` resets to default lyrics order).
+ */
+export async function setSongArrangementViaIpc(
+  slug: string,
+  arrangement: string[] | null
+): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.setSongArrangement) {
+    return unavailableResult('Songs arrangement bridge is not available.');
+  }
+  try {
+    return await bridge.setSongArrangement(slug, arrangement);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, `Failed to update arrangement for "${slug}"`) };
+  }
+}
+
+/**
+ * Persist or clear a per-slide background (`"<section label>#<n>"` -> `BackgroundSpec`) for `slug`.
+ */
+export async function setSongSlideBackgroundViaIpc(
+  slug: string,
+  slide_key: string,
+  background: BackgroundSpec | null
+): Promise<IpcResult<Song>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.setSongSlideBackground) {
+    return unavailableResult('Songs slide background bridge is not available.');
+  }
+  try {
+    return await bridge.setSongSlideBackground(slug, slide_key, background);
+  } catch (err) {
+    return {
+      ok: false,
+      error: toInternalError(err, `Failed to update slide background for "${slug}"`)
+    };
   }
 }
 

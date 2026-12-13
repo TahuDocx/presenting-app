@@ -7,6 +7,7 @@ import { ipcMain } from 'electron';
 import { IPC_CHANNELS } from '../../shared/ipc';
 import type { AppError, SectionTypeDef } from '../../shared/types';
 import { handleIpc } from '../infra/error';
+import { assertLibraryWritable } from '../infra/state';
 import type { AppState } from '../infra/state';
 import { loadSectionTypes, saveSectionTypes } from '../services/section-types';
 
@@ -23,6 +24,9 @@ export function registerSectionTypesIpc(
   );
 
   ipcMain.handle(IPC_CHANNELS.SECTION_TYPES_SAVE, (_event, types: SectionTypeDef[]) =>
-    handleIpc<SectionTypeDef[]>(() => saveSectionTypes(app_state.paths, types), on_error)
+    handleIpc<SectionTypeDef[]>(() => {
+      assertLibraryWritable(app_state);
+      return saveSectionTypes(app_state.paths, types);
+    }, on_error)
   );
 }

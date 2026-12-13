@@ -12,6 +12,7 @@ import type {
   ServicePlaylist
 } from '../../shared/types';
 import { handleIpc } from '../infra/error';
+import { assertLibraryWritable } from '../infra/state';
 import type { AppState } from '../infra/state';
 import {
   createPlaylist,
@@ -39,17 +40,23 @@ export function registerPlaylistsIpc(
   ipcMain.handle(
     IPC_CHANNELS.PLAYLISTS_CREATE,
     (_event, name: string, items?: ServiceItem[]) =>
-      handleIpc<ServicePlaylist>(
-        () => createPlaylist(app_state.paths, name, Array.isArray(items) ? items : []),
-        on_error
-      )
+      handleIpc<ServicePlaylist>(() => {
+        assertLibraryWritable(app_state);
+        return createPlaylist(app_state.paths, name, Array.isArray(items) ? items : []);
+      }, on_error)
   );
 
   ipcMain.handle(IPC_CHANNELS.PLAYLISTS_SAVE, (_event, playlist: ServicePlaylist) =>
-    handleIpc<ServicePlaylist>(() => savePlaylist(app_state.paths, playlist), on_error)
+    handleIpc<ServicePlaylist>(() => {
+      assertLibraryWritable(app_state);
+      return savePlaylist(app_state.paths, playlist);
+    }, on_error)
   );
 
   ipcMain.handle(IPC_CHANNELS.PLAYLISTS_DELETE, (_event, id: string) =>
-    handleIpc<void>(() => deletePlaylist(app_state.paths, id), on_error)
+    handleIpc<void>(() => {
+      assertLibraryWritable(app_state);
+      return deletePlaylist(app_state.paths, id);
+    }, on_error)
   );
 }

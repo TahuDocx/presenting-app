@@ -3,7 +3,11 @@
  * Layer: main/services  Rank: 4  (imports shared/types, infra/config, infra/paths, infra/error)
  * Invariant: Invalid setting patches fail with AppFailure('INVALID_INPUT') before any disk write occurs.
  */
+import { normalizeClickerKeys } from '../../shared/shortcuts';
 import type {
+  BackgroundPriority,
+  EndOfDeckAction,
+  InitialOutputMode,
   LibrarySettings,
   MachineSettings,
   MediaClickBehavior,
@@ -117,6 +121,40 @@ export async function updateLibrarySettings(
       'Autosave interval must be between 250 ms and 60000 ms.'
     );
   }
+  if (patch.backupKeepN !== undefined) {
+    assertIntegerRange(patch.backupKeepN, 1, 100, 'Backup retention count must be between 1 and 100.');
+  }
+  if (patch.backgroundPriority !== undefined) {
+    const valid_priorities = new Set<BackgroundPriority>(['slide', 'media']);
+    if (!valid_priorities.has(patch.backgroundPriority)) {
+      throw new AppFailure(
+        createAppError('INVALID_INPUT', 'Background priority must be slide or media.')
+      );
+    }
+  }
+  if (patch.initialOutput !== undefined) {
+    const valid_initial = new Set<InitialOutputMode>(['black', 'logo']);
+    if (!valid_initial.has(patch.initialOutput)) {
+      throw new AppFailure(
+        createAppError('INVALID_INPUT', 'Initial output mode must be black or logo.')
+      );
+    }
+  }
+  if (patch.endOfDeckAction !== undefined) {
+    const valid_end = new Set<EndOfDeckAction>(['clear', 'advance', 'stop']);
+    if (!valid_end.has(patch.endOfDeckAction)) {
+      throw new AppFailure(
+        createAppError('INVALID_INPUT', 'End of deck action must be clear, advance, or stop.')
+      );
+    }
+  }
+  if (patch.crossItemNext !== undefined) {
+    if (patch.crossItemNext !== 'nextItem' && patch.crossItemNext !== 'blank') {
+      throw new AppFailure(
+        createAppError('INVALID_INPUT', 'Cross-item next preview must be nextItem or blank.')
+      );
+    }
+  }
   if (patch.defaultSongEmptySlide !== undefined) {
     const valid_modes = new Set<SongEmptySlideMode>(['none', 'start', 'end', 'both']);
     if (!valid_modes.has(patch.defaultSongEmptySlide)) {
@@ -153,6 +191,21 @@ export async function updateLibrarySettings(
     }
   }
 
+  const next_clicker =
+    patch.clickerRejection !== undefined
+      ? {
+          enabled: Boolean(patch.clickerRejection.enabled),
+          keys: normalizeClickerKeys(
+            Array.isArray(patch.clickerRejection.keys)
+              ? patch.clickerRejection.keys
+              : current_library.clickerRejection.keys
+          )
+        }
+      : {
+          enabled: current_library.clickerRejection.enabled,
+          keys: [...current_library.clickerRejection.keys]
+        };
+
   const next_library: LibrarySettings = {
     ...current_library,
     ...patch,
@@ -160,6 +213,7 @@ export async function updateLibrarySettings(
       ...current_library.defaultTemplates,
       ...(patch.defaultTemplates ?? {})
     },
+    clickerRejection: next_clicker,
     schemaVersion: current_library.schemaVersion
   };
 

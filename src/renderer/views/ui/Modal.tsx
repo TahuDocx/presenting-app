@@ -11,7 +11,7 @@ import './overlays.css';
 export interface ModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  title: string;
+  title: ReactNode;
   description?: string;
   footer?: ReactNode;
   variant?: 'default' | 'danger';

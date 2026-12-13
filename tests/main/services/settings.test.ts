@@ -230,4 +230,26 @@ describe('main/services/settings', () => {
       (err: unknown) => err instanceof AppFailure && err.appError.code === 'INVALID_INPUT'
     );
   });
+
+  it('validates_and_persists_clickerRejection_and_backupKeepN_in_library_settings', async () => {
+    const data_paths = resolveDataPaths(temp_dir, path.join(temp_dir, 'lib'));
+    const initial = await loadLibrarySettings(data_paths);
+    expect(initial.clickerRejection).toEqual({ enabled: false, keys: [] });
+
+    const updated = await updateLibrarySettings(data_paths, initial, {
+      clickerRejection: { enabled: true, keys: ['pagedown', 'PageDown', 'f5'] },
+      backupKeepN: 15
+    });
+    expect(updated.clickerRejection).toEqual({ enabled: true, keys: ['PageDown', 'F5'] });
+    expect(updated.backupKeepN).toBe(15);
+
+    const reloaded = await loadLibrarySettings(data_paths);
+    expect(reloaded.clickerRejection).toEqual({ enabled: true, keys: ['PageDown', 'F5'] });
+
+    await expect(
+      updateLibrarySettings(data_paths, initial, { backupKeepN: 0 })
+    ).rejects.toSatisfy(
+      (err: unknown) => err instanceof AppFailure && err.appError.code === 'INVALID_INPUT'
+    );
+  });
 });

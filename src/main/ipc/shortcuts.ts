@@ -7,6 +7,7 @@ import { ipcMain } from 'electron';
 import { IPC_CHANNELS } from '../../shared/ipc';
 import type { AppError, ShortcutArrowPreset, ShortcutsConfig } from '../../shared/types';
 import { handleIpc } from '../infra/error';
+import { assertLibraryWritable } from '../infra/state';
 import type { AppState } from '../infra/state';
 import { loadShortcuts, resetShortcuts, saveShortcuts } from '../services/shortcuts';
 
@@ -23,10 +24,16 @@ export function registerShortcutsIpc(
   );
 
   ipcMain.handle(IPC_CHANNELS.SHORTCUTS_SAVE, (_event, config: ShortcutsConfig) =>
-    handleIpc<ShortcutsConfig>(() => saveShortcuts(app_state.paths, config), on_error)
+    handleIpc<ShortcutsConfig>(() => {
+      assertLibraryWritable(app_state);
+      return saveShortcuts(app_state.paths, config);
+    }, on_error)
   );
 
   ipcMain.handle(IPC_CHANNELS.SHORTCUTS_RESET, (_event, preset?: ShortcutArrowPreset) =>
-    handleIpc<ShortcutsConfig>(() => resetShortcuts(app_state.paths, preset), on_error)
+    handleIpc<ShortcutsConfig>(() => {
+      assertLibraryWritable(app_state);
+      return resetShortcuts(app_state.paths, preset);
+    }, on_error)
   );
 }

@@ -4,12 +4,14 @@
  * Invariant: Initializes studio settings once on mount, registers all 11 core panels, and wires non-blocking error reporting.
  */
 import IconClock from '@tabler/icons-react/icons/IconClock';
+import IconLock from '@tabler/icons-react/icons/IconLock';
 import IconVolume from '@tabler/icons-react/icons/IconVolume';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { resolveShortcutAction } from '../../../shared/shortcuts';
+import { isClickerRejectedEvent, resolveShortcutAction } from '../../../shared/shortcuts';
 import type { AppInfo } from '../../../shared/types';
 import { isMacPlatform } from '../../lib/platform';
+import { subscribeLibraryLockChanged } from '../../model/data/library';
 import { subscribeMediaTranscodeProgress } from '../../model/data/media';
 import { shouldSuppressShortcut } from '../../model/data/shortcuts';
 import { subscribeLibraryChanged } from '../../model/data/songs';
@@ -17,6 +19,7 @@ import { subscribeWindowsState } from '../../model/data/windows';
 import { useControlStore } from '../../model/stores/control-store';
 import { useHistoryStore } from '../../model/stores/history-store';
 import { useOutputStore } from '../../model/stores/output-store';
+import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Button, EmptyState, Modal, ToastHost } from '../ui';
 import { BibleTab } from './BibleTab';
@@ -25,7 +28,9 @@ import { InspectorPanel } from './InspectorPanel';
 import { MediaTab } from './MediaTab';
 import { PresentationsTab } from './PresentationsTab';
 import { PreviewPanel } from './PreviewPanel';
+import { QuickEditModal } from './QuickEditModal';
 import { ServicePanel } from './ServicePanel';
+import { SettingsModal } from './SettingsModal';
 import { ShortcutsModal } from './ShortcutsModal';
 import { SlidesPanel } from './SlidesPanel';
 import { SongsTab } from './SongsTab';
@@ -155,6 +160,8 @@ function buildStudioPanelRegistry(): PanelRegistry {
  */
 export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRootProps) {
   const mode = useControlStore((s) => s.mode);
+  const library_lock = useControlStore((s) => s.libraryLock);
+  const overrideLibraryLock = useControlStore((s) => s.overrideLibraryLock);
   const toasts = useToastsStore((s) => s.toasts);
   const error_log = useToastsStore((s) => s.errorLog);
   const dismissToast = useToastsStore((s) => s.dismissToast);
@@ -177,6 +184,12 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   useEffect(() => {
     return subscribeLibraryChanged((change) => {
       void useControlStore.getState().handleLibraryChanged(change);
+    });
+  }, []);
+
+  useEffect(() => {
+    return subscribeLibraryLockChanged((status) => {
+      useControlStore.getState().handleLibraryLockChanged(status);
     });
   }, []);
 
@@ -222,14 +235,40 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
 
   useEffect(() => {
     const is_mac = isMacPlatform(appInfo?.platform);
+
+    // Presenter Clicker Rejection tier 1: capture-phase filter ignores configured clicker keys
+    // everywhere while enabled (except while the Settings Detect recorder is capturing keys).
+    const handleClickerCapture = (event: KeyboardEvent): void => {
+      const store = useControlStore.getState();
+      if (store.clickerDetectActive) {
+        return;
+      }
+      const clicker_cfg = useSettingsStore.getState().library.clickerRejection;
+      if (!isClickerRejectedEvent(clicker_cfg, event, is_mac)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation?.();
+      store.flashClickerIgnored();
+    };
+
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.defaultPrevented || shouldSuppressShortcut(event)) {
         return;
       }
 
-      // Global Undo / Redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y) outside editable inputs.
       const primary_mod = is_mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
       const lower_key = event.key.toLowerCase();
+
+      // Open Settings modal (Ctrl/Cmd+,) outside editable inputs.
+      if (primary_mod && !event.altKey && !event.shiftKey && event.key === ',') {
+        event.preventDefault();
+        useControlStore.getState().openSettingsModal('general');
+        return;
+      }
+
+      // Global Undo / Redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y) outside editable inputs.
       if (primary_mod && !event.altKey && lower_key === 'z') {
         const history = useHistoryStore.getState();
         if (event.shiftKey) {
@@ -261,8 +300,10 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       store.dispatchShortcutAction(action_id);
     };
 
+    window.addEventListener('keydown', handleClickerCapture, true);
     window.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.removeEventListener('keydown', handleClickerCapture, true);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [appInfo?.platform]);
@@ -275,6 +316,35 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       onContextMenu={(event) => event.preventDefault()}
     >
       <TitleBar appInfo={appInfo} onOpenErrorLog={() => setErrorLogOpen(true)} />
+
+      {library_lock.readOnly && (
+        <div
+          className="studio-lock-banner"
+          role="status"
+          data-testid="library-lock-banner"
+          data-stale={String(library_lock.stale)}
+        >
+          <div className="studio-lock-banner-text">
+            <IconLock size={14} stroke={2} />
+            <span>
+              {library_lock.stale
+                ? 'Library opened read-only — stale library.lock found'
+                : 'Library opened read-only — locked by another instance'}
+              {library_lock.holder
+                ? ` (${library_lock.holder.user}@${library_lock.holder.host}, PID ${library_lock.holder.pid})`
+                : ''}
+            </span>
+          </div>
+          <Button
+            size="sm"
+            variant="secondary"
+            data-testid="library-lock-override-btn"
+            onClick={() => void overrideLibraryLock()}
+          >
+            Override Lock
+          </Button>
+        </div>
+      )}
 
       {mode === 'show' && <WorkspaceLayout panelRegistry={panel_registry} />}
       {mode === 'edit' && (
@@ -294,6 +364,8 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       <ToastHost toasts={toasts} onDismiss={dismissToast} />
       <audio ref={audio_host_ref} data-testid="control-audio-host" style={{ display: 'none' }} />
       <ShortcutsModal />
+      <QuickEditModal />
+      <SettingsModal />
 
       <Modal
         open={error_log_open}

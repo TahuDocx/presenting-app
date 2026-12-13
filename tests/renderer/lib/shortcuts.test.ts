@@ -8,11 +8,14 @@ import {
   applyArrowPresetToShortcuts,
   assignShortcutBinding,
   createDefaultShortcutsConfig,
-  removeShortcutBinding,
+  findClickerShortcutConflicts,
   formatShortcutLabel,
+  isClickerRejectedEvent,
   matchesShortcutBinding,
+  normalizeClickerKeys,
   normalizeShortcutBinding,
   parseKeyboardEventToShortcut,
+  removeShortcutBinding,
   resolveShortcutAction,
   SHORTCUT_ACTION_IDS
 } from '../../../src/shared/shortcuts';
@@ -292,5 +295,41 @@ describe('shouldSuppressShortcut', () => {
     expect(shouldSuppressShortcut(keyEvent({ key: 'F2', code: 'F2', target: document.body }))).toBe(
       false
     );
+  });
+});
+
+describe('presenter clicker rejection tier 1', () => {
+  it('filters_clicker_rejected_keys_only_when_enabled_and_detects_shortcut_conflicts', () => {
+    expect(normalizeClickerKeys(['pagedown', 'PageDown', '  ', 'arrowright', 'f5'])).toEqual([
+      'PageDown',
+      'ArrowRight',
+      'F5'
+    ]);
+
+    const disabled_cfg = { enabled: false, keys: ['PageDown', 'ArrowRight'] };
+    expect(
+      isClickerRejectedEvent(disabled_cfg, keyEvent({ key: 'PageDown', code: 'PageDown' }), false)
+    ).toBe(false);
+
+    const enabled_cfg = { enabled: true, keys: ['PageDown', 'ArrowRight', 'F5'] };
+    expect(
+      isClickerRejectedEvent(enabled_cfg, keyEvent({ key: 'PageDown', code: 'PageDown' }), false)
+    ).toBe(true);
+    expect(
+      isClickerRejectedEvent(enabled_cfg, keyEvent({ key: 'ArrowRight' }), false)
+    ).toBe(true);
+    expect(
+      isClickerRejectedEvent(enabled_cfg, keyEvent({ key: 'ArrowLeft' }), false)
+    ).toBe(false);
+
+    const config = createDefaultShortcutsConfig('leftRight');
+    const conflicts = findClickerShortcutConflicts(enabled_cfg.keys, config);
+    expect(conflicts).toEqual([
+      {
+        binding: 'ArrowRight',
+        actionId: 'nextSlide',
+        actionLabel: 'Next Slide'
+      }
+    ]);
   });
 });

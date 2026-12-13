@@ -8,7 +8,8 @@ import {
   resolveEmptyBackground,
   resolveLogoMedia
 } from '../../shared/types';
-import type { OutputState, Settings } from '../../shared/types';
+import type { LibraryLockStatus, OutputState, Settings } from '../../shared/types';
+import { AppFailure, createAppError } from './error';
 import type { DataPaths } from './paths';
 
 export interface OutputSink {
@@ -23,12 +24,17 @@ export interface AppState {
   outputState: OutputState;
   sinks: Map<string, OutputSink>;
   registeredMediaPaths: Set<string>;
+  lockStatus: LibraryLockStatus;
 }
 
 /**
  * Create the main-process AppState container with an initialized OutputState mirror and empty sink registry.
  */
-export function createAppState(paths: DataPaths, settings: Settings): AppState {
+export function createAppState(
+  paths: DataPaths,
+  settings: Settings,
+  lock_status: LibraryLockStatus = { state: 'acquired', readOnly: false, stale: false }
+): AppState {
   const empty_background = resolveEmptyBackground(
     settings.library.emptyBackground,
     settings.library.logoMedia
@@ -44,8 +50,29 @@ export function createAppState(paths: DataPaths, settings: Settings): AppState {
       settings.machine.safeAreaPct
     ),
     sinks: new Map<string, OutputSink>(),
-    registeredMediaPaths: new Set<string>()
+    registeredMediaPaths: new Set<string>(),
+    lockStatus: lock_status
   };
+}
+
+/**
+ * Throw `AppFailure('LIBRARY_LOCKED')` when the active library is opened read-only due to another instance's lock.
+ */
+export function assertLibraryWritable(app_state: AppState): void {
+  if (!app_state.lockStatus.readOnly) {
+    return;
+  }
+  const holder = app_state.lockStatus.holder;
+  const holder_desc = holder
+    ? `Locked by ${holder.user}@${holder.host} (PID ${holder.pid}).`
+    : 'Another instance holds library.lock.';
+  throw new AppFailure(
+    createAppError(
+      'LIBRARY_LOCKED',
+      'Library is read-only while locked by another instance. Override the lock to enable edits.',
+      holder_desc
+    )
+  );
 }
 
 /**

@@ -15,6 +15,7 @@ import { useSettingsStore } from '../../model/stores/settings-store';
 import { getSectionColorVar } from '../../render/group-colors';
 import { Badge, Button, EmptyState, Select, Tabs } from '../ui';
 import type { SelectOption, TabItem } from '../ui';
+import { ArrangementEditor } from './ArrangementEditor';
 
 const END_OF_DECK_OPTIONS: SelectOption[] = [
   { value: 'stop', label: 'Stop at last slide' },
@@ -97,6 +98,7 @@ export function InspectorPanel() {
             />
           ) : (
             <div className="studio-group-list">
+              <ArrangementEditor />
               {active_deck.sections
                 .filter((section) => !section.id.startsWith('sec-blank-'))
                 .map((section) => (

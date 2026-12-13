@@ -61,8 +61,11 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const triggerForcedIpcError = useControlStore((s) => s.triggerForcedIpcError);
   const shortcuts = useControlStore((s) => s.shortcuts);
   const setShortcutsModalOpen = useControlStore((s) => s.setShortcutsModalOpen);
+  const openSettingsModal = useControlStore((s) => s.openSettingsModal);
+  const clicker_ignored_visible = useControlStore((s) => s.clickerIgnoredVisible);
   const dispatchShortcutAction = useControlStore((s) => s.dispatchShortcutAction);
   const theme = useSettingsStore((s) => s.library.theme);
+  const clicker_rejection_enabled = useSettingsStore((s) => s.library.clickerRejection.enabled);
   const output_monitor = useSettingsStore((s) => s.machine.outputMonitor);
   const error_log = useToastsStore((s) => s.errorLog);
   const can_undo = useHistoryStore((s) => s.canUndo);
@@ -107,6 +110,15 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
             disabled: true
           },
           { type: 'separator', id: 'file-sep-1' },
+          {
+            id: 'file-settings',
+            label: 'Settings…',
+            shortcut: `${mod_key}+,`,
+            onSelect: () => {
+              openSettingsModal('general');
+            }
+          },
+          { type: 'separator', id: 'file-sep-2' },
           {
             id: 'file-close-window',
             label: 'Close Window',
@@ -314,6 +326,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
     mod_key,
     onOpenErrorLog,
     openNewSongModal,
+    openSettingsModal,
     output_monitor,
     redo_label,
     redoHistory,
@@ -370,6 +383,21 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
       </div>
 
       <div className="studio-titlebar-right studio-no-drag">
+        {clicker_rejection_enabled && (
+          <Button
+            size="sm"
+            variant="ghost"
+            className="studio-clicker-indicator"
+            data-testid="clicker-indicator"
+            data-flashing={String(clicker_ignored_visible)}
+            onClick={() => openSettingsModal('clicker')}
+          >
+            <Badge tone={clicker_ignored_visible ? 'warning' : 'neutral'}>
+              {clicker_ignored_visible ? 'Clicker ignored' : 'Clicker blocked'}
+            </Badge>
+          </Button>
+        )}
+
         <Button
           size="sm"
           variant="secondary"

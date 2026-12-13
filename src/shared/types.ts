@@ -127,6 +127,38 @@ export interface MachineSettings extends SchemaVersioned {
   workspaceLayout: WorkspaceLayoutState;
 }
 
+export interface ClickerRejectionSettings {
+  enabled: boolean;
+  keys: string[];
+}
+
+export interface LibraryLockInfo {
+  pid: number;
+  host: string;
+  user: string;
+  startedAt: string;
+  heartbeatAt: string;
+}
+
+export interface LibraryLockStatus {
+  state: 'acquired' | 'locked' | 'overridden';
+  readOnly: boolean;
+  stale: boolean;
+  holder?: LibraryLockInfo;
+}
+
+export interface FontCatalog {
+  bundled: string[];
+  system: string[];
+}
+
+export interface RelocateLibraryResult {
+  machine: MachineSettings;
+  library: LibrarySettings;
+  lockStatus: LibraryLockStatus;
+  libraryDir: string;
+}
+
 export interface LibrarySettings extends SchemaVersioned {
   theme: 'dark' | 'light';
   accent: string;
@@ -148,6 +180,7 @@ export interface LibrarySettings extends SchemaVersioned {
   mediaClickBehavior: MediaClickBehavior;
   backgroundPriority: BackgroundPriority;
   emptyBackground: EmptyBackgroundSpec;
+  clickerRejection: ClickerRejectionSettings;
 }
 
 export interface Settings {
@@ -459,6 +492,7 @@ export interface Slide {
   notes?: string;
   dwellMs?: number;
   elements?: LayoutElement[];
+  background?: BackgroundSpec;
   verseSpans?: VerseSpan[];
   reference?: string;
 }
@@ -507,6 +541,8 @@ export interface SongMeta extends SchemaVersioned {
   defaultTemplate?: string;
   arrangement?: string[];
   lastBackground?: BackgroundSpec | null;
+  /** Per-slide song backgrounds keyed by `"<section label>#<1-based slide index>"` (M11). */
+  slideBackgrounds?: Record<string, BackgroundSpec>;
   /** ISO time the song last went live (drives the Library `Recent` filter). */
   lastPresentedAt?: string;
   maxLinesPerSlide?: number;
@@ -579,6 +615,7 @@ export interface SlideContent {
   lines: string[];
   copyright?: string;
   elements?: LayoutElement[];
+  background?: BackgroundSpec;
   verseSpans?: VerseSpan[];
   reference?: string;
 }
@@ -753,6 +790,10 @@ export function extractSlideBackground(
   content: SlideContent,
   template: Template
 ): BackgroundSpec | null {
+  if (content.background && typeof content.background.src === 'string' && content.background.src.length > 0) {
+    return content.background;
+  }
+
   const elements = content.elements ?? template.elements;
   const bg_elements = elements
     .filter(

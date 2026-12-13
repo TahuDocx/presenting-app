@@ -5,8 +5,12 @@
  */
 import { useControlStore } from '../../model/stores/control-store';
 import { useOutputStore } from '../../model/stores/output-store';
-import { buildFlatDeckSlides, getSectionColorVar } from '../../render/group-colors';
-import { Badge, Chip, Tabs } from '../ui';
+import {
+  buildFlatDeckSlides,
+  getSectionColorVar,
+  resolveOrderedSections
+} from '../../render/group-colors';
+import { Badge, Button, Chip, Tabs } from '../ui';
 import type { TabItem } from '../ui';
 import { SlidesGrid } from './SlidesGrid';
 
@@ -20,27 +24,46 @@ const VIEW_MODE_TABS: TabItem[] = [
  */
 export function SlidesPanel() {
   const active_deck = useControlStore((s) => s.activeDeck);
+  const active_song = useControlStore((s) => s.activeSong);
   const active_slide_index = useControlStore((s) => s.activeSlideIndex);
   const selected_slide_index = useControlStore((s) => s.selectedSlideIndex);
   const view_mode = useControlStore((s) => s.viewMode);
   const section_types = useControlStore((s) => s.sectionTypes);
+  const media_items = useControlStore((s) => s.mediaItems);
   const status_message = useControlStore((s) => s.statusMessage);
   const last_shortcut = useControlStore((s) => s.lastShortcut);
   const presentSlideAt = useControlStore((s) => s.presentSlideAt);
-  const jumpToSection = useControlStore((s) => s.jumpToSection);
   const duplicateSlide = useControlStore((s) => s.duplicateSlide);
   const setSectionType = useControlStore((s) => s.setSectionType);
   const deleteSlide = useControlStore((s) => s.deleteSlide);
   const setViewMode = useControlStore((s) => s.setViewMode);
+  const openQuickEditModal = useControlStore((s) => s.openQuickEditModal);
+  const setSongSlideBackground = useControlStore((s) => s.setSongSlideBackground);
 
   const template = useOutputStore((s) => s.outputState.template);
   const empty_background = useOutputStore((s) => s.outputState.emptyBackground);
 
   const flat_slides = buildFlatDeckSlides(active_deck);
-  const active_section_id =
-    active_slide_index !== null && flat_slides[active_slide_index]
-      ? flat_slides[active_slide_index].sectionId
-      : null;
+  const ordered_sections = active_deck ? resolveOrderedSections(active_deck) : [];
+
+  // Map each section occurrence in the expanded arrangement to its starting flat slide index.
+  const section_start_indices: number[] = [];
+  let cursor = 0;
+  for (const sec of ordered_sections) {
+    section_start_indices.push(cursor);
+    cursor += sec.slides.length;
+  }
+
+  const active_occurrence_index =
+    active_slide_index !== null
+      ? section_start_indices.findIndex((start_idx, idx) => {
+          const end_idx =
+            idx + 1 < section_start_indices.length
+              ? section_start_indices[idx + 1]
+              : flat_slides.length;
+          return active_slide_index >= start_idx && active_slide_index < end_idx;
+        })
+      : -1;
 
   const footer_hint =
     status_message === 'Ready'
@@ -57,14 +80,14 @@ export function SlidesPanel() {
               {`${flat_slides.length} ${flat_slides.length === 1 ? 'slide' : 'slides'}`}
             </Badge>
           )}
-          {active_deck && active_deck.sections.length > 0 ? (
+          {ordered_sections.length > 0 ? (
             <div className="studio-arrangement-pills" role="group" aria-label="Arrangement Jump">
-              {active_deck.sections.map((section) => (
+              {ordered_sections.map((section, occ_idx) => (
                 <Chip
-                  key={section.id}
+                  key={`${section.id}-${occ_idx}`}
                   className="studio-arrangement-pill"
-                  selected={active_section_id === section.id}
-                  onClick={() => jumpToSection(section.id)}
+                  selected={active_occurrence_index === occ_idx}
+                  onClick={() => presentSlideAt(section_start_indices[occ_idx])}
                 >
                   <span
                     className="studio-section-swatch"
@@ -79,13 +102,25 @@ export function SlidesPanel() {
             <Badge tone="neutral">Arrangement: --</Badge>
           )}
         </div>
-        <Tabs
-          className="studio-view-mode-tabs"
-          items={VIEW_MODE_TABS}
-          value={view_mode}
-          onValueChange={(next_value) => setViewMode(next_value as 'grid' | 'list')}
-          ariaLabel="Slides View Mode"
-        />
+        <div className="studio-slides-header-right">
+          {active_song && (
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="slides-quick-edit-btn"
+              onClick={() => void openQuickEditModal(active_song.slug)}
+            >
+              Quick Edit
+            </Button>
+          )}
+          <Tabs
+            className="studio-view-mode-tabs"
+            items={VIEW_MODE_TABS}
+            value={view_mode}
+            onValueChange={(next_value) => setViewMode(next_value as 'grid' | 'list')}
+            ariaLabel="Slides View Mode"
+          />
+        </div>
       </div>
 
       <div
@@ -103,11 +138,32 @@ export function SlidesPanel() {
           sectionTypes={section_types}
           template={template}
           emptyBackground={empty_background}
+          isSongDeck={Boolean(active_song && active_deck?.kind === 'song')}
+          mediaItems={media_items}
           onPresentSlide={presentSlideAt}
           onDoubleClickSlide={(index) => presentSlideAt(index, { releaseClear: true })}
           onDuplicateSlide={duplicateSlide}
           onChangeSectionType={setSectionType}
           onDeleteSlide={deleteSlide}
+          onQuickEditSong={
+            active_song ? () => void openQuickEditModal(active_song.slug) : undefined
+          }
+          onAssignSlideBackground={
+            active_song
+              ? (slide_key, media_item) =>
+                  void setSongSlideBackground(active_song.slug, slide_key, {
+                    kind: media_item.kind === 'video' ? 'video' : 'image',
+                    src: media_item.mediaUrl,
+                    fit: 'cover',
+                    ...(media_item.kind === 'video' ? { muted: true, loop: true } : {})
+                  })
+              : undefined
+          }
+          onClearSlideBackground={
+            active_song
+              ? (slide_key) => void setSongSlideBackground(active_song.slug, slide_key, null)
+              : undefined
+          }
         />
       </div>
 

@@ -10,11 +10,20 @@ import { IPC_CHANNELS } from '../shared/ipc';
 import type { AppError, AppInfo } from '../shared/types';
 import { loadLibrarySettings, loadMachineSettings } from './infra/config';
 import { AppFailure, createAppError, handleIpc } from './infra/error';
+import {
+  LOCK_HEARTBEAT_INTERVAL_MS,
+  acquireLibraryLock,
+  refreshLibraryLock,
+  releaseLibraryLock,
+  releaseLibraryLockSync
+} from './infra/lock';
 import { createLogger } from './infra/logging';
 import { getAppDataDir, resolveDataPaths } from './infra/paths';
 import { createAppState, setRegisteredMediaPaths } from './infra/state';
 import { createControlWindow, registerMediaProtocol, setupApplicationMenu } from './infra/windows';
 import { registerBibleIpc } from './ipc/bible';
+import { registerFontsIpc } from './ipc/fonts';
+import { registerLibraryIpc } from './ipc/library';
 import { registerMediaIpc } from './ipc/media';
 import { registerOutputIpc } from './ipc/output';
 import { registerPlaylistsIpc } from './ipc/playlists';
@@ -28,6 +37,7 @@ import { registerSongsIpc } from './ipc/songs';
 import { registerTemplatesIpc } from './ipc/templates';
 import { ensureBundledBibles } from './services/bible';
 import { getRegisteredMediaFilePaths } from './services/media';
+import { updateMachineSettings } from './services/settings';
 
 function resolveBundledBiblesDir(): string {
   const candidates = app.isPackaged
@@ -108,23 +118,39 @@ if (!has_single_instance_lock) {
     const app_data_dir = getAppDataDir(app.getPath('userData'));
     const machine_settings = await loadMachineSettings(app_data_dir);
     const data_paths = resolveDataPaths(app_data_dir, machine_settings.libraryFolder);
-    const library_settings = await loadLibrarySettings(data_paths);
-    const app_state = createAppState(data_paths, {
-      machine: machine_settings,
-      library: library_settings
+    const initial_lock = await acquireLibraryLock(data_paths.libraryLock);
+    const library_settings = await loadLibrarySettings(data_paths, {
+      readOnly: initial_lock.readOnly
     });
+    const app_state = createAppState(
+      data_paths,
+      {
+        machine: machine_settings,
+        library: library_settings
+      },
+      initial_lock
+    );
     const logger = createLogger(data_paths.logsDir);
+    if (initial_lock.readOnly) {
+      logger.warn('Opened library in read-only mode due to existing library.lock', {
+        lockPath: data_paths.libraryLock,
+        stale: initial_lock.stale,
+        holder: initial_lock.holder
+      });
+    }
 
     const bundled_bibles_dir = resolveBundledBiblesDir();
-    try {
-      const copied_bibles = await ensureBundledBibles(data_paths, bundled_bibles_dir);
-      if (copied_bibles.length > 0) {
-        logger.info('Provisioned bundled Bible databases', { files: copied_bibles });
+    if (!initial_lock.readOnly) {
+      try {
+        const copied_bibles = await ensureBundledBibles(data_paths, bundled_bibles_dir);
+        if (copied_bibles.length > 0) {
+          logger.info('Provisioned bundled Bible databases', { files: copied_bibles });
+        }
+      } catch (err) {
+        logger.warn('Failed to provision bundled Bible databases on startup', {
+          detail: err instanceof Error ? err.message : String(err)
+        });
       }
-    } catch (err) {
-      logger.warn('Failed to provision bundled Bible databases on startup', {
-        detail: err instanceof Error ? err.message : String(err)
-      });
     }
 
     const registered_media_paths = await getRegisteredMediaFilePaths(data_paths);
@@ -159,6 +185,76 @@ if (!has_single_instance_lock) {
     registerMediaIpc(app_state, onIpcError);
     registerPlaylistsIpc(app_state, onIpcError);
     registerTemplatesIpc(app_state, onIpcError);
+    registerFontsIpc(onIpcError);
+
+    let stopLibraryWatch: (() => void) | null = null;
+    const startLibraryWatch = (dir: string): void => {
+      stopLibraryWatch?.();
+      stopLibraryWatch = watchLibraryFolder(dir, (change) => {
+        if (control_window && !control_window.isDestroyed()) {
+          control_window.webContents.send(IPC_CHANNELS.LIBRARY_CHANGED, change);
+        }
+      });
+    };
+
+    registerLibraryIpc(
+      app_state,
+      {
+        onLockStatusChange: (status) => {
+          if (control_window && !control_window.isDestroyed()) {
+            control_window.webContents.send(IPC_CHANNELS.LIBRARY_LOCK_CHANGED, status);
+          }
+        },
+        onRelocateLibrary: async (next_library_folder) => {
+          const prev_lock_path = app_state.paths.libraryLock;
+          const prev_read_only = app_state.lockStatus.readOnly;
+          const patch_result = await updateMachineSettings(
+            app_state.paths.appDataDir,
+            app_state.settings.machine,
+            { libraryFolder: next_library_folder }
+          );
+          if (!prev_read_only && prev_lock_path !== patch_result.paths.libraryLock) {
+            await releaseLibraryLock(prev_lock_path);
+          }
+          app_state.settings.machine = patch_result.machine;
+          app_state.paths = patch_result.paths;
+
+          const next_lock = await acquireLibraryLock(patch_result.paths.libraryLock);
+          app_state.lockStatus = next_lock;
+
+          if (!next_lock.readOnly) {
+            try {
+              await ensureBundledBibles(patch_result.paths, bundled_bibles_dir);
+            } catch (err) {
+              logger.warn('Failed to provision bundled Bibles in relocated library', {
+                detail: err instanceof Error ? err.message : String(err)
+              });
+            }
+          }
+
+          const next_library = await loadLibrarySettings(patch_result.paths, {
+            readOnly: next_lock.readOnly
+          });
+          app_state.settings.library = next_library;
+
+          const next_media_paths = await getRegisteredMediaFilePaths(patch_result.paths);
+          setRegisteredMediaPaths(app_state, next_media_paths);
+          startLibraryWatch(patch_result.paths.libraryDir);
+
+          if (control_window && !control_window.isDestroyed()) {
+            control_window.webContents.send(IPC_CHANNELS.LIBRARY_LOCK_CHANGED, next_lock);
+          }
+
+          return {
+            machine: patch_result.machine,
+            library: next_library,
+            lockStatus: next_lock,
+            libraryDir: patch_result.paths.libraryDir
+          };
+        }
+      },
+      onIpcError
+    );
 
     ipcMain.handle(IPC_CHANNELS.APP_INFO, () =>
       handleIpc<AppInfo>(
@@ -166,8 +262,8 @@ if (!has_single_instance_lock) {
           name: app.getName(),
           version: app.getVersion(),
           platform: process.platform,
-          appDataDir: data_paths.appDataDir,
-          libraryDir: data_paths.libraryDir
+          appDataDir: app_state.paths.appDataDir,
+          libraryDir: app_state.paths.libraryDir
         }),
         onIpcError
       )
@@ -255,12 +351,24 @@ if (!has_single_instance_lock) {
     });
 
     // External edits to the library folder (songs edited in a text editor, synced folders) reload the studio.
-    const stopLibraryWatch = watchLibraryFolder(data_paths.libraryDir, (change) => {
-      if (control_window && !control_window.isDestroyed()) {
-        control_window.webContents.send(IPC_CHANNELS.LIBRARY_CHANGED, change);
+    startLibraryWatch(app_state.paths.libraryDir);
+
+    const lock_heartbeat_timer = setInterval(() => {
+      if (!app_state.lockStatus.readOnly) {
+        void refreshLibraryLock(app_state.paths.libraryLock);
       }
-    });
-    app.on('will-quit', stopLibraryWatch);
+    }, LOCK_HEARTBEAT_INTERVAL_MS);
+
+    const cleanupOnExit = (): void => {
+      clearInterval(lock_heartbeat_timer);
+      stopLibraryWatch?.();
+      if (!app_state.lockStatus.readOnly) {
+        releaseLibraryLockSync(app_state.paths.libraryLock);
+      }
+    };
+
+    app.on('will-quit', cleanupOnExit);
+    process.on('exit', cleanupOnExit);
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {

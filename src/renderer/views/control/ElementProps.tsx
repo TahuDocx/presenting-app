@@ -3,11 +3,11 @@
  * Layer: renderer/views/control  Rank: 5  (composes views/ui/* and shared/types; NEVER touches fs/IPC directly)
  * Invariant: Edits mutate the parent's draft state; changes publish to disk and live Output only on explicit Save.
  */
-import { BUNDLED_FONT_FAMILIES } from '../../../shared/types';
 import type { LayoutElement, Template, TextStyle } from '../../../shared/types';
 import type { AlignAction } from '../../render/geometry';
 import { Badge, Button, NumberInput, Select, TextInput, Toggle } from '../ui';
 import type { SelectOption } from '../ui';
+import { FontPicker } from './FontPicker';
 
 export interface ElementPropsPanelProps {
   element: LayoutElement | null;
@@ -22,11 +22,6 @@ export interface ElementPropsPanelProps {
   onSave: () => void;
   onApplyLive: () => void;
 }
-
-const FONT_OPTIONS: SelectOption[] = BUNDLED_FONT_FAMILIES.map((family) => ({
-  value: family,
-  label: family
-}));
 
 const WEIGHT_OPTIONS: SelectOption[] = [
   { value: '400', label: 'Regular (400)' },
@@ -48,16 +43,6 @@ const ALIGN_BUTTONS: Array<{ action: AlignAction; label: string }> = [
   { action: 'centerV', label: 'Ctr V' },
   { action: 'bottom', label: 'Bot' }
 ];
-
-function extractPrimaryFontFamily(font_family?: string): string {
-  if (!font_family) {
-    return 'Inter';
-  }
-  const first = font_family.split(',')[0].replace(/['"]/g, '').trim();
-  return BUNDLED_FONT_FAMILIES.includes(first as (typeof BUNDLED_FONT_FAMILIES)[number])
-    ? first
-    : 'Inter';
-}
 
 function formatElementKindLabel(type: LayoutElement['type']): string {
   switch (type) {
@@ -187,12 +172,11 @@ export function ElementProps({
                 <div className="studio-edit-grid-2">
                   <div className="studio-edit-field">
                     <span className="studio-edit-field-label">Font</span>
-                    <Select
+                    <FontPicker
                       ariaLabel="Font Family"
-                      options={FONT_OPTIONS}
-                      value={extractPrimaryFontFamily(element.style.fontFamily)}
-                      onValueChange={(family) =>
-                        onChangeStyle({ fontFamily: `${family}, sans-serif` })
+                      value={element.style.fontFamily ?? 'Inter, sans-serif'}
+                      onChange={(font_family_css) =>
+                        onChangeStyle({ fontFamily: font_family_css })
                       }
                     />
                   </div>

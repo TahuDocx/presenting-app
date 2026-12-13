@@ -6,8 +6,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   allocateUniqueSlug,
+  formatDeckCopyright,
   inferSectionTypeFromLabel,
   parseLyricsText,
+  serializeLyrics,
+  slideBackgroundKey,
   slugifyAscii,
   songToDeckItem,
   stripInlineChords
@@ -237,5 +240,89 @@ describe('shared/lyrics', () => {
     expect(both_blank.sections[0].slides[0].lines).toEqual([]);
     expect(both_blank.sections[3].slides[0].lines).toEqual([]);
     expect(both_blank.arrangement).toEqual(['Blank', 'Verse 1', 'Chorus', 'Blank']);
+  });
+
+  it('serializes_lyrics_and_round_trips_headers_sections_notes_dwell_and_escaped_at_lines', () => {
+    const source = [
+      'Title: Kasih Bapa',
+      'Author: Sidney Mohede',
+      'Key: G',
+      'CCLI: 551122',
+      'Copyright: Insight Unlimited',
+      '',
+      '[Verse 1]',
+      'Line one',
+      'Line two',
+      '',
+      'Line three',
+      'Line four',
+      '',
+      '[Chorus]',
+      '@note: Hold softly',
+      '@dwell: 4500',
+      '\\@Special literal at line',
+      'Chorus line two'
+    ].join('\n');
+
+    const first_parse = parseLyricsText(source, { maxLinesPerSlide: 2 });
+    const serialized = serializeLyrics(first_parse);
+    const second_parse = parseLyricsText(serialized, { maxLinesPerSlide: 2 });
+
+    expect(second_parse).toEqual(first_parse);
+    expect(serialized).toContain('Title: Kasih Bapa');
+    expect(serialized).toContain('@note: Hold softly');
+    expect(serialized).toContain('@dwell: 4500');
+    expect(serialized).toContain('\\@Special literal at line');
+  });
+
+  it('maps_slideBackgrounds_by_section_label_and_slide_index_surviving_reorder_and_repeated_arrangement', () => {
+    expect(slideBackgroundKey('Verse 1', 0)).toBe('Verse 1#1');
+    expect(slideBackgroundKey('Chorus', 1)).toBe('Chorus#2');
+
+    const bg_chorus = { kind: 'image' as const, src: 'media://sunset.png', fit: 'cover' as const };
+    const bg_verse = {
+      kind: 'video' as const,
+      src: 'media://clouds.mp4',
+      fit: 'cover' as const,
+      muted: true,
+      loop: true
+    };
+    const slide_backgrounds = {
+      'Chorus#1': bg_chorus,
+      'Verse 1#2': bg_verse,
+      'Removed Section#1': { kind: 'image' as const, src: 'media://unused.png' }
+    };
+
+    // Reorder sections (Chorus first, then Verse 1) and repeat Chorus in arrangement.
+    const reordered = parseLyricsText(
+      'Title: Grace\n\n[Chorus]\nChorus line\n\n[Verse 1]\nV1 slide 1\n\nV1 slide 2'
+    );
+    const song: Song = {
+      schemaVersion: 1,
+      slug: 'grace',
+      title: 'Grace',
+      tags: [],
+      collections: [],
+      arrangement: ['Verse 1', 'Chorus', 'Chorus'],
+      slideBackgrounds: slide_backgrounds,
+      lyricsRaw: '',
+      sections: reordered.sections
+    };
+
+    const deck = songToDeckItem(song);
+    const chorus_sec = deck.sections.find((s) => s.label === 'Chorus');
+    const verse_sec = deck.sections.find((s) => s.label === 'Verse 1');
+    expect(chorus_sec?.slides[0].background).toEqual(bg_chorus);
+    expect(verse_sec?.slides[0].background).toBeUndefined();
+    expect(verse_sec?.slides[1].background).toEqual(bg_verse);
+    expect(formatDeckCopyright({ copyright: 'Public Domain', ccli: '22025' })).toBe(
+      'Public Domain · CCLI #22025'
+    );
+    expect(formatDeckCopyright({ copyright: 'CCLI #22025 · Public Domain', ccli: '22025' })).toBe(
+      'CCLI #22025 · Public Domain'
+    );
+    expect(formatDeckCopyright({ author: 'John Newton', ccli: '22025' })).toBe(
+      'John Newton · CCLI #22025'
+    );
   });
 });

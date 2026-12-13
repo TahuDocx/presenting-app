@@ -7,6 +7,7 @@ import { ipcMain } from 'electron';
 import { IPC_CHANNELS } from '../../shared/ipc';
 import type { AppError, Template, TemplateListResult } from '../../shared/types';
 import { handleIpc } from '../infra/error';
+import { assertLibraryWritable } from '../infra/state';
 import type { AppState } from '../infra/state';
 import {
   deleteTemplate,
@@ -33,17 +34,23 @@ export function registerTemplatesIpc(
   );
 
   ipcMain.handle(IPC_CHANNELS.TEMPLATES_SAVE, (_event, template: Template) =>
-    handleIpc<Template>(() => saveTemplate(app_state.paths.templatesDir, template), on_error)
+    handleIpc<Template>(() => {
+      assertLibraryWritable(app_state);
+      return saveTemplate(app_state.paths.templatesDir, template);
+    }, on_error)
   );
 
   ipcMain.handle(IPC_CHANNELS.TEMPLATES_DUPLICATE, (_event, template_id: string) =>
-    handleIpc<Template>(
-      () => duplicateTemplate(app_state.paths.templatesDir, template_id),
-      on_error
-    )
+    handleIpc<Template>(() => {
+      assertLibraryWritable(app_state);
+      return duplicateTemplate(app_state.paths.templatesDir, template_id);
+    }, on_error)
   );
 
   ipcMain.handle(IPC_CHANNELS.TEMPLATES_DELETE, (_event, template_id: string) =>
-    handleIpc<void>(() => deleteTemplate(app_state.paths.templatesDir, template_id), on_error)
+    handleIpc<void>(() => {
+      assertLibraryWritable(app_state);
+      return deleteTemplate(app_state.paths.templatesDir, template_id);
+    }, on_error)
   );
 }

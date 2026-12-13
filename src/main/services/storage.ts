@@ -8,6 +8,7 @@ import path from 'node:path';
 import { allocateUniqueSlug, parseLyricsText } from '../../shared/lyrics';
 import type { MigrationStep } from '../../shared/migrate';
 import type {
+  BackgroundSpec,
   CreateSongInput,
   ImportSongInput,
   SaveSongInput,
@@ -60,6 +61,36 @@ export function resolveSongFilePath(paths: DataPaths, slug: string): string {
   return path.join(getSongDir(paths, safe_slug), 'song.json');
 }
 
+function normalizeSlideBackgrounds(
+  raw_map: Record<string, BackgroundSpec> | undefined
+): Record<string, BackgroundSpec> | undefined {
+  if (!raw_map || typeof raw_map !== 'object' || Array.isArray(raw_map)) {
+    return undefined;
+  }
+  const normalized: Record<string, BackgroundSpec> = {};
+  for (const [raw_key, spec] of Object.entries(raw_map)) {
+    const key = raw_key.trim();
+    if (
+      !key ||
+      !spec ||
+      typeof spec !== 'object' ||
+      (spec.kind !== 'image' && spec.kind !== 'video') ||
+      typeof spec.src !== 'string' ||
+      spec.src.trim().length === 0
+    ) {
+      continue;
+    }
+    normalized[key] = {
+      kind: spec.kind,
+      src: spec.src.trim(),
+      ...(spec.fit ? { fit: spec.fit } : {}),
+      ...(spec.muted !== undefined ? { muted: spec.muted } : {}),
+      ...(spec.loop !== undefined ? { loop: spec.loop } : {})
+    };
+  }
+  return Object.keys(normalized).length > 0 ? normalized : undefined;
+}
+
 function validateAndNormalizeMeta(raw_meta: SongMeta, fallback_slug: string): SongMeta {
   const title = typeof raw_meta.title === 'string' ? raw_meta.title.trim() : '';
   if (!title) {
@@ -67,6 +98,13 @@ function validateAndNormalizeMeta(raw_meta: SongMeta, fallback_slug: string): So
       createAppError('CORRUPT_DATA', `Song "${fallback_slug}" has empty or missing title.`)
     );
   }
+  const slide_backgrounds = normalizeSlideBackgrounds(raw_meta.slideBackgrounds);
+  const arrangement = Array.isArray(raw_meta.arrangement)
+    ? raw_meta.arrangement
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+    : undefined;
   return {
     ...raw_meta,
     schemaVersion: CURRENT_SONG_SCHEMA_VERSION,
@@ -78,6 +116,8 @@ function validateAndNormalizeMeta(raw_meta: SongMeta, fallback_slug: string): So
     collections: Array.isArray(raw_meta.collections)
       ? raw_meta.collections.filter((item): item is string => typeof item === 'string')
       : [],
+    ...(arrangement && arrangement.length > 0 ? { arrangement } : { arrangement: undefined }),
+    ...(slide_backgrounds ? { slideBackgrounds: slide_backgrounds } : { slideBackgrounds: undefined }),
     sectionTypes:
       raw_meta.sectionTypes &&
       typeof raw_meta.sectionTypes === 'object' &&
@@ -419,6 +459,7 @@ export async function updateSongProperties(
     ...(current.defaultTemplate ? { defaultTemplate: current.defaultTemplate } : {}),
     ...(current.arrangement ? { arrangement: [...current.arrangement] } : {}),
     ...(current.lastBackground !== undefined ? { lastBackground: current.lastBackground } : {}),
+    ...(current.slideBackgrounds ? { slideBackgrounds: { ...current.slideBackgrounds } } : {}),
     ...(current.lastPresentedAt ? { lastPresentedAt: current.lastPresentedAt } : {}),
     maxLinesPerSlide: max_lines,
     ...(current.sectionTypes ? { sectionTypes: { ...current.sectionTypes } } : {})
@@ -448,6 +489,7 @@ export async function saveSong(paths: DataPaths, input: SaveSongInput): Promise<
     maxLinesPerSlide: max_lines,
     tags: Array.isArray(input.meta.tags) ? [...input.meta.tags] : [],
     collections: Array.isArray(input.meta.collections) ? [...input.meta.collections] : [],
+    slideBackgrounds: normalizeSlideBackgrounds(input.meta.slideBackgrounds),
     sectionTypes: input.meta.sectionTypes ? { ...input.meta.sectionTypes } : undefined
   };
 
@@ -481,6 +523,7 @@ export async function duplicateSong(paths: DataPaths, slug: string): Promise<Son
     ...(source.defaultTemplate ? { defaultTemplate: source.defaultTemplate } : {}),
     ...(source.arrangement ? { arrangement: [...source.arrangement] } : {}),
     ...(source.lastBackground !== undefined ? { lastBackground: source.lastBackground } : {}),
+    ...(source.slideBackgrounds ? { slideBackgrounds: { ...source.slideBackgrounds } } : {}),
     ...(source.maxLinesPerSlide !== undefined ? { maxLinesPerSlide: source.maxLinesPerSlide } : {}),
     ...(source.sectionTypes ? { sectionTypes: { ...source.sectionTypes } } : {})
   };
@@ -529,6 +572,7 @@ export async function updateSongSectionType(
     ...(current.defaultTemplate ? { defaultTemplate: current.defaultTemplate } : {}),
     ...(current.arrangement ? { arrangement: [...current.arrangement] } : {}),
     ...(current.lastBackground !== undefined ? { lastBackground: current.lastBackground } : {}),
+    ...(current.slideBackgrounds ? { slideBackgrounds: { ...current.slideBackgrounds } } : {}),
     ...(current.lastPresentedAt ? { lastPresentedAt: current.lastPresentedAt } : {}),
     ...(current.maxLinesPerSlide !== undefined
       ? { maxLinesPerSlide: current.maxLinesPerSlide }
@@ -581,6 +625,63 @@ export async function setSongCollections(
   collections: readonly string[]
 ): Promise<Song> {
   return patchSongMeta(paths, slug, { collections: normalizeTags(collections) });
+}
+
+/**
+ * Update or clear a song's custom playback `arrangement` sequence in `songs/<slug>/song.json`.
+ * Passing `null` or an empty array resets to the canonical `lyrics.txt` section order.
+ */
+export async function updateSongArrangement(
+  paths: DataPaths,
+  slug: string,
+  arrangement: readonly string[] | null
+): Promise<Song> {
+  const cleaned =
+    arrangement && Array.isArray(arrangement)
+      ? arrangement.map((entry) => entry.trim()).filter((entry) => entry.length > 0)
+      : [];
+  return patchSongMeta(paths, slug, {
+    arrangement: cleaned.length > 0 ? cleaned : undefined
+  });
+}
+
+/**
+ * Assign or clear a per-slide background (`"<section label>#<n>"` -> `BackgroundSpec`) in `songs/<slug>/song.json`.
+ * Existing entries for other slides/sections stay intact across lyric edits and reorders.
+ */
+export async function setSongSlideBackground(
+  paths: DataPaths,
+  slug: string,
+  slide_key: string,
+  background: BackgroundSpec | null
+): Promise<Song> {
+  const trimmed_key = typeof slide_key === 'string' ? slide_key.trim() : '';
+  if (!trimmed_key) {
+    throw new AppFailure(createAppError('INVALID_INPUT', 'Slide background key cannot be empty.'));
+  }
+  const current = await readSong(paths, assertSafeSlug(slug));
+  const next_map: Record<string, BackgroundSpec> = { ...(current.slideBackgrounds ?? {}) };
+  if (background === null) {
+    delete next_map[trimmed_key];
+  } else {
+    if (
+      (background.kind !== 'image' && background.kind !== 'video') ||
+      typeof background.src !== 'string' ||
+      background.src.trim().length === 0
+    ) {
+      throw new AppFailure(createAppError('INVALID_INPUT', 'Invalid slide background media spec.'));
+    }
+    next_map[trimmed_key] = {
+      kind: background.kind,
+      src: background.src.trim(),
+      ...(background.fit ? { fit: background.fit } : {}),
+      ...(background.muted !== undefined ? { muted: background.muted } : {}),
+      ...(background.loop !== undefined ? { loop: background.loop } : {})
+    };
+  }
+  return patchSongMeta(paths, slug, {
+    slideBackgrounds: Object.keys(next_map).length > 0 ? next_map : undefined
+  });
 }
 
 /**
