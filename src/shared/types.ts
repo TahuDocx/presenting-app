@@ -42,7 +42,7 @@ export type BottomBinTabId =
   | 'templates'
   | 'timers';
 
-export type InspectorTabId = 'groups' | 'metadata' | 'overlays';
+export type InspectorTabId = 'groups' | 'arrangement' | 'metadata' | 'overlays';
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error';
 
@@ -59,6 +59,7 @@ export interface WorkspaceLayoutState {
   libraryTopPct: number;
   previewTopPct: number;
   bottomBinHeightPx: number;
+  mediaPreviewWidthPx?: number;
   bottomBinCollapsed: boolean;
   activeBottomTab: BottomBinTabId;
 }
@@ -69,6 +70,7 @@ export const DEFAULT_WORKSPACE_LAYOUT: WorkspaceLayoutState = {
   libraryTopPct: 50,
   previewTopPct: 52,
   bottomBinHeightPx: 256,
+  mediaPreviewWidthPx: 220,
   bottomBinCollapsed: false,
   activeBottomTab: 'songs'
 };

@@ -13,6 +13,9 @@ export const WORKSPACE_LIMITS = {
   minCenterPx: 320,
   bottomMinPx: 120,
   bottomMaxPx: 420,
+  mediaPreviewMinPx: 184,
+  mediaPreviewMaxPx: 480,
+  mediaMinMainPx: 320,
   minTopAreaPx: 220,
   verticalMinPct: 20,
   verticalMaxPct: 80,
@@ -113,6 +116,23 @@ export function computeVerticalSplitPct(
 }
 
 /**
+ * Compute clamped Media Bin preview pane width when dragging its left vertical splitter.
+ */
+export function computeMediaPreviewWidth(
+  start_width_px: number,
+  delta_x_px: number,
+  container_width_px: number
+): number {
+  // Dragging leftward (negative delta) grows the right-hand Media Preview pane.
+  const raw = start_width_px - delta_x_px;
+  const upper = Math.min(
+    WORKSPACE_LIMITS.mediaPreviewMaxPx,
+    Math.max(WORKSPACE_LIMITS.mediaPreviewMinPx, container_width_px - WORKSPACE_LIMITS.mediaMinMainPx)
+  );
+  return Math.round(clampNumber(raw, WORKSPACE_LIMITS.mediaPreviewMinPx, upper));
+}
+
+/**
  * Clamp all numeric dimensions of a `WorkspaceLayoutState` within `WORKSPACE_LIMITS`.
  */
 export function clampWorkspaceLayout(layout: WorkspaceLayoutState): WorkspaceLayoutState {
@@ -139,6 +159,13 @@ export function clampWorkspaceLayout(layout: WorkspaceLayoutState): WorkspaceLay
         layout.bottomBinHeightPx,
         WORKSPACE_LIMITS.bottomMinPx,
         WORKSPACE_LIMITS.bottomMaxPx
+      )
+    ),
+    mediaPreviewWidthPx: Math.round(
+      clampNumber(
+        layout.mediaPreviewWidthPx ?? 220,
+        WORKSPACE_LIMITS.mediaPreviewMinPx,
+        WORKSPACE_LIMITS.mediaPreviewMaxPx
       )
     ),
     bottomBinCollapsed: Boolean(layout.bottomBinCollapsed),

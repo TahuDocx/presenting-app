@@ -1678,3 +1678,39 @@ rst.
 - **Why the Gap:** Operator does not currently have a physical clicker on hand.
 - **Positives / What Went Well:** Clean TDD delivery, instant Clear-mode polish, zero cycles across 128 files.
 - **Next Steps:** Proceed to `M8.1` (Confidence Display Window) or discuss song arrangement UX improvements if requested.
+
+
+### 2026-12-13 20:30 +07:00 — Split Inspector Groups vs Arrangement Tabs & Resizable Full-Height Media Preview
+- **Date & Time:** 2026-12-13 20:30 +07:00
+- **Category:** Edit, Feature, Test, Docs
+- **Feature / Function:** `InspectorPanel.tsx` (`Groups` | `Arrangement` | `Metadata` | `Overlays`), `MediaTab.tsx` (left-aligned toolbar, full-height `PREVIEW · 1×` pane, resizable splitter), `resize.ts` (`computeMediaPreviewWidth`)
+- **Problem / Request:** Operator requested (with screenshots) splitting Song Arrangement out of the Inspector `Groups` marking tab, moving the Media Bin click-mode + Import buttons to the left, extending `PREVIEW · 1×` up to touch the top of MediaTab, and making `PREVIEW · 1×` resizable.
+- **Goal:** Keep section-type marking and song arrangement cleanly separated in Inspector, give MediaTab a left-aligned toolbar over Playlists + Grid, and make `PREVIEW · 1×` a full-height right pane with a persistent resizable vertical splitter.
+- **Details:**
+  - **Shared Contracts & Pure Math:** Extended `InspectorTabId` (`'groups' | 'arrangement' | 'metadata' | 'overlays'`) and added optional `mediaPreviewWidthPx` (default `220`) on `WorkspaceLayoutState` (`src/shared/types.ts`). Added `mediaPreviewMinPx` (`184`), `mediaPreviewMaxPx` (`480`), `mediaMinMainPx` (`320`), `computeMediaPreviewWidth`, and `clampWorkspaceLayout` clamping in `src/renderer/lib/resize.ts`.
+  - **Inspector Split:** Moved `<ArrangementEditor />` out of `Groups` into its own `Arrangement` tab in `src/renderer/views/control/InspectorPanel.tsx` (with `<EmptyState>` guiding the user to pick a saved song when viewing the startup demo deck or non-song item); tightened `.studio-inspector-tabs .ui-tabs-list` gap/trigger nowrap in `studio.css` so all 4 tabs fit at narrow widths.
+  - **MediaTab Layout & Resizer:** Changed `.studio-media` to a horizontal flex row (`studio-media-main` on left, vertical `.studio-splitter` `role="separator"` `aria-label="Resize Media Preview"`, full-height `studio-media-preview-pane` on right touching the top of `MediaTab`). Aligned `.studio-media-toolbar` (`1× Prev · 2× Show`, `+ Import`) to `flex-start` (left). Wired pointer drag + `ArrowLeft`/`ArrowRight` (±16px) persisting `mediaPreviewWidthPx` to `settings.machine.json` via `updateWorkspaceLayout`.
+  - **TDD & Verification:** Added/updated tests in `tests/renderer/lib/resize.test.ts` (11), `tests/renderer/views/m11-features.test.tsx` (4), `tests/renderer/views/media-playlists.test.tsx` (5), and `tests/e2e/m11-quick-edit-settings-lock.spec.ts`. Verified `typecheck` (0), `lint` (0), `check:deps` (128 files, 0 cycles), `test` (`232/232`), `test:main` (`86/86`), `build` (clean), and Electron E2E (`m5-media-playlists` + `m11-quick-edit-settings-lock` 2/2).
+  - **Files touched:** `src/shared/types.ts`, `src/renderer/lib/resize.ts`, `src/renderer/views/control/{InspectorPanel.tsx,MediaTab.tsx,studio.css}`, `tests/renderer/{lib/resize.test.ts,views/m11-features.test.tsx,views/media-playlists.test.tsx}`, `tests/e2e/m11-quick-edit-settings-lock.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Uncommitted until operator visually verifies Inspector tabs & Media preview resizing in `npm run dev` and says `"done"`.
+- **Why the Gap:** Operator manual visual check precedes commit per workflow rules.
+- **Positives / What Went Well:** Persisting `mediaPreviewWidthPx` as an optional field in `WorkspaceLayoutState` preserved full backward compatibility with existing `settings.machine.json` without needing a schema migration.
+- **Next Steps:** Operator checks split `Groups` / `Arrangement` tabs and left-aligned Media toolbar + full-height resizable `PREVIEW · 1×` in `npm run dev`, then confirms commit before starting `M8.1`.
+
+
+### 2026-12-13 20:32 +07:00 — MediaTab Full-Height Playlists Sidebar & Right-Aligned Center Toolbar
+- **Date & Time:** 2026-12-13 20:32 +07:00
+- **Category:** Edit, Test, Docs
+- **Feature / Function:** `MediaTab.tsx` 3-column layout (`PLAYLISTS` | center toolbar + grid | resizable `PREVIEW · 1×`)
+- **Problem / Request:** Operator requested keeping `1× Prev · 2× Show` and `+ Import` right-aligned while lifting the `PLAYLISTS` sidebar to touch the same top edge as `PREVIEW · 1×`.
+- **Goal:** Create a symmetric 3-column `MediaTab` where both `PLAYLISTS` (left) and `PREVIEW · 1×` (right, resizable) span full height touching the top border, and the center column holds the right-aligned action toolbar directly over the media grid.
+- **Details:**
+  - Moved `<aside className="studio-media-sidebar">` to be the first direct child of `.studio-media` in `src/renderer/views/control/MediaTab.tsx` and removed the redundant `.studio-media-layout` wrapper.
+  - Restored `justify-content: flex-end` on `.studio-media-toolbar` in `src/renderer/views/control/studio.css`.
+  - Updated `tests/renderer/views/media-playlists.test.tsx` to assert both `media-sidebar` and `media-preview-pane` are direct children of `bottom-panel-media`.
+  - Verified `typecheck` (0), `lint` (0), `media-playlists.test.tsx` (`5/5`), `build` (clean), and `m5-media-playlists.spec.ts` (`1/1`).
+  - **Files touched:** `src/renderer/views/control/{MediaTab.tsx,studio.css}`, `tests/renderer/views/media-playlists.test.tsx`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Uncommitted until operator visually verifies in `npm run dev` and says `"done"`.
+- **Why the Gap:** Operator check precedes commit.
+- **Positives / What Went Well:** Cleaner 3-column symmetry with zero extra wrapper divs.
+- **Next Steps:** Operator verifies updated `MediaTab` + split `InspectorPanel` in `npm run dev` and confirms `"done"` to commit.

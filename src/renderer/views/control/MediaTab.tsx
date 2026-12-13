@@ -16,8 +16,9 @@ import IconTrash from '@tabler/icons-react/icons/IconTrash';
 import IconVideo from '@tabler/icons-react/icons/IconVideo';
 import IconX from '@tabler/icons-react/icons/IconX';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { DragEvent, FormEvent, KeyboardEvent } from 'react';
+import type { DragEvent, FormEvent, KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import type { MediaItem } from '../../../shared/types';
+import { computeMediaPreviewWidth } from '../../lib/resize';
 import {
   formatMediaDuration,
   formatMediaResolution,
@@ -200,6 +201,9 @@ export function MediaTab() {
   const addMediaToService = useControlStore((s) => s.addMediaToService);
 
   const click_behavior = useSettingsStore((s) => s.library.mediaClickBehavior);
+  const persisted_preview_width_px =
+    useSettingsStore((s) => s.machine.workspaceLayout.mediaPreviewWidthPx) ?? 220;
+  const updateWorkspaceLayout = useSettingsStore((s) => s.updateWorkspaceLayout);
   const live_background_src = useOutputStore((s) => s.outputState.background?.src ?? null);
   const live_audio = useOutputStore((s) => s.outputState.audio);
 
@@ -210,9 +214,75 @@ export function MediaTab() {
   const [preview_playing, setPreviewPlaying] = useState(false);
   const [preview_time_sec, setPreviewTimeSec] = useState(0);
   const [preview_duration_sec, setPreviewDurationSec] = useState(0);
+  const [drag_preview_width_px, setDragPreviewWidthPx] = useState<number | null>(null);
 
+  const media_root_ref = useRef<HTMLDivElement | null>(null);
+  const preview_drag_ref = useRef<{ startX: number; startWidth: number } | null>(null);
+  const drag_width_ref = useRef<number | null>(null);
   const video_preview_ref = useRef<HTMLVideoElement | null>(null);
   const audio_preview_ref = useRef<HTMLAudioElement | null>(null);
+
+  const preview_width_px = drag_preview_width_px ?? persisted_preview_width_px;
+
+  useEffect(() => {
+    const handlePointerMove = (event: PointerEvent): void => {
+      const drag = preview_drag_ref.current;
+      if (!drag) {
+        return;
+      }
+      const root_width = media_root_ref.current?.getBoundingClientRect().width || 1200;
+      const next_width = computeMediaPreviewWidth(
+        drag.startWidth,
+        event.clientX - drag.startX,
+        root_width
+      );
+      drag_width_ref.current = next_width;
+      setDragPreviewWidthPx(next_width);
+    };
+
+    const handlePointerUp = (): void => {
+      const drag = preview_drag_ref.current;
+      if (!drag) {
+        return;
+      }
+      preview_drag_ref.current = null;
+      const final_width = drag_width_ref.current;
+      drag_width_ref.current = null;
+      setDragPreviewWidthPx(null);
+      if (final_width !== null) {
+        void updateWorkspaceLayout({ mediaPreviewWidthPx: final_width });
+      }
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerUp);
+    };
+  }, [updateWorkspaceLayout]);
+
+  const startPreviewResize = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    event.preventDefault();
+    preview_drag_ref.current = {
+      startX: event.clientX,
+      startWidth: preview_width_px
+    };
+    drag_width_ref.current = preview_width_px;
+  };
+
+  const handlePreviewSplitterKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      return;
+    }
+    event.preventDefault();
+    const delta = event.key === 'ArrowLeft' ? -16 : 16;
+    const root_width = media_root_ref.current?.getBoundingClientRect().width || 1200;
+    const next_width = computeMediaPreviewWidth(preview_width_px, delta, root_width);
+    void updateWorkspaceLayout({ mediaPreviewWidthPx: next_width });
+  };
 
   const outside_count = useMemo(
     () => media_items.filter((item) => item.isOutsideMediaFolder).length,
@@ -460,134 +530,135 @@ export function MediaTab() {
 
   return (
     <div
+      ref={media_root_ref}
       className={drag_over ? 'studio-media studio-drop-active' : 'studio-media'}
       data-testid="bottom-panel-media"
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div className="studio-media-toolbar">
-        <Button
-          size="sm"
-          variant="secondary"
-          aria-label="Toggle media click mode"
-          title={
-            click_behavior === 'singlePreviewDoubleShow'
-              ? 'Click behavior (saved in Settings): Single-click previews, double-click shows on output'
-              : 'Click behavior (saved in Settings): Single-click shows on output'
-          }
-          data-testid="media-click-mode-toggle"
-          onClick={() => {
-            void setMediaClickBehavior(
+      <aside
+        className="studio-media-sidebar"
+        data-testid="media-sidebar"
+        aria-label="Media Playlists"
+      >
+        <div className="studio-media-sidebar-label">PLAYLISTS</div>
+
+        <div
+          role="button"
+          tabIndex={0}
+          className="studio-media-playlist-item"
+          data-selected={String(active_collection === COLLECTION_ALL)}
+          onClick={() => setActiveCollection(COLLECTION_ALL)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveCollection(COLLECTION_ALL);
+            }
+          }}
+        >
+          <span>All Media</span>
+          <span className="studio-mono">{media_items.length}</span>
+        </div>
+
+        {media_collections.map((collection_name) => (
+          <div
+            key={collection_name}
+            role="button"
+            tabIndex={0}
+            className="studio-media-playlist-item"
+            data-selected={String(active_collection === collection_name)}
+            onClick={() => setActiveCollection(collection_name)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setActiveCollection(collection_name);
+              }
+            }}
+          >
+            <span>{collection_name}</span>
+            <span className="studio-mono">{collection_counts.get(collection_name) ?? 0}</span>
+          </div>
+        ))}
+
+        <div
+          role="button"
+          tabIndex={0}
+          className="studio-media-playlist-item"
+          data-selected={String(active_collection === COLLECTION_OUTSIDE)}
+          onClick={() => setActiveCollection(COLLECTION_OUTSIDE)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setActiveCollection(COLLECTION_OUTSIDE);
+            }
+          }}
+        >
+          <span>Outside</span>
+          <span
+            className="studio-media-outside-count studio-mono"
+            data-testid="media-outside-count"
+          >
+            {outside_count > 0 ? `! ${outside_count}` : '0'}
+          </span>
+        </div>
+
+        <div
+          role="button"
+          tabIndex={0}
+          className="studio-media-playlist-item studio-media-playlist-add"
+          onClick={() => setNewCollectionOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setNewCollectionOpen(true);
+            }
+          }}
+        >
+          <IconPlus size={12} stroke={2} />
+          <span>Playlist</span>
+        </div>
+      </aside>
+
+      <div className="studio-media-main" data-testid="media-main">
+        <div className="studio-media-toolbar">
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label="Toggle media click mode"
+            title={
               click_behavior === 'singlePreviewDoubleShow'
-                ? 'singleClickShow'
-                : 'singlePreviewDoubleShow'
-            );
-          }}
-        >
-          {click_behavior === 'singlePreviewDoubleShow' ? '1× Prev · 2× Show' : '1× Show'}
-        </Button>
-
-        <Button
-          size="sm"
-          variant="secondary"
-          data-testid="media-import-button"
-          onClick={() => {
-            const target_collection =
-              active_collection !== COLLECTION_ALL && active_collection !== COLLECTION_OUTSIDE
-                ? active_collection
-                : undefined;
-            void pickAndImportMedia(target_collection);
-          }}
-        >
-          <IconPlus size={14} stroke={2} />
-          Import
-        </Button>
-      </div>
-
-      <div className="studio-media-layout">
-        <aside
-          className="studio-media-sidebar"
-          data-testid="media-sidebar"
-          aria-label="Media Playlists"
-        >
-          <div className="studio-media-sidebar-label">PLAYLISTS</div>
-
-          <div
-            role="button"
-            tabIndex={0}
-            className="studio-media-playlist-item"
-            data-selected={String(active_collection === COLLECTION_ALL)}
-            onClick={() => setActiveCollection(COLLECTION_ALL)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setActiveCollection(COLLECTION_ALL);
-              }
+                ? 'Click behavior (saved in Settings): Single-click previews, double-click shows on output'
+                : 'Click behavior (saved in Settings): Single-click shows on output'
+            }
+            data-testid="media-click-mode-toggle"
+            onClick={() => {
+              void setMediaClickBehavior(
+                click_behavior === 'singlePreviewDoubleShow'
+                  ? 'singleClickShow'
+                  : 'singlePreviewDoubleShow'
+              );
             }}
           >
-            <span>All Media</span>
-            <span className="studio-mono">{media_items.length}</span>
-          </div>
+            {click_behavior === 'singlePreviewDoubleShow' ? '1× Prev · 2× Show' : '1× Show'}
+          </Button>
 
-          {media_collections.map((collection_name) => (
-            <div
-              key={collection_name}
-              role="button"
-              tabIndex={0}
-              className="studio-media-playlist-item"
-              data-selected={String(active_collection === collection_name)}
-              onClick={() => setActiveCollection(collection_name)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setActiveCollection(collection_name);
-                }
-              }}
-            >
-              <span>{collection_name}</span>
-              <span className="studio-mono">{collection_counts.get(collection_name) ?? 0}</span>
-            </div>
-          ))}
-
-          <div
-            role="button"
-            tabIndex={0}
-            className="studio-media-playlist-item"
-            data-selected={String(active_collection === COLLECTION_OUTSIDE)}
-            onClick={() => setActiveCollection(COLLECTION_OUTSIDE)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setActiveCollection(COLLECTION_OUTSIDE);
-              }
+          <Button
+            size="sm"
+            variant="secondary"
+            data-testid="media-import-button"
+            onClick={() => {
+              const target_collection =
+                active_collection !== COLLECTION_ALL && active_collection !== COLLECTION_OUTSIDE
+                  ? active_collection
+                  : undefined;
+              void pickAndImportMedia(target_collection);
             }}
           >
-            <span>Outside</span>
-            <span
-              className="studio-media-outside-count studio-mono"
-              data-testid="media-outside-count"
-            >
-              {outside_count > 0 ? `! ${outside_count}` : '0'}
-            </span>
-          </div>
-
-          <div
-            role="button"
-            tabIndex={0}
-            className="studio-media-playlist-item studio-media-playlist-add"
-            onClick={() => setNewCollectionOpen(true)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setNewCollectionOpen(true);
-              }
-            }}
-          >
-            <IconPlus size={12} stroke={2} />
-            <span>Playlist</span>
-          </div>
-        </aside>
+            <IconPlus size={14} stroke={2} />
+            Import
+          </Button>
+        </div>
 
         <div className="studio-media-grid-wrap" data-testid="media-grid">
           {visible_items.length === 0 ? (
@@ -730,12 +801,25 @@ export function MediaTab() {
             </div>
           )}
         </div>
+      </div>
 
-        <aside
-          className="studio-media-preview-pane"
-          data-testid="media-preview-pane"
-          data-has-item={String(Boolean(preview_item))}
-        >
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize Media Preview"
+        tabIndex={0}
+        className="studio-splitter"
+        data-testid="media-preview-splitter"
+        onPointerDown={startPreviewResize}
+        onKeyDown={handlePreviewSplitterKeyDown}
+      />
+
+      <aside
+        className="studio-media-preview-pane"
+        data-testid="media-preview-pane"
+        data-has-item={String(Boolean(preview_item))}
+        style={{ width: `${preview_width_px}px` }}
+      >
           <div className="studio-media-preview-header">
             <span className="studio-media-preview-title">PREVIEW · 1×</span>
             {preview_item && (
@@ -838,7 +922,6 @@ export function MediaTab() {
             </>
           )}
         </aside>
-      </div>
 
       <Modal
         open={new_collection_open}

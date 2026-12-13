@@ -11,6 +11,7 @@ import {
   clampWorkspaceLayout,
   computeBottomBinHeight,
   computeHorizontalColumnWidth,
+  computeMediaPreviewWidth,
   computeVerticalSplitPct
 } from '../../../src/renderer/lib/resize';
 import { DEFAULT_WORKSPACE_LAYOUT } from '../../../src/shared/types';
@@ -109,6 +110,18 @@ describe('computeVerticalSplitPct', () => {
   });
 });
 
+describe('computeMediaPreviewWidth', () => {
+  it('grows_on_leftward_drag_clamps_bounds_and_protects_main_media_area', () => {
+    expect(computeMediaPreviewWidth(220, -80, 1200)).toBe(300);
+    expect(computeMediaPreviewWidth(220, 200, 1200)).toBe(WORKSPACE_LIMITS.mediaPreviewMinPx);
+    expect(computeMediaPreviewWidth(220, -400, 1200)).toBe(WORKSPACE_LIMITS.mediaPreviewMaxPx);
+    // Container 560 - mediaMinMainPx 320 = 240 max allowed for preview
+    expect(computeMediaPreviewWidth(220, -200, 560)).toBe(240);
+    // Tight container still respects mediaPreviewMinPx floor
+    expect(computeMediaPreviewWidth(220, -200, 420)).toBe(WORKSPACE_LIMITS.mediaPreviewMinPx);
+  });
+});
+
 describe('clampWorkspaceLayout', () => {
   it('clamps_all_numeric_dimensions_and_preserves_flags_and_active_tab', () => {
     const clamped = clampWorkspaceLayout({
@@ -118,6 +131,7 @@ describe('clampWorkspaceLayout', () => {
       libraryTopPct: 5,
       previewTopPct: 95,
       bottomBinHeightPx: 999,
+      mediaPreviewWidthPx: 999,
       bottomBinCollapsed: true,
       activeBottomTab: 'bible'
     });
@@ -128,6 +142,7 @@ describe('clampWorkspaceLayout', () => {
       libraryTopPct: WORKSPACE_LIMITS.verticalMinPct,
       previewTopPct: WORKSPACE_LIMITS.verticalMaxPct,
       bottomBinHeightPx: WORKSPACE_LIMITS.bottomMaxPx,
+      mediaPreviewWidthPx: WORKSPACE_LIMITS.mediaPreviewMaxPx,
       bottomBinCollapsed: true,
       activeBottomTab: 'bible'
     });

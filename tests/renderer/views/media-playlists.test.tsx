@@ -816,4 +816,30 @@ describe('M5 MediaTab & ServicePanel', () => {
       );
     });
   });
+
+  it('places_media_preview_full_height_next_to_toolbar_and_resizes_via_splitter', async () => {
+    installM5Mocks();
+    await useSettingsStore.getState().loadSettings();
+
+    render(<MediaTab />);
+
+    const root = screen.getByTestId('bottom-panel-media');
+    const sidebar = screen.getByTestId('media-sidebar');
+    const preview_pane = screen.getByTestId('media-preview-pane');
+    const splitter = screen.getByRole('separator', { name: 'Resize Media Preview' });
+
+    // Both Playlists sidebar and Preview pane sit at root level so both touch the top edge.
+    expect(sidebar.parentElement).toBe(root);
+    expect(preview_pane.parentElement).toBe(root);
+    expect(splitter.parentElement).toBe(root);
+    expect(screen.getByTestId('media-import-button').closest('[data-testid="media-main"]')).toBeInTheDocument();
+
+    const initial_width = useSettingsStore.getState().machine.workspaceLayout.mediaPreviewWidthPx ?? 220;
+    fireEvent.keyDown(splitter, { key: 'ArrowLeft' });
+    await waitFor(() => {
+      expect(useSettingsStore.getState().machine.workspaceLayout.mediaPreviewWidthPx).toBe(
+        initial_width + 16
+      );
+    });
+  });
 });

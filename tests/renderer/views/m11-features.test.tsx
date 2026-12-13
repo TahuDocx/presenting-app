@@ -295,7 +295,11 @@ describe('M11 features (QuickEdit, Arrangements, FontPicker, SettingsModal, Lock
       'Edited lyric line one'
     ]);
 
-    // 2) Arrangement Editor appends Chorus again (repeating Chorus in deck).
+    // 2) Arrangement Editor lives in its own Arrangement tab (separate from Groups marking).
+    expect(screen.queryByTestId('arrangement-add-Chorus')).not.toBeInTheDocument();
+    await user.click(
+      within(screen.getByTestId('panel-inspector')).getByRole('tab', { name: 'Arrangement' })
+    );
     await user.click(screen.getByTestId('arrangement-add-Chorus'));
     await waitFor(() => {
       expect(mocks.setSongArrangement).toHaveBeenCalledWith('amazing-grace', [

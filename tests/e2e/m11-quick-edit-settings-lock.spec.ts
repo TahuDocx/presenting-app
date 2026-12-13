@@ -103,6 +103,7 @@ test.describe('M11 Quick-Edit, Arrangements, Settings Modal & Library Lock', () 
     await page.getByTestId('quick-edit-save').click();
     await expect(page.getByTestId('panel-slides')).toContainText('Updated verse line');
 
+    await page.getByTestId('panel-inspector').getByRole('tab', { name: 'Arrangement' }).click();
     await page.getByTestId('arrangement-add-Chorus').click();
     await expect(page.getByTestId('arrangement-reset')).toBeVisible();
 
@@ -138,6 +139,7 @@ test.describe('M11 Quick-Edit, Arrangements, Settings Modal & Library Lock', () 
       .getByRole('button', { name: 'Amazing Grace', exact: true })
       .click();
     await expect(page2.getByTestId('panel-slides')).toContainText('Updated verse line');
+    await page2.getByTestId('panel-inspector').getByRole('tab', { name: 'Arrangement' }).click();
     await expect(page2.getByTestId('arrangement-reset')).toBeVisible();
   });
 });

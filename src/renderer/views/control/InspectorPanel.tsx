@@ -1,5 +1,5 @@
 /**
- * renderer/views/control/InspectorPanel -- Right-bottom switched single-panel Inspector (Groups | Metadata | Overlays).
+ * renderer/views/control/InspectorPanel -- Right-bottom switched single-panel Inspector (Groups | Arrangement | Metadata | Overlays).
  * Layer: renderer/views/control  Rank: 5  (composes views/ui/*, group-colors, control/output/settings stores)
  * Invariant: Single-panel switched Radix Tabs with no duplicate jump list; monospace restricted to numeric/code values.
  */
@@ -47,7 +47,7 @@ function formatCountdownDisplay(timers: readonly TimerState[]): string {
 
 /**
  * Render the Right Inspector with single-panel switched Tabs for Groups (section-type editor),
- * Metadata (deck info + End of Deck policy), and Overlays (live layer status + quick Clear).
+ * Arrangement (song section sequence & repeats), Metadata (deck info + End of Deck policy), and Overlays (live layer status + quick Clear).
  * Side effect: updates section types, library settings, and cleared output layers via stores.
  */
 export function InspectorPanel() {
@@ -98,28 +98,43 @@ export function InspectorPanel() {
             />
           ) : (
             <div className="studio-group-list">
-              <ArrangementEditor />
               {active_deck.sections
                 .filter((section) => !section.id.startsWith('sec-blank-'))
                 .map((section) => (
                   <div key={section.id} className="studio-group-row">
-                  <div className="studio-group-row-label">
-                    <span
-                      className="studio-section-swatch"
-                      style={{ backgroundColor: getSectionColorVar(section.type, section_types) }}
-                      aria-hidden="true"
+                    <div className="studio-group-row-label">
+                      <span
+                        className="studio-section-swatch"
+                        style={{ backgroundColor: getSectionColorVar(section.type, section_types) }}
+                        aria-hidden="true"
+                      />
+                      <span>{section.label}</span>
+                    </div>
+                    <Select
+                      ariaLabel={`Section type for ${section.label}`}
+                      value={section.type}
+                      options={section_type_options}
+                      onValueChange={(next_type) => setSectionType(section.id, next_type)}
                     />
-                    <span>{section.label}</span>
                   </div>
-                  <Select
-                    ariaLabel={`Section type for ${section.label}`}
-                    value={section.type}
-                    options={section_type_options}
-                    onValueChange={(next_type) => setSectionType(section.id, next_type)}
-                  />
-              </div>
-              ))}
+                ))}
             </div>
+          )}
+        </div>
+      )
+    },
+    {
+      value: 'arrangement',
+      label: 'Arrangement',
+      content: (
+        <div data-testid="inspector-panel-arrangement">
+          {!active_song || active_song.sections.length === 0 ? (
+            <EmptyState
+              title="No song selected"
+              description="Select a saved song from the Songs tab to reorder or repeat sections."
+            />
+          ) : (
+            <ArrangementEditor />
           )}
         </div>
       )
