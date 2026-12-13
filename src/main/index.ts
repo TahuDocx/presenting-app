@@ -22,6 +22,7 @@ import { getAppDataDir, resolveDataPaths } from './infra/paths';
 import { createAppState, setRegisteredMediaPaths } from './infra/state';
 import { createControlWindow, registerMediaProtocol, setupApplicationMenu } from './infra/windows';
 import { registerBibleIpc } from './ipc/bible';
+import { registerConfidenceLayoutsIpc } from './ipc/confidence-layouts';
 import { registerFontsIpc } from './ipc/fonts';
 import { registerLibraryIpc } from './ipc/library';
 import { registerMediaIpc } from './ipc/media';
@@ -185,6 +186,7 @@ if (!has_single_instance_lock) {
     registerMediaIpc(app_state, onIpcError);
     registerPlaylistsIpc(app_state, onIpcError);
     registerTemplatesIpc(app_state, onIpcError);
+    registerConfidenceLayoutsIpc(app_state, onIpcError);
     registerFontsIpc(onIpcError);
 
     let stopLibraryWatch: (() => void) | null = null;

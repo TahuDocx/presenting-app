@@ -196,7 +196,7 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   useEffect(() => {
     return subscribeWindowsState((window_state) => {
       useControlStore.getState().handleWindowsState(window_state);
-      if (window_state.output || window_state.stage) {
+      if (window_state.output || window_state.stage || window_state.confidence) {
         void useControlStore.getState().loadDisplays();
       }
     });

@@ -136,6 +136,7 @@ export function buildFlatDeckSlides(deck: DeckItem | null): FlatDeckSlide[] {
         content: {
           id: slide.id,
           title: deck.title,
+          ...(deck.key ? { songKey: deck.key } : {}),
           sectionLabel: section.label,
           sectionType: section.type,
           slideNumber: slide_number,

@@ -134,6 +134,8 @@ const bridge: PresenterBridge = {
     ipcRenderer.invoke(IPC_CHANNELS.WINDOWS_SET_OUTPUT_DISPLAY, display_id),
   setStageDisplay: (display_id: string | null) =>
     ipcRenderer.invoke(IPC_CHANNELS.WINDOWS_SET_STAGE_DISPLAY, display_id),
+  setConfidenceDisplay: (display_id: string | null) =>
+    ipcRenderer.invoke(IPC_CHANNELS.WINDOWS_SET_CONFIDENCE_DISPLAY, display_id),
   onWindowsState: (listener: (state: Partial<WindowsOpenState>) => void) => {
     const wrapped = (_event: Electron.IpcRendererEvent, state: Partial<WindowsOpenState>): void => {
       listener(state);
@@ -143,6 +145,7 @@ const bridge: PresenterBridge = {
       ipcRenderer.removeListener(IPC_CHANNELS.WINDOWS_STATE, wrapped);
     };
   },
+  getConfidenceLayout: () => ipcRenderer.invoke(IPC_CHANNELS.CONFIDENCE_LAYOUTS_GET_DEFAULT),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   listPlaylists: () => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_LIST),
   readPlaylist: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_READ, id),

@@ -24,12 +24,14 @@ export function registerWindowsIpc(
 ): void {
   ipcMain.handle(IPC_CHANNELS.WINDOWS_TOGGLE, (_event, kind: keyof WindowsOpenState) =>
     handleIpc<Partial<WindowsOpenState>>(() => {
-      // Output (M7) and Stage (M8) are real BrowserWindows; Confidence arrives in M8.1.
       if (kind === 'output') {
         return { output: output_windows.toggle('output') };
       }
       if (kind === 'stage') {
         return { stage: output_windows.toggle('stage') };
+      }
+      if (kind === 'confidence') {
+        return { confidence: output_windows.toggle('confidence') };
       }
       return {};
     }, on_error)
@@ -65,5 +67,21 @@ export function registerWindowsIpc(
       output_windows.reposition('stage');
       return result.machine;
     }, on_error)
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.WINDOWS_SET_CONFIDENCE_DISPLAY,
+    (_event, display_id: string | null) =>
+      handleIpc<MachineSettings>(async () => {
+        const result = await updateMachineSettings(
+          app_state.paths.appDataDir,
+          app_state.settings.machine,
+          { confidenceMonitor: typeof display_id === 'string' && display_id ? display_id : null }
+        );
+        app_state.settings.machine = result.machine;
+        app_state.paths = result.paths;
+        output_windows.reposition('confidence');
+        return result.machine;
+      }, on_error)
   );
 }

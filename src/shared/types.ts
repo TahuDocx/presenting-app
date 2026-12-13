@@ -613,6 +613,7 @@ export interface UpdateSongPropertiesInput {
 export interface SlideContent {
   id: string;
   title?: string;
+  songKey?: string;
   sectionLabel?: string;
   sectionType?: string;
   slideNumber?: number;
@@ -684,6 +685,37 @@ export const DEFAULT_STAGE_LAYOUT: StageLayout = {
       label: 'SPEAKER CUE'
     }
   ]
+};
+
+export interface ConfidenceLayout extends SchemaVersioned {
+  id: string;
+  name: string;
+  backgroundColor: string;
+  showHeader: boolean;
+  showSongMeta: boolean;
+  showSlideCounter: boolean;
+  showTimer: boolean;
+  showNext: boolean;
+  currentFontSize: number;
+  nextFontSize: number;
+  /** Reserved for M25 ChordPro musician chords above lyrics. */
+  showChords: boolean;
+}
+
+/** Default Confidence Display layout matching FigCraft `04 Screens` `#4080` (`confidencelayouts/default.json`). */
+export const DEFAULT_CONFIDENCE_LAYOUT: ConfidenceLayout = {
+  schemaVersion: 1,
+  id: 'default',
+  name: 'Default Confidence',
+  backgroundColor: '#000000',
+  showHeader: true,
+  showSongMeta: true,
+  showSlideCounter: true,
+  showTimer: true,
+  showNext: true,
+  currentFontSize: 96,
+  nextFontSize: 48,
+  showChords: false
 };
 
 export interface AudioState {

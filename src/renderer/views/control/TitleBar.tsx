@@ -58,6 +58,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const loadDisplays = useControlStore((s) => s.loadDisplays);
   const setOutputDisplay = useControlStore((s) => s.setOutputDisplay);
   const setStageDisplay = useControlStore((s) => s.setStageDisplay);
+  const setConfidenceDisplay = useControlStore((s) => s.setConfidenceDisplay);
   const openNewSongModal = useControlStore((s) => s.openNewSongModal);
   const triggerForcedIpcError = useControlStore((s) => s.triggerForcedIpcError);
   const shortcuts = useControlStore((s) => s.shortcuts);
@@ -69,6 +70,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const clicker_rejection_enabled = useSettingsStore((s) => s.library.clickerRejection.enabled);
   const output_monitor = useSettingsStore((s) => s.machine.outputMonitor);
   const stage_monitor = useSettingsStore((s) => s.machine.stageMonitor);
+  const confidence_monitor = useSettingsStore((s) => s.machine.confidenceMonitor);
   const error_log = useToastsStore((s) => s.errorLog);
   const can_undo = useHistoryStore((s) => s.canUndo);
   const can_redo = useHistoryStore((s) => s.canRedo);
@@ -78,10 +80,10 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const redoHistory = useHistoryStore((s) => s.redo);
 
   useEffect(() => {
-    if (outputs_open.output || outputs_open.stage) {
+    if (outputs_open.output || outputs_open.stage || outputs_open.confidence) {
       void loadDisplays();
     }
-  }, [outputs_open.output, outputs_open.stage, loadDisplays]);
+  }, [outputs_open.output, outputs_open.stage, outputs_open.confidence, loadDisplays]);
 
   const is_mac = isMacPlatform(platformOverride ?? appInfo?.platform);
   const mod_key = is_mac ? 'Cmd' : 'Ctrl';
@@ -318,6 +320,28 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
             onSelect: () => {
               toggleOutputWindow('confidence');
             }
+          },
+          {
+            id: 'win-confidence-display',
+            type: 'submenu',
+            label: 'Confidence Display',
+            items: [
+              {
+                id: 'win-confidence-display-radio',
+                type: 'radio-group',
+                value: confidence_monitor ?? AUTO_OUTPUT_DISPLAY,
+                onValueChange: (next_value) => {
+                  void setConfidenceDisplay(next_value === AUTO_OUTPUT_DISPLAY ? null : next_value);
+                },
+                options: [
+                  { value: AUTO_OUTPUT_DISPLAY, label: 'Automatic' },
+                  ...displays.map((display) => ({
+                    value: display.id,
+                    label: display.label
+                  }))
+                ]
+              }
+            ]
           }
         ]
       },
@@ -345,6 +369,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   }, [
     can_redo,
     can_undo,
+    confidence_monitor,
     dispatchShortcutAction,
     displays,
     is_mac,
@@ -355,6 +380,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
     output_monitor,
     redo_label,
     redoHistory,
+    setConfidenceDisplay,
     setMode,
     setOutputDisplay,
     setShortcutsModalOpen,

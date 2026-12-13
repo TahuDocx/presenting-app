@@ -10,6 +10,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { PresenterBridge } from '../shared/ipc';
 import type { AppInfo } from '../shared/types';
+import { ConfidenceRoot } from './views/confidence/ConfidenceRoot';
 import { ControlRoot } from './views/control/ControlRoot';
 import { DevHarnessRoot } from './views/control/DevHarnessRoot';
 import { UiGalleryRoot } from './views/gallery/UiGalleryRoot';
@@ -95,13 +96,16 @@ function RendererBootstrap() {
     };
   }, []);
 
-  // Secondary render-sink windows are routed by query (`?window=output&id=output-1`, `?window=stage`, PLAN.md §Windows).
+  // Secondary render-sink windows are routed by query (`?window=output&id=output-1`, `?window=stage`, `?window=confidence`).
   const window_kind = new URLSearchParams(window.location.search).get('window');
   if (window_kind === 'output') {
     return <OutputRoot />;
   }
   if (window_kind === 'stage') {
     return <StageRoot />;
+  }
+  if (window_kind === 'confidence') {
+    return <ConfidenceRoot />;
   }
 
   if (route_hash === '#ui') {

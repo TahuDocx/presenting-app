@@ -10,6 +10,7 @@ import type {
   BibleLookupResult,
   BibleTranslationInfo,
   BibleVerse,
+  ConfidenceLayout,
   CreateSongInput,
   DisplayInfo,
   FontCatalog,
@@ -95,7 +96,9 @@ export const IPC_CHANNELS = {
   WINDOWS_LIST_DISPLAYS: 'windows:listDisplays',
   WINDOWS_SET_OUTPUT_DISPLAY: 'windows:setOutputDisplay',
   WINDOWS_SET_STAGE_DISPLAY: 'windows:setStageDisplay',
+  WINDOWS_SET_CONFIDENCE_DISPLAY: 'windows:setConfidenceDisplay',
   WINDOWS_STATE: 'windows:state',
+  CONFIDENCE_LAYOUTS_GET_DEFAULT: 'confidenceLayouts:getDefault',
   PLAYLISTS_LIST: 'playlists:list',
   PLAYLISTS_READ: 'playlists:read',
   PLAYLISTS_CREATE: 'playlists:create',
@@ -190,7 +193,9 @@ export interface PresenterBridge {
   listDisplays(): Promise<IpcResult<DisplayInfo[]>>;
   setOutputDisplay(display_id: string | null): Promise<IpcResult<MachineSettings>>;
   setStageDisplay(display_id: string | null): Promise<IpcResult<MachineSettings>>;
+  setConfidenceDisplay(display_id: string | null): Promise<IpcResult<MachineSettings>>;
   onWindowsState(listener: (state: Partial<WindowsOpenState>) => void): () => void;
+  getConfidenceLayout(): Promise<IpcResult<ConfidenceLayout>>;
   getPathForFile(file: File): string;
   listPlaylists(): Promise<IpcResult<PlaylistListResult>>;
   readPlaylist(id: string): Promise<IpcResult<ServicePlaylist>>;

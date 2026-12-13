@@ -1714,3 +1714,38 @@ rst.
 - **Why the Gap:** Operator check precedes commit.
 - **Positives / What Went Well:** Cleaner 3-column symmetry with zero extra wrapper divs.
 - **Next Steps:** Operator verifies updated `MediaTab` + split `InspectorPanel` in `npm run dev` and confirms `"done"` to commit.
+
+
+### 2026-12-13 20:48 +07:00 — Implement M8.1 Confidence Display Window
+- **Date & Time:** 2026-12-13 20:48 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M8.1` (`ConfidenceRoot.tsx`, `confidence-layouts.ts`, `output-window.ts`, `ipc/windows.ts`, `ipc/confidence-layouts.ts`, `control-store.ts`, `TitleBar.tsx`, `SettingsModal.tsx`)
+- **Problem / Request:** Operator approved M8.1 Gate Check (`"GO"`) to build the dedicated musician Confidence Display window matching FigCraft `#4080`.
+- **Goal:** Provide a real frameless Confidence Display window (`?window=confidence`) toggled independently via `F4` / TitleBar / Menubar, backed by `confidencelayouts/default.json`, with independent multi-monitor routing (`settings.machine.confidenceMonitor`) and Clear-mode dimmed lyrics.
+- **Details:**
+  - **Design & Plan:** Exported & inspected FigCraft `04 Screens` `#4080` (`Confidence Display`, `960×540`); documented architecture & ranks in `docs/tracking/PLAN-m8.1.md`.
+  - **Shared Contracts & Helpers (Rank 0–1):** Added `ConfidenceLayout`, `DEFAULT_CONFIDENCE_LAYOUT`, and `SlideContent.songKey` in `src/shared/types.ts`; populated `songKey` from `deck.key` in `src/renderer/render/group-colors.ts`; added `WINDOWS_SET_CONFIDENCE_DISPLAY` and `CONFIDENCE_LAYOUTS_GET_DEFAULT` in `src/shared/ipc.ts`.
+  - **Main Service, Multi-Window & Preload (Rank 4–7):** Built `src/main/services/confidence-layouts.ts` (`getDefaultConfidenceLayout` seeding/migrating `confidencelayouts/default.json` with read-only guard and corrupt fallback; `saveConfidenceLayout` with safe ID/path validation) and `src/main/ipc/confidence-layouts.ts`. Extended `src/main/infra/output-window.ts` to manage `'confidence'` alongside `'output'` and `'stage'` (`windowedOffsetPx: 72`, `Automatic` excludes active Output + Stage displays, non-focus-stealing `showInactive()`). Wired `windows:toggle('confidence')`, `windows:setConfidenceDisplay`, `registerConfidenceLayoutsIpc`, and preload bridge methods in `src/main/ipc/windows.ts`, `src/main/index.ts`, and `src/preload/index.ts`.
+  - **Renderer Confidence Window & Control Wiring (Rank 2–7):** Built `src/renderer/model/data/confidence-layouts.ts` and pure render-sink `src/renderer/views/confidence/ConfidenceRoot.tsx` (zero store imports; 1920×1080 scaled canvas matching `#4080`: section badge, `<Title> · Key of <Key>`, `Slide N / M`, amber countdown/clock, huge bold white current lyrics, hairline divider, `NEXT · <SECTION>` + next lyrics; Clear mode dims lyrics with `· CLEARED`), routed `?window=confidence` in `src/renderer/main.tsx`. Wired `setConfidenceDisplayViaIpc`, `toggleOutputWindow('confidence')`, `setConfidenceDisplay`, `Window ▸ Confidence Display ▸` (`TitleBar.tsx`), `Settings ▸ Display / Output ▸ Confidence Display` (`SettingsModal.tsx`), and display refresh (`ControlRoot.tsx`).
+  - **Tests & Verification:** Added TDD suites `tests/main/services/confidence-layouts.test.ts` (3), `tests/renderer/views/confidence-root.test.tsx` (2), updated `tests/main/infra/displays.test.ts` and `tests/renderer/stores/control-store.test.ts`, and added E2E `tests/e2e/m8-1-confidence-window.spec.ts` (1). Verified `typecheck` (0), `lint` (0), `check:deps` (132 files, 0 cycles), `test` (`234/234`), `test:main` (`89/89`), `build` (clean), and multi-window E2E (`m1`, `m7`, `m8`, `m8.1` — `7/7` passed).
+  - **Files touched:** `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/{index.ts,infra/output-window.ts,services/confidence-layouts.ts,ipc/confidence-layouts.ts,ipc/windows.ts}`, `src/renderer/{main.tsx,render/group-colors.ts,model/data/confidence-layouts.ts,model/data/windows.ts,model/stores/control-store.ts,views/confidence/ConfidenceRoot.tsx,views/control/ControlRoot.tsx,views/control/TitleBar.tsx,views/control/SettingsModal.tsx}`, `tests/main/{infra/displays.test.ts,services/confidence-layouts.test.ts}`, `tests/renderer/{stores/control-store.test.ts,views/confidence-root.test.tsx}`, `tests/e2e/m8-1-confidence-window.spec.ts`, `docs/tracking/{PLAN-m8.1,TEST_CASES,STATUS,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` checks `M8.1-1`..`M8.1-2` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; changes remain uncommitted until operator says `"done"`. Interactive Confidence Layout Editor arrives in `M23.1`, ChordPro musician chords in `M25`.
+- **Why the Gap:** Manual operator verification and `"done"` confirmation precede commit.
+- **Positives / What Went Well:** All 3 secondary display windows (`output`, `stage`, `confidence`) now share one unified, cycle-free `createOutputWindowManager` lifecycle and pass multi-window E2E cleanly.
+- **Next Steps:** Operator runs `npm run dev` to verify `M8.1-1`..`M8.1-2`, reports any tweak, and says `"done"` to commit `M8.1` before `M23` Gate Check.
+
+
+### 2026-12-13 21:48 +07:00 — Sign Off M8.1 Manual Checks & Commit M8.1
+- **Date & Time:** 2026-12-13 21:48 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M8.1` sign-off (`M8.1-1`..`M8.1-2` confirmed `[x]` in `TEST_CASES.md`, `STATUS.md` finalized, `M8.1` local commit)
+- **Problem / Request:** Operator confirmed `M8.1` (`"done"`) after manual verification in `npm run dev`.
+- **Goal:** Finalize `TEST_CASES.md` / `STATUS.md` and land one Conventional Commit for `M8.1` on `main` (local only, not pushed).
+- **Details:**
+  - Updated `docs/tracking/TEST_CASES.md` and `docs/tracking/STATUS.md` (`M8.1-1`..`M8.1-2` signed off, `Next: M23`).
+  - Committed all `M8.1` files locally on `main` as `feat(M8.1): add confidence display window, layout storage, and monitor routing`.
+  - **Files touched:** `docs/tracking/{TEST_CASES,STATUS,WORKLOG}.md`
+- **Gaps Still Existing:** `M11-3` (real physical wireless presenter clicker hardware test) remains `[ ]` for Phase 3 Gate gatekeeping.
+- **Why the Gap:** Physical clicker not currently on hand.
+- **Positives / What Went Well:** All 3 secondary display windows (`Output`, `Stage`, `Confidence`) now shipped, verified, and committed cleanly.
+- **Next Steps:** Run `M23` (Rich Slide Editor) Gate Check when ready.

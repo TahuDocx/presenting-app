@@ -803,6 +803,7 @@ describe('useControlStore M7 output window', () => {
     listDisplays: ReturnType<typeof vi.fn>;
     setOutputDisplay: ReturnType<typeof vi.fn>;
     setStageDisplay: ReturnType<typeof vi.fn>;
+    setConfidenceDisplay: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -820,6 +821,10 @@ describe('useControlStore M7 output window', () => {
       setStageDisplay: vi.fn(async (display_id: string | null) => ({
         ok: true,
         data: { ...DEFAULT_MACHINE_FALLBACK, stageMonitor: display_id }
+      })),
+      setConfidenceDisplay: vi.fn(async (display_id: string | null) => ({
+        ok: true,
+        data: { ...DEFAULT_MACHINE_FALLBACK, confidenceMonitor: display_id }
       }))
     };
     Object.assign(window.presenter as unknown as Partial<PresenterBridge>, window_mocks);
@@ -829,7 +834,7 @@ describe('useControlStore M7 output window', () => {
     useOutputStore.getState().resetOutput();
   });
 
-  it('toggles_the_real_output_and_stage_windows_through_ipc_and_follows_os_close_pushes', async () => {
+  it('toggles_the_real_output_stage_and_confidence_windows_through_ipc_and_follows_os_close_pushes', async () => {
     useControlStore.getState().toggleOutputWindow('output');
     await vi.waitFor(() => expect(useControlStore.getState().outputsOpen.output).toBe(true));
     expect(window_mocks.toggleWindow).toHaveBeenCalledWith('output');
@@ -837,7 +842,7 @@ describe('useControlStore M7 output window', () => {
     useControlStore.getState().handleWindowsState({ output: false });
     expect(useControlStore.getState().outputsOpen.output).toBe(false);
 
-    // Stage is also a real IPC window (M8).
+    // Stage is a real IPC window (M8).
     useControlStore.getState().toggleOutputWindow('stage');
     await vi.waitFor(() => expect(useControlStore.getState().outputsOpen.stage).toBe(true));
     expect(window_mocks.toggleWindow).toHaveBeenCalledWith('stage');
@@ -845,13 +850,17 @@ describe('useControlStore M7 output window', () => {
     useControlStore.getState().handleWindowsState({ stage: false });
     expect(useControlStore.getState().outputsOpen.stage).toBe(false);
 
-    // Confidence stays a local flag until M8.1.
+    // Confidence is also a real IPC window (M8.1).
     useControlStore.getState().toggleOutputWindow('confidence');
-    expect(useControlStore.getState().outputsOpen.confidence).toBe(true);
-    expect(window_mocks.toggleWindow).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(useControlStore.getState().outputsOpen.confidence).toBe(true));
+    expect(window_mocks.toggleWindow).toHaveBeenCalledWith('confidence');
+
+    useControlStore.getState().handleWindowsState({ confidence: false });
+    expect(useControlStore.getState().outputsOpen.confidence).toBe(false);
+    expect(window_mocks.toggleWindow).toHaveBeenCalledTimes(3);
   });
 
-  it('loads_displays_and_persists_the_chosen_output_and_stage_displays', async () => {
+  it('loads_displays_and_persists_the_chosen_output_stage_and_confidence_displays', async () => {
     await useControlStore.getState().loadDisplays();
     expect(useControlStore.getState().displays).toEqual(DISPLAYS);
 
@@ -868,6 +877,13 @@ describe('useControlStore M7 output window', () => {
 
     await useControlStore.getState().setStageDisplay(null);
     expect(useSettingsStore.getState().machine.stageMonitor).toBeNull();
+
+    await useControlStore.getState().setConfidenceDisplay('2');
+    expect(window_mocks.setConfidenceDisplay).toHaveBeenCalledWith('2');
+    expect(useSettingsStore.getState().machine.confidenceMonitor).toBe('2');
+
+    await useControlStore.getState().setConfidenceDisplay(null);
+    expect(useSettingsStore.getState().machine.confidenceMonitor).toBeNull();
   });
 
   it('honors_cross_item_next_setting_for_stage_next_preview', async () => {

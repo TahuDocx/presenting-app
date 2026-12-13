@@ -112,6 +112,7 @@ import {
 import {
   fetchDisplays,
   hasWindowsBridge,
+  setConfidenceDisplayViaIpc,
   setOutputDisplayViaIpc,
   setStageDisplayViaIpc,
   toggleWindowViaIpc
@@ -376,6 +377,7 @@ export interface ControlStoreState {
   loadDisplays: () => Promise<void>;
   setOutputDisplay: (display_id: string | null) => Promise<void>;
   setStageDisplay: (display_id: string | null) => Promise<void>;
+  setConfidenceDisplay: (display_id: string | null) => Promise<void>;
   templates: Template[];
   editingTemplateId: string;
   activeTemplateOverrideId: string | null;
@@ -2102,10 +2104,11 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   },
 
   toggleOutputWindow: (kind) => {
-    // Audience Output (M7) and Stage Display (M8) are real windows owned by main; Confidence stays
-    // a local flag until M8.1. Without an Electron bridge (tests, dev harness) every toggle stays local.
-    if ((kind === 'output' || kind === 'stage') && hasWindowsBridge()) {
-      const window_label = kind === 'stage' ? 'Stage' : 'Output';
+    // Audience Output (M7), Stage Display (M8), and Confidence Display (M8.1) are real windows owned
+    // by main. Without an Electron bridge (unit tests, dev harness) toggles stay local flags.
+    if (hasWindowsBridge()) {
+      const window_label =
+        kind === 'stage' ? 'Stage' : kind === 'confidence' ? 'Confidence' : 'Output';
       void toggleWindowViaIpc(kind).then((res) => {
         if (!res.ok) {
           useToastsStore
@@ -2151,6 +2154,15 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     const res = await setStageDisplayViaIpc(display_id);
     if (!res.ok) {
       useToastsStore.getState().reportError(res.error, 'Failed to set the Stage display');
+      return;
+    }
+    useSettingsStore.setState({ machine: res.data });
+  },
+
+  setConfidenceDisplay: async (display_id) => {
+    const res = await setConfidenceDisplayViaIpc(display_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to set the Confidence display');
       return;
     }
     useSettingsStore.setState({ machine: res.data });
@@ -2537,6 +2549,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       }
       if (machine_patch.stageMonitor !== undefined) {
         await get().setStageDisplay(machine_patch.stageMonitor);
+      }
+      if (machine_patch.confidenceMonitor !== undefined) {
+        await get().setConfidenceDisplay(machine_patch.confidenceMonitor);
       }
     }
 

@@ -312,6 +312,9 @@ export function SettingsModal() {
     if (machine_draft.stageMonitor !== machine.stageMonitor) {
       next_machine_patch.stageMonitor = machine_draft.stageMonitor;
     }
+    if (machine_draft.confidenceMonitor !== machine.confidenceMonitor) {
+      next_machine_patch.confidenceMonitor = machine_draft.confidenceMonitor;
+    }
     if (machine_draft.safeAreaPct !== machine.safeAreaPct) {
       next_machine_patch.safeAreaPct = machine_draft.safeAreaPct;
     }
@@ -650,6 +653,20 @@ export function SettingsModal() {
                       setMachineDraft((prev) => ({
                         ...prev,
                         stageMonitor: value === AUTO_DISPLAY_VALUE ? null : value
+                      }))
+                    }
+                  />
+                </div>
+                <div className="studio-settings-field-row">
+                  <span>Confidence Display</span>
+                  <Select
+                    ariaLabel="Confidence Display"
+                    value={machine_draft.confidenceMonitor ?? AUTO_DISPLAY_VALUE}
+                    options={stage_display_options}
+                    onValueChange={(value) =>
+                      setMachineDraft((prev) => ({
+                        ...prev,
+                        confidenceMonitor: value === AUTO_DISPLAY_VALUE ? null : value
                       }))
                     }
                   />

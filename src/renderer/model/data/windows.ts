@@ -1,5 +1,5 @@
 /**
- * renderer/model/data/windows -- Typed preload callers for secondary windows (Audience Output, Stage Display) and displays.
+ * renderer/model/data/windows -- Typed preload callers for secondary windows (Audience Output, Stage, Confidence) and displays.
  * Layer: renderer/model/data  Rank: 2  (imports shared/* only; NEVER imports model/stores)
  * Invariant: IPC calls never throw; a missing bridge resolves to `unavailable` so tests and the dev harness keep working.
  */
@@ -102,7 +102,25 @@ export async function setStageDisplayViaIpc(
 }
 
 /**
- * Subscribe to `windows:state` pushes (e.g. an Output/Stage window closed by the OS). Returns an unsubscribe.
+ * Persist the Confidence Display target (`null` = Automatic) and re-place an open Confidence window.
+ * Side effect: invokes `window.presenter.setConfidenceDisplay()` over Electron IPC.
+ */
+export async function setConfidenceDisplayViaIpc(
+  display_id: string | null
+): Promise<IpcResult<MachineSettings>> {
+  const bridge = getPresenterBridge();
+  if (typeof bridge?.setConfidenceDisplay !== 'function') {
+    return { ok: false, error: { code: 'INTERNAL', message: 'Windows bridge is not available.' } };
+  }
+  try {
+    return await bridge.setConfidenceDisplay(display_id);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, 'Failed to set confidence display') };
+  }
+}
+
+/**
+ * Subscribe to `windows:state` pushes (e.g. an Output/Stage/Confidence window closed by the OS). Returns an unsubscribe.
  */
 export function subscribeWindowsState(
   listener: (state: Partial<WindowsOpenState>) => void

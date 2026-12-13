@@ -1,8 +1,8 @@
 /**
- * main/infra/output-window -- Audience Output and Stage Display window lifecycle: create, place on displays, follow display changes.
+ * main/infra/output-window -- Audience Output, Stage Display, and Confidence Display window lifecycle: create, place on displays, follow display changes.
  * Layer: main/infra  Rank: 4  (imports electron, displays, state, windows, shared/ipc, shared/types)
- * Invariant: Output and Stage windows are pure render sinks (registered OutputSinks); fullscreen only on non-primary displays,
- * otherwise movable 16:9 windows on the primary work area (cascaded so Output and Stage stay separable).
+ * Invariant: Secondary windows are pure render sinks (registered OutputSinks); fullscreen only on non-primary displays,
+ * otherwise movable 16:9 windows on the primary work area (cascaded so Output, Stage, and Confidence stay separable).
  */
 import { BrowserWindow, screen } from 'electron';
 import type { Display } from 'electron';
@@ -14,11 +14,11 @@ import type { AppState } from './state';
 import { applyWindowHardening } from './windows';
 import type { ControlWindowOptions } from './windows';
 
-export type ManagedDisplayKind = 'output' | 'stage';
+export type ManagedDisplayKind = 'output' | 'stage' | 'confidence';
 
 interface ManagedWindowSpec {
   sinkId: string;
-  queryWindow: 'output' | 'stage';
+  queryWindow: 'output' | 'stage' | 'confidence';
   queryId?: string;
   title: string;
   windowedOffsetPx: number;
@@ -37,6 +37,12 @@ const WINDOW_SPECS: Record<ManagedDisplayKind, ManagedWindowSpec> = {
     queryWindow: 'stage',
     title: 'Stage Display',
     windowedOffsetPx: 36
+  },
+  confidence: {
+    sinkId: 'confidence',
+    queryWindow: 'confidence',
+    title: 'Confidence Display',
+    windowedOffsetPx: 72
   }
 };
 
@@ -87,27 +93,43 @@ export function createOutputWindowManager(
 ): OutputWindowManager {
   const windows: Record<ManagedDisplayKind, BrowserWindow | null> = {
     output: null,
-    stage: null
+    stage: null,
+    confidence: null
   };
   const unregisters: Record<ManagedDisplayKind, (() => void) | null> = {
     output: null,
-    stage: null
+    stage: null,
+    confidence: null
   };
   const assigned_display_ids: Record<ManagedDisplayKind, string | null> = {
     output: null,
-    stage: null
+    stage: null,
+    confidence: null
   };
 
-  const getPreferredMonitor = (kind: ManagedDisplayKind): string | null =>
-    kind === 'stage'
-      ? app_state.settings.machine.stageMonitor
-      : app_state.settings.machine.outputMonitor;
+  const getPreferredMonitor = (kind: ManagedDisplayKind): string | null => {
+    switch (kind) {
+      case 'stage':
+        return app_state.settings.machine.stageMonitor;
+      case 'confidence':
+        return app_state.settings.machine.confidenceMonitor;
+      case 'output':
+        return app_state.settings.machine.outputMonitor;
+    }
+  };
 
   const place = (kind: ManagedDisplayKind, win: BrowserWindow): void => {
     const displays = listConnectedDisplays();
     const excluded = new Set<string>();
     if (kind === 'stage' && assigned_display_ids.output) {
       excluded.add(assigned_display_ids.output);
+    } else if (kind === 'confidence') {
+      if (assigned_display_ids.output) {
+        excluded.add(assigned_display_ids.output);
+      }
+      if (assigned_display_ids.stage) {
+        excluded.add(assigned_display_ids.stage);
+      }
     }
 
     const target = pickOutputDisplay(displays, getPreferredMonitor(kind), excluded);
@@ -194,7 +216,7 @@ export function createOutputWindowManager(
   };
 
   const reposition = (kind?: ManagedDisplayKind): void => {
-    const targets: ManagedDisplayKind[] = kind ? [kind] : ['output', 'stage'];
+    const targets: ManagedDisplayKind[] = kind ? [kind] : ['output', 'stage', 'confidence'];
     for (const target_kind of targets) {
       const win = windows[target_kind];
       if (win && !win.isDestroyed()) {
@@ -233,6 +255,7 @@ export function createOutputWindowManager(
       screen.removeListener('display-metrics-changed', handleDisplayChange);
       close('output');
       close('stage');
+      close('confidence');
     }
   };
 }

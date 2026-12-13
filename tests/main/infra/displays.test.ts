@@ -40,6 +40,8 @@ describe('main/infra/displays pickOutputDisplay', () => {
   it('picks_next_free_non_primary_display_when_excluded_ids_are_provided', () => {
     expect(pickOutputDisplay([PRIMARY, PROJECTOR, STREAM], null, new Set(['2']))).toBe(STREAM);
     expect(pickOutputDisplay([PRIMARY, PROJECTOR], null, new Set(['2']))).toBeNull();
+    // Confidence excludes both active Output and Stage displays.
+    expect(pickOutputDisplay([PRIMARY, PROJECTOR, STREAM], null, new Set(['2', '3']))).toBeNull();
     // Explicit user choice overrides exclusion.
     expect(pickOutputDisplay([PRIMARY, PROJECTOR, STREAM], '2', new Set(['2']))).toBe(PROJECTOR);
   });
