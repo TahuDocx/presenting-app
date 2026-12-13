@@ -50,6 +50,7 @@ import {
   buildFlatDeckSlides,
   computeNextSlideAction
 } from '../../render/group-colors';
+import { buildCrossItemNextPreview } from '../../render/stage-helpers';
 import {
   cancelMediaTranscodeViaIpc,
   copyMediaToFolderViaIpc,
@@ -112,6 +113,7 @@ import {
   fetchDisplays,
   hasWindowsBridge,
   setOutputDisplayViaIpc,
+  setStageDisplayViaIpc,
   toggleWindowViaIpc
 } from '../data/windows';
 import { useHistoryStore } from './history-store';
@@ -373,6 +375,7 @@ export interface ControlStoreState {
   displays: DisplayInfo[];
   loadDisplays: () => Promise<void>;
   setOutputDisplay: (display_id: string | null) => Promise<void>;
+  setStageDisplay: (display_id: string | null) => Promise<void>;
   templates: Template[];
   editingTemplateId: string;
   activeTemplateOverrideId: string | null;
@@ -1780,7 +1783,17 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
 
     const target = slides[index];
-    const next = slides[index + 1];
+    const active_playlist = get().activePlaylist;
+    const next_service_item = active_playlist
+      ? findNextPresentableServiceItem(active_playlist.items, get().activeServiceItemId)
+      : null;
+    const { nextPreview: next_preview, nextItemTitle: next_item_title } =
+      buildCrossItemNextPreview({
+        flatSlides: slides,
+        currentIndex: index,
+        crossItemNext: useSettingsStore.getState().library.crossItemNext,
+        nextServiceItem: next_service_item
+      });
     const deck_kind = get().activeDeck?.kind;
     const content_type: TemplateContentType =
       deck_kind === 'bible'
@@ -1798,9 +1811,10 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       selectedSlideIndex: index,
       statusMessage: `Live: Slide ${index + 1}/${slides.length}`
     });
-    useOutputStore.getState().presentSlide(target.content, next?.content, {
+    useOutputStore.getState().presentSlide(target.content, next_preview, {
       ...options,
-      template: resolved_template
+      template: resolved_template,
+      nextItemTitle: next_item_title
     });
 
     const live_song_slug = get().activeSongSlug;
@@ -2088,12 +2102,15 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   },
 
   toggleOutputWindow: (kind) => {
-    // The Audience Output is a real window owned by main (M7); Stage/Confidence stay flags until M8/M8.1, and
-    // without an Electron bridge (tests, dev harness) every toggle stays a local flag.
-    if (kind === 'output' && hasWindowsBridge()) {
-      void toggleWindowViaIpc('output').then((res) => {
+    // Audience Output (M7) and Stage Display (M8) are real windows owned by main; Confidence stays
+    // a local flag until M8.1. Without an Electron bridge (tests, dev harness) every toggle stays local.
+    if ((kind === 'output' || kind === 'stage') && hasWindowsBridge()) {
+      const window_label = kind === 'stage' ? 'Stage' : 'Output';
+      void toggleWindowViaIpc(kind).then((res) => {
         if (!res.ok) {
-          useToastsStore.getState().reportError(res.error, 'Failed to toggle the Output window');
+          useToastsStore
+            .getState()
+            .reportError(res.error, `Failed to toggle the ${window_label} window`);
           return;
         }
         get().handleWindowsState(res.data);
@@ -2125,6 +2142,15 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     const res = await setOutputDisplayViaIpc(display_id);
     if (!res.ok) {
       useToastsStore.getState().reportError(res.error, 'Failed to set the Output display');
+      return;
+    }
+    useSettingsStore.setState({ machine: res.data });
+  },
+
+  setStageDisplay: async (display_id) => {
+    const res = await setStageDisplayViaIpc(display_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to set the Stage display');
       return;
     }
     useSettingsStore.setState({ machine: res.data });
@@ -2509,6 +2535,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       if (machine_patch.outputMonitor !== undefined) {
         await get().setOutputDisplay(machine_patch.outputMonitor);
       }
+      if (machine_patch.stageMonitor !== undefined) {
+        await get().setStageDisplay(machine_patch.stageMonitor);
+      }
     }
 
     if (has_library) {
@@ -2546,6 +2575,27 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       }
       if (library_patch.mediaFolder !== undefined) {
         await get().loadMedia();
+      }
+      if (library_patch.crossItemNext !== undefined) {
+        const active_slide_idx = get().activeSlideIndex;
+        if (active_slide_idx !== null) {
+          const slides = buildFlatDeckSlides(get().activeDeck);
+          const active_playlist = get().activePlaylist;
+          const next_service_item = active_playlist
+            ? findNextPresentableServiceItem(active_playlist.items, get().activeServiceItemId)
+            : null;
+          const { nextPreview: next_preview, nextItemTitle: next_item_title } =
+            buildCrossItemNextPreview({
+              flatSlides: slides,
+              currentIndex: active_slide_idx,
+              crossItemNext: next_lib.crossItemNext,
+              nextServiceItem: next_service_item
+            });
+          output_store.setOutput({
+            nextPreview: next_preview,
+            nextItemTitle: next_item_title
+          });
+        }
       }
     }
 

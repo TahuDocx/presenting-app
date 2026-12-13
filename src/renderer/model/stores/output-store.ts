@@ -19,6 +19,7 @@ import { createInitialOutputState, extractSlideBackground } from '../../../share
 export interface PresentSlideOptions {
   releaseClear?: boolean;
   template?: Template;
+  nextItemTitle?: string;
 }
 
 export interface OutputStoreState {
@@ -159,7 +160,8 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
           backgroundSource: 'slide',
           cleared: { ...prev.cleared, bg: false, content: false },
           content,
-          nextPreview: next_preview
+          nextPreview: next_preview,
+          nextItemTitle: options?.nextItemTitle
         };
       }
 
@@ -172,7 +174,8 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
         template: active_template,
         cleared: { ...prev.cleared, bg: false, content: false },
         content,
-        nextPreview: next_preview
+        nextPreview: next_preview,
+        nextItemTitle: options?.nextItemTitle
       };
     });
   },

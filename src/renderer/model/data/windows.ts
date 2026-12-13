@@ -1,5 +1,5 @@
 /**
- * renderer/model/data/windows -- Typed preload callers for secondary windows (Audience Output) and displays.
+ * renderer/model/data/windows -- Typed preload callers for secondary windows (Audience Output, Stage Display) and displays.
  * Layer: renderer/model/data  Rank: 2  (imports shared/* only; NEVER imports model/stores)
  * Invariant: IPC calls never throw; a missing bridge resolves to `unavailable` so tests and the dev harness keep working.
  */
@@ -84,7 +84,25 @@ export async function setOutputDisplayViaIpc(
 }
 
 /**
- * Subscribe to `windows:state` pushes (e.g. the Output window closed by the OS). Returns an unsubscribe.
+ * Persist the Stage Display target (`null` = Automatic) and re-place an open Stage window.
+ * Side effect: invokes `window.presenter.setStageDisplay()` over Electron IPC.
+ */
+export async function setStageDisplayViaIpc(
+  display_id: string | null
+): Promise<IpcResult<MachineSettings>> {
+  const bridge = getPresenterBridge();
+  if (typeof bridge?.setStageDisplay !== 'function') {
+    return { ok: false, error: { code: 'INTERNAL', message: 'Windows bridge is not available.' } };
+  }
+  try {
+    return await bridge.setStageDisplay(display_id);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, 'Failed to set stage display') };
+  }
+}
+
+/**
+ * Subscribe to `windows:state` pushes (e.g. an Output/Stage window closed by the OS). Returns an unsubscribe.
  */
 export function subscribeWindowsState(
   listener: (state: Partial<WindowsOpenState>) => void

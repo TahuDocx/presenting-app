@@ -118,11 +118,13 @@ export function buildFlatDeckSlides(deck: DeckItem | null): FlatDeckSlide[] {
     author: deck.author,
     ccli: deck.ccli
   });
+  const total_slides = ordered_sections.reduce((acc, sec) => acc + sec.slides.length, 0);
   const flat_slides: FlatDeckSlide[] = [];
 
   for (const section of ordered_sections) {
     for (let slide_idx = 0; slide_idx < section.slides.length; slide_idx += 1) {
       const slide = section.slides[slide_idx];
+      const slide_number = flat_slides.length + 1;
       flat_slides.push({
         flatIndex: flat_slides.length,
         sectionId: section.id,
@@ -135,7 +137,11 @@ export function buildFlatDeckSlides(deck: DeckItem | null): FlatDeckSlide[] {
           id: slide.id,
           title: deck.title,
           sectionLabel: section.label,
+          sectionType: section.type,
+          slideNumber: slide_number,
+          totalSlides: total_slides,
           lines: slide.lines,
+          ...(slide.notes ? { notes: slide.notes } : {}),
           copyright: formatted_copyright,
           elements: slide.elements,
           ...(slide.background ? { background: slide.background } : {}),

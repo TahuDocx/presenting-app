@@ -333,14 +333,14 @@ if (!has_single_instance_lock) {
 
     control_window = openControlWindow();
 
-    // Audience Output window (M7): Control toggles it over IPC; OS close is pushed back as `windows:state`.
+    // Audience Output (M7) & Stage Display (M8) windows: Control toggles via IPC; OS close pushes `windows:state`.
     const output_windows = createOutputWindowManager(app_state, {
       preloadPath: preload_path,
       devUrl: renderer_dev_url,
       htmlPath: html_path,
-      onOpenChange: (is_open) => {
+      onOpenChange: (window_state) => {
         if (control_window && !control_window.isDestroyed()) {
-          control_window.webContents.send(IPC_CHANNELS.WINDOWS_STATE, { output: is_open });
+          control_window.webContents.send(IPC_CHANNELS.WINDOWS_STATE, window_state);
         }
       }
     });

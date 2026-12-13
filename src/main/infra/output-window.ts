@@ -1,33 +1,57 @@
 /**
- * main/infra/output-window -- Audience Output window lifecycle: create, place on a display, follow display changes.
+ * main/infra/output-window -- Audience Output and Stage Display window lifecycle: create, place on displays, follow display changes.
  * Layer: main/infra  Rank: 4  (imports electron, displays, state, windows, shared/ipc, shared/types)
- * Invariant: The Output is a pure render sink (registered OutputSink); fullscreen only on a non-primary display,
- * otherwise a movable 16:9 window on the primary work area.
+ * Invariant: Output and Stage windows are pure render sinks (registered OutputSinks); fullscreen only on non-primary displays,
+ * otherwise movable 16:9 windows on the primary work area (cascaded so Output and Stage stay separable).
  */
 import { BrowserWindow, screen } from 'electron';
 import type { Display } from 'electron';
 import { IPC_CHANNELS } from '../../shared/ipc';
-import type { DisplayInfo } from '../../shared/types';
+import type { DisplayInfo, WindowsOpenState } from '../../shared/types';
 import { computeWindowedOutputBounds, pickOutputDisplay } from './displays';
 import { registerOutputSink } from './state';
 import type { AppState } from './state';
 import { applyWindowHardening } from './windows';
 import type { ControlWindowOptions } from './windows';
 
-const OUTPUT_WINDOW_ID = 'output-1';
+export type ManagedDisplayKind = 'output' | 'stage';
+
+interface ManagedWindowSpec {
+  sinkId: string;
+  queryWindow: 'output' | 'stage';
+  queryId?: string;
+  title: string;
+  windowedOffsetPx: number;
+}
+
+const WINDOW_SPECS: Record<ManagedDisplayKind, ManagedWindowSpec> = {
+  output: {
+    sinkId: 'output-1',
+    queryWindow: 'output',
+    queryId: 'output-1',
+    title: 'Audience Output',
+    windowedOffsetPx: 0
+  },
+  stage: {
+    sinkId: 'stage',
+    queryWindow: 'stage',
+    title: 'Stage Display',
+    windowedOffsetPx: 36
+  }
+};
 
 export interface OutputWindowOptions extends ControlWindowOptions {
   preloadPath: string;
-  /** Called whenever the Output window opens or closes (including OS close). */
-  onOpenChange: (is_open: boolean) => void;
+  /** Called whenever a managed secondary window opens or closes (including OS close). */
+  onOpenChange: (state: Partial<WindowsOpenState>) => void;
 }
 
 export interface OutputWindowManager {
-  isOpen: () => boolean;
+  isOpen: (kind?: ManagedDisplayKind) => boolean;
   /** Open when closed, close when open; returns the new open state. */
-  toggle: () => boolean;
-  /** Re-place the open window (after `outputMonitor` changes or displays change). */
-  reposition: () => void;
+  toggle: (kind?: ManagedDisplayKind) => boolean;
+  /** Re-place open window(s) after display assignment or OS display topology changes. */
+  reposition: (kind?: ManagedDisplayKind) => void;
   listDisplays: () => DisplayInfo[];
   dispose: () => void;
 }
@@ -53,40 +77,63 @@ export function listConnectedDisplays(): DisplayInfo[] {
 }
 
 /**
- * Create the Audience Output window manager.
- * Side effect: subscribes to `screen` display events until `dispose()`; opening creates a sandboxed BrowserWindow
- * and registers it as an OutputSink in `app_state`.
+ * Create the secondary display window manager (Audience Output + Stage Display).
+ * Side effect: subscribes to `screen` display events until `dispose()`; opening creates sandboxed BrowserWindows
+ * and registers each as an OutputSink in `app_state`.
  */
 export function createOutputWindowManager(
   app_state: AppState,
   options: OutputWindowOptions
 ): OutputWindowManager {
-  let output_window: BrowserWindow | null = null;
-  let unregisterSink: (() => void) | null = null;
+  const windows: Record<ManagedDisplayKind, BrowserWindow | null> = {
+    output: null,
+    stage: null
+  };
+  const unregisters: Record<ManagedDisplayKind, (() => void) | null> = {
+    output: null,
+    stage: null
+  };
+  const assigned_display_ids: Record<ManagedDisplayKind, string | null> = {
+    output: null,
+    stage: null
+  };
 
-  const place = (win: BrowserWindow): void => {
+  const getPreferredMonitor = (kind: ManagedDisplayKind): string | null =>
+    kind === 'stage'
+      ? app_state.settings.machine.stageMonitor
+      : app_state.settings.machine.outputMonitor;
+
+  const place = (kind: ManagedDisplayKind, win: BrowserWindow): void => {
     const displays = listConnectedDisplays();
-    const target = pickOutputDisplay(displays, app_state.settings.machine.outputMonitor);
+    const excluded = new Set<string>();
+    if (kind === 'stage' && assigned_display_ids.output) {
+      excluded.add(assigned_display_ids.output);
+    }
+
+    const target = pickOutputDisplay(displays, getPreferredMonitor(kind), excluded);
     if (target) {
+      assigned_display_ids[kind] = target.id;
       win.setAspectRatio(0);
       win.setBounds(target.bounds);
       win.setFullScreen(true);
       return;
     }
-    // Single monitor (or display unplugged): movable 16:9 window on the primary work area.
+
+    assigned_display_ids[kind] = null;
     const primary = displays.find((item) => item.isPrimary) ?? displays[0];
     if (win.isFullScreen()) {
       win.setFullScreen(false);
     }
-    win.setBounds(computeWindowedOutputBounds(primary.workArea));
+    win.setBounds(computeWindowedOutputBounds(primary.workArea, WINDOW_SPECS[kind].windowedOffsetPx));
     win.setAspectRatio(16 / 9);
   };
 
-  const open = (): void => {
+  const open = (kind: ManagedDisplayKind): void => {
+    const spec = WINDOW_SPECS[kind];
     const win = new BrowserWindow({
       show: false,
       frame: false,
-      title: 'Audience Output',
+      title: spec.title,
       backgroundColor: '#000000',
       autoHideMenuBar: true,
       webPreferences: {
@@ -96,75 +143,96 @@ export function createOutputWindowManager(
         preload: options.preloadPath
       }
     });
-    output_window = win;
+    windows[kind] = win;
     applyWindowHardening(win, options);
-    place(win);
+    place(kind, win);
 
-    unregisterSink = registerOutputSink(app_state, {
-      id: OUTPUT_WINDOW_ID,
+    unregisters[kind] = registerOutputSink(app_state, {
+      id: spec.sinkId,
       isDestroyed: () => win.isDestroyed(),
       send: (state) => win.webContents.send(IPC_CHANNELS.OUTPUT_STATE, state)
     });
 
-    // Never steal keyboard focus from Control when the Output appears.
+    // Never steal keyboard focus from Control when Output or Stage appears.
     win.once('ready-to-show', () => {
       if (!win.isDestroyed()) {
         win.showInactive();
       }
     });
     win.on('closed', () => {
-      unregisterSink?.();
-      unregisterSink = null;
-      if (output_window === win) {
-        output_window = null;
+      unregisters[kind]?.();
+      unregisters[kind] = null;
+      assigned_display_ids[kind] = null;
+      if (windows[kind] === win) {
+        windows[kind] = null;
       }
-      options.onOpenChange(false);
+      options.onOpenChange({ [kind]: false });
     });
 
     if (options.devUrl) {
       const dev_url = new URL(options.devUrl);
-      dev_url.searchParams.set('window', 'output');
-      dev_url.searchParams.set('id', OUTPUT_WINDOW_ID);
+      dev_url.searchParams.set('window', spec.queryWindow);
+      if (spec.queryId) {
+        dev_url.searchParams.set('id', spec.queryId);
+      }
       void win.loadURL(dev_url.toString());
     } else {
-      void win.loadFile(options.htmlPath, { query: { window: 'output', id: OUTPUT_WINDOW_ID } });
+      const query: Record<string, string> = { window: spec.queryWindow };
+      if (spec.queryId) {
+        query.id = spec.queryId;
+      }
+      void win.loadFile(options.htmlPath, { query });
     }
-    options.onOpenChange(true);
+    options.onOpenChange({ [kind]: true });
   };
 
-  const close = (): void => {
-    if (output_window && !output_window.isDestroyed()) {
-      output_window.close();
+  const close = (kind: ManagedDisplayKind): void => {
+    const win = windows[kind];
+    if (win && !win.isDestroyed()) {
+      win.close();
     }
   };
 
-  const reposition = (): void => {
-    if (output_window && !output_window.isDestroyed()) {
-      place(output_window);
+  const reposition = (kind?: ManagedDisplayKind): void => {
+    const targets: ManagedDisplayKind[] = kind ? [kind] : ['output', 'stage'];
+    for (const target_kind of targets) {
+      const win = windows[target_kind];
+      if (win && !win.isDestroyed()) {
+        place(target_kind, win);
+      }
     }
   };
 
-  screen.on('display-added', reposition);
-  screen.on('display-removed', reposition);
-  screen.on('display-metrics-changed', reposition);
+  const handleDisplayChange = (): void => {
+    reposition();
+  };
+
+  screen.on('display-added', handleDisplayChange);
+  screen.on('display-removed', handleDisplayChange);
+  screen.on('display-metrics-changed', handleDisplayChange);
 
   return {
-    isOpen: () => output_window !== null && !output_window.isDestroyed(),
-    toggle: () => {
-      if (output_window && !output_window.isDestroyed()) {
-        close();
+    isOpen: (kind: ManagedDisplayKind = 'output') => {
+      const win = windows[kind];
+      return win !== null && !win.isDestroyed();
+    },
+    toggle: (kind: ManagedDisplayKind = 'output') => {
+      const win = windows[kind];
+      if (win && !win.isDestroyed()) {
+        close(kind);
         return false;
       }
-      open();
+      open(kind);
       return true;
     },
     reposition,
     listDisplays: listConnectedDisplays,
     dispose: () => {
-      screen.removeListener('display-added', reposition);
-      screen.removeListener('display-removed', reposition);
-      screen.removeListener('display-metrics-changed', reposition);
-      close();
+      screen.removeListener('display-added', handleDisplayChange);
+      screen.removeListener('display-removed', handleDisplayChange);
+      screen.removeListener('display-metrics-changed', handleDisplayChange);
+      close('output');
+      close('stage');
     }
   };
 }

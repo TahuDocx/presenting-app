@@ -57,6 +57,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const displays = useControlStore((s) => s.displays);
   const loadDisplays = useControlStore((s) => s.loadDisplays);
   const setOutputDisplay = useControlStore((s) => s.setOutputDisplay);
+  const setStageDisplay = useControlStore((s) => s.setStageDisplay);
   const openNewSongModal = useControlStore((s) => s.openNewSongModal);
   const triggerForcedIpcError = useControlStore((s) => s.triggerForcedIpcError);
   const shortcuts = useControlStore((s) => s.shortcuts);
@@ -67,6 +68,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const theme = useSettingsStore((s) => s.library.theme);
   const clicker_rejection_enabled = useSettingsStore((s) => s.library.clickerRejection.enabled);
   const output_monitor = useSettingsStore((s) => s.machine.outputMonitor);
+  const stage_monitor = useSettingsStore((s) => s.machine.stageMonitor);
   const error_log = useToastsStore((s) => s.errorLog);
   const can_undo = useHistoryStore((s) => s.canUndo);
   const can_redo = useHistoryStore((s) => s.canRedo);
@@ -76,10 +78,10 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const redoHistory = useHistoryStore((s) => s.redo);
 
   useEffect(() => {
-    if (outputs_open.output) {
+    if (outputs_open.output || outputs_open.stage) {
       void loadDisplays();
     }
-  }, [outputs_open.output, loadDisplays]);
+  }, [outputs_open.output, outputs_open.stage, loadDisplays]);
 
   const is_mac = isMacPlatform(platformOverride ?? appInfo?.platform);
   const mod_key = is_mac ? 'Cmd' : 'Ctrl';
@@ -287,6 +289,29 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
             }
           },
           {
+            id: 'win-stage-display',
+            type: 'submenu',
+            label: 'Stage Display',
+            items: [
+              {
+                id: 'win-stage-display-radio',
+                type: 'radio-group',
+                value: stage_monitor ?? AUTO_OUTPUT_DISPLAY,
+                onValueChange: (next_value) => {
+                  void setStageDisplay(next_value === AUTO_OUTPUT_DISPLAY ? null : next_value);
+                },
+                options: [
+                  { value: AUTO_OUTPUT_DISPLAY, label: 'Automatic' },
+                  ...displays.map((display) => ({
+                    value: display.id,
+                    label: display.label
+                  }))
+                ]
+              }
+            ]
+          },
+          { type: 'separator', id: 'win-sep-2' },
+          {
             id: 'win-toggle-confidence',
             label: 'Toggle Confidence',
             shortcut: keyFor('toggleConfidenceWindow'),
@@ -333,7 +358,9 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
     setMode,
     setOutputDisplay,
     setShortcutsModalOpen,
+    setStageDisplay,
     shortcuts,
+    stage_monitor,
     toggleBottomBin,
     toggleOutputWindow,
     toggleTheme,

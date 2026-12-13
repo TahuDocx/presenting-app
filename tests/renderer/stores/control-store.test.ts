@@ -802,16 +802,24 @@ describe('useControlStore M7 output window', () => {
     toggleWindow: ReturnType<typeof vi.fn>;
     listDisplays: ReturnType<typeof vi.fn>;
     setOutputDisplay: ReturnType<typeof vi.fn>;
+    setStageDisplay: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     installControlMocks();
     window_mocks = {
-      toggleWindow: vi.fn(async () => ({ ok: true, data: { output: true } })),
+      toggleWindow: vi.fn(async (kind: 'output' | 'stage' | 'confidence') => ({
+        ok: true,
+        data: { [kind]: true }
+      })),
       listDisplays: vi.fn(async () => ({ ok: true, data: DISPLAYS })),
       setOutputDisplay: vi.fn(async (display_id: string | null) => ({
         ok: true,
         data: { ...DEFAULT_MACHINE_FALLBACK, outputMonitor: display_id }
+      })),
+      setStageDisplay: vi.fn(async (display_id: string | null) => ({
+        ok: true,
+        data: { ...DEFAULT_MACHINE_FALLBACK, stageMonitor: display_id }
       }))
     };
     Object.assign(window.presenter as unknown as Partial<PresenterBridge>, window_mocks);
@@ -821,7 +829,7 @@ describe('useControlStore M7 output window', () => {
     useOutputStore.getState().resetOutput();
   });
 
-  it('toggles_the_real_output_window_through_ipc_and_follows_os_close_pushes', async () => {
+  it('toggles_the_real_output_and_stage_windows_through_ipc_and_follows_os_close_pushes', async () => {
     useControlStore.getState().toggleOutputWindow('output');
     await vi.waitFor(() => expect(useControlStore.getState().outputsOpen.output).toBe(true));
     expect(window_mocks.toggleWindow).toHaveBeenCalledWith('output');
@@ -829,13 +837,21 @@ describe('useControlStore M7 output window', () => {
     useControlStore.getState().handleWindowsState({ output: false });
     expect(useControlStore.getState().outputsOpen.output).toBe(false);
 
-    // Stage stays a local flag until M8.
+    // Stage is also a real IPC window (M8).
     useControlStore.getState().toggleOutputWindow('stage');
-    expect(useControlStore.getState().outputsOpen.stage).toBe(true);
-    expect(window_mocks.toggleWindow).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(useControlStore.getState().outputsOpen.stage).toBe(true));
+    expect(window_mocks.toggleWindow).toHaveBeenCalledWith('stage');
+
+    useControlStore.getState().handleWindowsState({ stage: false });
+    expect(useControlStore.getState().outputsOpen.stage).toBe(false);
+
+    // Confidence stays a local flag until M8.1.
+    useControlStore.getState().toggleOutputWindow('confidence');
+    expect(useControlStore.getState().outputsOpen.confidence).toBe(true);
+    expect(window_mocks.toggleWindow).toHaveBeenCalledTimes(2);
   });
 
-  it('loads_displays_and_persists_the_chosen_output_display', async () => {
+  it('loads_displays_and_persists_the_chosen_output_and_stage_displays', async () => {
     await useControlStore.getState().loadDisplays();
     expect(useControlStore.getState().displays).toEqual(DISPLAYS);
 
@@ -845,6 +861,47 @@ describe('useControlStore M7 output window', () => {
 
     await useControlStore.getState().setOutputDisplay(null);
     expect(useSettingsStore.getState().machine.outputMonitor).toBeNull();
+
+    await useControlStore.getState().setStageDisplay('2');
+    expect(window_mocks.setStageDisplay).toHaveBeenCalledWith('2');
+    expect(useSettingsStore.getState().machine.stageMonitor).toBe('2');
+
+    await useControlStore.getState().setStageDisplay(null);
+    expect(useSettingsStore.getState().machine.stageMonitor).toBeNull();
+  });
+
+  it('honors_cross_item_next_setting_for_stage_next_preview', async () => {
+    useControlStore.setState({
+      activePlaylist: {
+        schemaVersion: 1,
+        id: 'sunday-1',
+        name: 'Sunday',
+        createdAt: '2026-12-13T00:00:00.000Z',
+        updatedAt: '2026-12-13T00:00:00.000Z',
+        items: [
+          { id: 'item-1', kind: 'song', title: 'Amazing Grace', songSlug: 'amazing-grace' },
+          {
+            id: 'item-2',
+            kind: 'song',
+            title: 'How Great Thou Art',
+            songSlug: 'how-great',
+            subtitle: 'Key of A'
+          }
+        ]
+      },
+      activeServiceItemId: 'item-1'
+    });
+
+    // Present the last slide of the default demo deck (6 slides -> index 5).
+    useControlStore.getState().presentSlideAt(5);
+    expect(useOutputStore.getState().outputState.nextPreview?.title).toBe('How Great Thou Art');
+    expect(useOutputStore.getState().outputState.nextPreview?.isNextItemPreview).toBe(true);
+    expect(useOutputStore.getState().outputState.nextItemTitle).toBe('How Great Thou Art');
+
+    // Switching crossItemNext to 'blank' clears the cross-item next preview immediately.
+    await useControlStore.getState().applySettingsUpdate({}, { crossItemNext: 'blank' });
+    expect(useOutputStore.getState().outputState.nextPreview).toBeUndefined();
+    expect(useOutputStore.getState().outputState.nextItemTitle).toBeUndefined();
   });
 });
 

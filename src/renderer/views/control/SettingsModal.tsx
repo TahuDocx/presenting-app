@@ -219,6 +219,13 @@ export function SettingsModal() {
     ],
     [displays]
   );
+  const stage_display_options = useMemo<SelectOption[]>(
+    () => [
+      { value: AUTO_DISPLAY_VALUE, label: 'Automatic (next free display)' },
+      ...displays.map((d) => ({ value: d.id, label: d.label }))
+    ],
+    [displays]
+  );
   const empty_bg_media_options = useMemo<SelectOption[]>(
     () =>
       visual_media_items.map((item) => ({
@@ -301,6 +308,9 @@ export function SettingsModal() {
     const next_machine_patch: Partial<MachineSettings> = {};
     if (machine_draft.outputMonitor !== machine.outputMonitor) {
       next_machine_patch.outputMonitor = machine_draft.outputMonitor;
+    }
+    if (machine_draft.stageMonitor !== machine.stageMonitor) {
+      next_machine_patch.stageMonitor = machine_draft.stageMonitor;
     }
     if (machine_draft.safeAreaPct !== machine.safeAreaPct) {
       next_machine_patch.safeAreaPct = machine_draft.safeAreaPct;
@@ -626,6 +636,20 @@ export function SettingsModal() {
                       setMachineDraft((prev) => ({
                         ...prev,
                         outputMonitor: value === AUTO_DISPLAY_VALUE ? null : value
+                      }))
+                    }
+                  />
+                </div>
+                <div className="studio-settings-field-row">
+                  <span>Stage Display</span>
+                  <Select
+                    ariaLabel="Stage Display"
+                    value={machine_draft.stageMonitor ?? AUTO_DISPLAY_VALUE}
+                    options={stage_display_options}
+                    onValueChange={(value) =>
+                      setMachineDraft((prev) => ({
+                        ...prev,
+                        stageMonitor: value === AUTO_DISPLAY_VALUE ? null : value
                       }))
                     }
                   />

@@ -1625,3 +1625,56 @@ rst.
 - **Why the Gap:** Library relocation swaps locks/watchers/settings and Shortcuts uses the shared live `ShortcutEditorBody` with `ShortcutsModal`.
 - **Positives / What Went Well:** Staging `logoMedia` and memoizing dirty diff made `Apply` enable/disable state exact with zero extra state variables.
 - **Next Steps:** Operator continues `M11-1`..`M11-3` manual checks and says `"done"` when ready to commit.
+
+
+### 2026-12-13 15:56 +07:00 — Implement M8 Stage Display Window
+- **Date & Time:** 2026-12-13 15:56 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M8` (`StageRoot.tsx`, `stage-helpers.ts`, `displays.ts`, `output-window.ts`, `ipc/windows.ts`, `control-store.ts`, `TitleBar.tsx`, `SettingsModal.tsx`)
+- **Problem / Request:** Operator requested proceeding to `M8` (`"let's go to M8"`) after committing `M11` (`0746240`).
+- **Goal:** Build the real frameless Stage Display Electron window (`?window=stage`) matching FigCraft `04 Screens` `#4051`, supporting all 7 `StageItem` kinds (`current`, `next`, `clock`, `countdown`, `timer`, `message`, `text`), OS-locale 12h/24h clock formatting, `settings.library.crossItemNext` (`nextItem` preview vs `blank`), and independent multi-monitor routing (`Window ▸ Stage Display ▸` and `Settings ▸ Display / Output ▸ Stage Display`).
+- **Details:**
+  - **Design & Plan:** Exported and inspected FigCraft `#4051` (`Stage Display`, `960×540`); documented module/rank split in `docs/tracking/PLAN-m8.md`.
+  - **Shared Contracts & Pure Helpers (Rank 0–1):** Added `StageItemKind`, `StageItem`, `StageLayout`, `DEFAULT_STAGE_LAYOUT`, `SlideContent` Stage metadata (`sectionType`, `slideNumber`, `totalSlides`, `notes`, `isNextItemPreview`), and `OutputState.nextItemTitle` in `src/shared/types.ts`; added `IPC_CHANNELS.WINDOWS_SET_STAGE_DISPLAY` and `PresenterBridge.setStageDisplay` in `src/shared/ipc.ts`. Built `src/renderer/render/stage-helpers.ts` (`detectLocaleUses12Hour`, `formatLocaleClock`, `buildCrossItemNextPreview`, `computeTimerDisplayMs`, `formatStageTimer`) and populated `sectionType`/`slideNumber`/`totalSlides`/`notes` in `src/renderer/render/group-colors.ts`.
+  - **Main Multi-Window & Preload (Rank 0–7):** Extended `src/main/infra/displays.ts` with `excluded_ids` on `pickOutputDisplay` (so Stage `Automatic` picks the next free non-primary display excluding active Audience Output) and `offset_px` on `computeWindowedOutputBounds` (cascading Stage `+36px` from Output on single-monitor setups). Generalized `src/main/infra/output-window.ts` to manage both `'output'` (`output-1`) and `'stage'` (`stage`) frameless sandboxed `OutputSink` windows with non-focus-stealing `showInactive()`. Wired `WINDOWS_TOGGLE` (`'stage'`) and `WINDOWS_SET_STAGE_DISPLAY` in `src/main/ipc/windows.ts`, `src/main/index.ts`, and `src/preload/index.ts`.
+  - **Renderer Stage Window & Control Wiring (Rank 2–7):** Built pure render-sink `src/renderer/views/stage/StageRoot.tsx` (zero store imports; 1920×1080 fractional canvas scaled via `ResizeObserver`; local 1s clock/timer ticks; newest-`rev`-wins mirror + push sync; speaker cue / slide notes bar) and routed `?window=stage` in `src/renderer/main.tsx`. Added `setStageDisplayViaIpc` (`model/data/windows.ts`), `nextItemTitle` on `presentSlide` (`output-store.ts`), `toggleOutputWindow('stage')` IPC routing + `setStageDisplay` + `buildCrossItemNextPreview` wiring in `presentSlideAt` & `applySettingsUpdate` (`control-store.ts`), `Window ▸ Stage Display ▸` radio submenu (`TitleBar.tsx`), `Settings ▸ Display / Output ▸ Stage Display` selector (`SettingsModal.tsx`), and display refresh on Stage open (`ControlRoot.tsx`).
+  - **Tests & Verification:** Added TDD suites `tests/renderer/render/stage-helpers.test.ts` (3), `tests/renderer/views/stage-root.test.tsx` (1), `tests/main/infra/displays.test.ts` (+1 -> 6), `tests/renderer/stores/control-store.test.ts` (+1 -> 29), and Electron E2E `tests/e2e/m8-stage-window.spec.ts` (1). Verified `typecheck` (0 errors), `lint` (0 errors/warnings), `check:deps` (128 files, 0 cycles), `test` (`229/229`), `test:main` (`86/86`), `build` (clean), and Electron E2E (`m8-stage-window.spec.ts` green; all 24 specs passing).
+  - **Files touched:** `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/{index,infra/displays,infra/output-window,ipc/windows}.ts`, `src/renderer/{main.tsx,render/group-colors.ts,render/stage-helpers.ts,model/data/windows.ts,model/stores/output-store.ts,model/stores/control-store.ts,views/stage/StageRoot.tsx,views/control/ControlRoot.tsx,views/control/TitleBar.tsx,views/control/SettingsModal.tsx}`, `tests/main/infra/displays.test.ts`, `tests/renderer/{render/stage-helpers.test.ts,views/stage-root.test.tsx,stores/control-store.test.ts}`, `tests/e2e/m8-stage-window.spec.ts`, `docs/tracking/{PLAN-m8,TEST_CASES,STATUS,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` checks `M8-1`..`M8-2` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev` (multi-monitor fullscreen / single-monitor cascade visual check against FigCraft `#4051`, Stage monitor routing across restart, and `crossItemNext` live switch). Live countdown controls & Stage Layout Editor arrive in `M10`; Confidence window arrives in `M8.1`. Changes remain uncommitted until operator says `"done"`.
+- **Why the Gap:** Manual operator verification and `"done"` confirmation are required before committing `M8`.
+- **Positives / What Went Well:** Generalizing `createOutputWindowManager` cleanly reused all M7 display-change/unplug/reconnect and `OutputSink` guarantees for Stage (and prepares cleanly for `M8.1` Confidence) with zero circular dependencies.
+- **Next Steps:** Operator runs `npm run dev` to verify `M8-1`..`M8-2`, reports any fixes, and says `"done"` to commit `M8` before proceeding to `M8.1`.
+
+
+### 2026-12-13 19:33 +07:00 — Gray Out Stage Current Lyrics in Clear Mode
+- **Date & Time:** 2026-12-13 19:33 +07:00
+- **Category:** Edit, Test, Docs
+- **Feature / Function:** `M8` `StageRoot.tsx` Clear-mode display
+- **Problem / Request:** Operator requested keeping the current slide visible but grayed out on Stage Display when in Clear mode, instead of replacing it with `"Lyrics Cleared"`.
+- **Goal:** Keep worship leaders and speakers oriented on the active/cued slide during Clear (`showState === 'clear'` or `cleared.content === true`) while making it unmistakably clear that audience text is off-air.
+- **Details:**
+  - Verified `output-store.ts` preserves `OutputState.content` across `toggleClearHold` and `clearLayer('content'/'all')` (and updates `content` when clicking slides while Clear is held).
+  - Updated `src/renderer/views/stage/StageRoot.tsx`: during Clear mode (`showState === 'clear'` or `cleared.content`), keeps `current` lines rendered in gray (`#736E66`, `opacity: 0.6`), dims the section badge (`grayscale(0.75)`, `opacity: 0.45`), switches card border/header from live amber to muted gray (`#3B362F` / `#81796A`) with `· CLEARED`, and sets `data-cleared="true"`. `Black` and `Logo` still show `Output Black` / `Output Logo` with muted border; empty slides during Clear still fall back to `Lyrics Cleared`.
+  - Added TDD test `keeps_current_lyrics_visible_but_grayed_out_during_clear_mode` in `tests/renderer/views/stage-root.test.tsx` (verified red → green) and extended `tests/e2e/m8-stage-window.spec.ts` to click `Clear` and verify `data-cleared="true"` + visible grayed-out lyrics + `CLEARED` label.
+  - Verified `typecheck` (0), `lint` (0), `stage-root.test.tsx` (`2/2`), `build` (clean), and `m8-stage-window.spec.ts` (`1/1`).
+  - **Files touched:** `src/renderer/views/stage/StageRoot.tsx`, `tests/renderer/views/stage-root.test.tsx`, `tests/e2e/m8-stage-window.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** `M8-1`..`M8-2` manual checks remain pending operator verification in `npm run dev`; `M8` uncommitted until operator says `"done"`.
+- **Why the Gap:** Operator still completing manual checks in `npm run dev`.
+- **Positives / What Went Well:** Matches real worship production UX (leaders stay oriented during instrumental breaks and can preview newly cued slides while Clear is held).
+- **Next Steps:** Operator verifies updated Clear-mode grayed-out appearance alongside `M8-1`..`M8-2` in `npm run dev`, then says `"done"` to commit `M8`.
+
+
+### 2026-12-13 19:56 +07:00 — Sign Off M8 Manual Checks & Commit M8
+- **Date & Time:** 2026-12-13 19:56 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M8` sign-off (`M8-1`..`M8-2` confirmed `[x]` in `TEST_CASES.md`, `STATUS.md` finalized, `M8` local commit)
+- **Problem / Request:** Operator confirmed `M8` (`"done"`) after manual verification in `npm run dev`.
+- **Goal:** Mark `M8-1`..`M8-2` checked, finalize `STATUS.md`, and land one Conventional Commit for `M8` on `main` (local only, not pushed).
+- **Details:**
+  - Marked `M8-1`..`M8-2` `[x]` in `docs/tracking/TEST_CASES.md` and updated `STATUS.md` `M8` Done bullet + `Next: M8.1`.
+  - Committed all `M8` files locally on `main` with Conventional Commit `feat(M8): add stage display window, locale clock, and monitor routing`.
+  - **Files touched:** `docs/tracking/{TEST_CASES,STATUS,WORKLOG}.md`
+- **Gaps Still Existing:** `M11-3` (real physical wireless presenter clicker hardware test) remains `[ ]` for Phase 3 Gate gatekeeping.
+- **Why the Gap:** Operator does not currently have a physical clicker on hand.
+- **Positives / What Went Well:** Clean TDD delivery, instant Clear-mode polish, zero cycles across 128 files.
+- **Next Steps:** Proceed to `M8.1` (Confidence Display Window) or discuss song arrangement UX improvements if requested.

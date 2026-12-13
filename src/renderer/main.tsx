@@ -14,6 +14,7 @@ import { ControlRoot } from './views/control/ControlRoot';
 import { DevHarnessRoot } from './views/control/DevHarnessRoot';
 import { UiGalleryRoot } from './views/gallery/UiGalleryRoot';
 import { OutputRoot } from './views/output/OutputRoot';
+import { StageRoot } from './views/stage/StageRoot';
 
 declare global {
   interface Window {
@@ -94,9 +95,13 @@ function RendererBootstrap() {
     };
   }, []);
 
-  // Secondary render-sink windows are routed by query (`?window=output&id=output-1`, PLAN.md §Windows).
-  if (new URLSearchParams(window.location.search).get('window') === 'output') {
+  // Secondary render-sink windows are routed by query (`?window=output&id=output-1`, `?window=stage`, PLAN.md §Windows).
+  const window_kind = new URLSearchParams(window.location.search).get('window');
+  if (window_kind === 'output') {
     return <OutputRoot />;
+  }
+  if (window_kind === 'stage') {
+    return <StageRoot />;
   }
 
   if (route_hash === '#ui') {

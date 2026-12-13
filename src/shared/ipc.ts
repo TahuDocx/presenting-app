@@ -94,6 +94,7 @@ export const IPC_CHANNELS = {
   WINDOWS_TOGGLE: 'windows:toggle',
   WINDOWS_LIST_DISPLAYS: 'windows:listDisplays',
   WINDOWS_SET_OUTPUT_DISPLAY: 'windows:setOutputDisplay',
+  WINDOWS_SET_STAGE_DISPLAY: 'windows:setStageDisplay',
   WINDOWS_STATE: 'windows:state',
   PLAYLISTS_LIST: 'playlists:list',
   PLAYLISTS_READ: 'playlists:read',
@@ -188,6 +189,7 @@ export interface PresenterBridge {
   toggleWindow(kind: keyof WindowsOpenState): Promise<IpcResult<Partial<WindowsOpenState>>>;
   listDisplays(): Promise<IpcResult<DisplayInfo[]>>;
   setOutputDisplay(display_id: string | null): Promise<IpcResult<MachineSettings>>;
+  setStageDisplay(display_id: string | null): Promise<IpcResult<MachineSettings>>;
   onWindowsState(listener: (state: Partial<WindowsOpenState>) => void): () => void;
   getPathForFile(file: File): string;
   listPlaylists(): Promise<IpcResult<PlaylistListResult>>;

@@ -612,13 +612,77 @@ export interface SlideContent {
   id: string;
   title?: string;
   sectionLabel?: string;
+  sectionType?: string;
+  slideNumber?: number;
+  totalSlides?: number;
   lines: string[];
+  notes?: string;
   copyright?: string;
   elements?: LayoutElement[];
   background?: BackgroundSpec;
   verseSpans?: VerseSpan[];
   reference?: string;
+  isNextItemPreview?: boolean;
 }
+
+export type StageItemKind = 'current' | 'next' | 'clock' | 'countdown' | 'timer' | 'message' | 'text';
+
+export interface StageItem {
+  id: string;
+  kind: StageItemKind;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label?: string;
+  text?: string;
+  style?: TextStyle;
+}
+
+export interface StageLayout extends SchemaVersioned {
+  id: string;
+  name: string;
+  items: StageItem[];
+}
+
+/** Default Stage Display layout matching FigCraft `04 Screens` `#4051` (960x540 -> 16:9 normalized). */
+export const DEFAULT_STAGE_LAYOUT: StageLayout = {
+  schemaVersion: 1,
+  id: 'default-stage',
+  name: 'Default Stage',
+  items: [
+    { id: 'stage-current', kind: 'current', x: 0.025, y: 0.037, w: 0.608, h: 0.563 },
+    { id: 'stage-next', kind: 'next', x: 0.654, y: 0.037, w: 0.321, h: 0.563 },
+    { id: 'stage-clock', kind: 'clock', x: 0.025, y: 0.637, w: 0.296, h: 0.193, label: 'CLOCK' },
+    {
+      id: 'stage-countdown',
+      kind: 'countdown',
+      x: 0.342,
+      y: 0.637,
+      w: 0.291,
+      h: 0.193,
+      label: 'COUNTDOWN'
+    },
+    {
+      id: 'stage-timer',
+      kind: 'timer',
+      x: 0.654,
+      y: 0.637,
+      w: 0.321,
+      h: 0.193,
+      label: 'ELAPSED TIMER'
+    },
+    {
+      id: 'stage-message',
+      kind: 'message',
+      x: 0.025,
+      y: 0.863,
+      w: 0.95,
+      h: 0.1,
+      label: 'SPEAKER CUE'
+    }
+  ]
+};
 
 export interface AudioState {
   src: string | null;
@@ -698,6 +762,8 @@ export interface OutputState {
   audio: AudioState;
   template: Template;
   nextPreview?: SlideContent;
+  /** Title of the upcoming service item when `settings.library.crossItemNext === 'nextItem'`. */
+  nextItemTitle?: string;
   timers: TimerState[];
   message?: TickerState;
   alert?: AlertState;

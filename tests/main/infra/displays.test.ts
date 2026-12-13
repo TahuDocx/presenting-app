@@ -36,6 +36,13 @@ describe('main/infra/displays pickOutputDisplay', () => {
     expect(pickOutputDisplay([PRIMARY], null)).toBeNull();
     expect(pickOutputDisplay([PRIMARY, PROJECTOR], '1')).toBeNull();
   });
+
+  it('picks_next_free_non_primary_display_when_excluded_ids_are_provided', () => {
+    expect(pickOutputDisplay([PRIMARY, PROJECTOR, STREAM], null, new Set(['2']))).toBe(STREAM);
+    expect(pickOutputDisplay([PRIMARY, PROJECTOR], null, new Set(['2']))).toBeNull();
+    // Explicit user choice overrides exclusion.
+    expect(pickOutputDisplay([PRIMARY, PROJECTOR, STREAM], '2', new Set(['2']))).toBe(PROJECTOR);
+  });
 });
 
 describe('main/infra/displays computeWindowedOutputBounds', () => {
@@ -43,6 +50,12 @@ describe('main/infra/displays computeWindowedOutputBounds', () => {
     expect(computeWindowedOutputBounds({ x: 0, y: 0, width: 1920, height: 1040 })).toEqual({
       x: 480,
       y: 250,
+      width: 960,
+      height: 540
+    });
+    expect(computeWindowedOutputBounds({ x: 0, y: 0, width: 1920, height: 1040 }, 36)).toEqual({
+      x: 516,
+      y: 286,
       width: 960,
       height: 540
     });
