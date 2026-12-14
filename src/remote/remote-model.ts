@@ -54,3 +54,26 @@ export function formatCountdownText(ms: number): string {
   }
   return `${sign}${String(minutes).padStart(2, '0')}:${ss}`;
 }
+
+/**
+ * Return a new array with the item at `from_index` moved to `to_index`. Pure.
+ */
+export function reorderRemoteList<T>(
+  items: readonly T[],
+  from_index: number,
+  to_index: number
+): T[] {
+  if (
+    from_index < 0 ||
+    to_index < 0 ||
+    from_index >= items.length ||
+    to_index >= items.length ||
+    from_index === to_index
+  ) {
+    return [...items];
+  }
+  const next = [...items];
+  const [moved] = next.splice(from_index, 1);
+  next.splice(to_index, 0, moved);
+  return next;
+}

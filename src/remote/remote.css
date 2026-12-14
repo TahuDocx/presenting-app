@@ -1321,3 +1321,181 @@ body,
     max-height: 94dvh;
   }
 }
+
+/* --------------------------------------------------------------------------
+ * Remote Arrangement trigger & editor prompt
+ * -------------------------------------------------------------------------- */
+.remote-sections-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.remote-arrange-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background 120ms ease;
+}
+
+.remote-arrange-btn:hover {
+  border-color: var(--accent-default);
+  color: var(--text-primary);
+}
+
+.remote-arrange-btn:active {
+  transform: scale(0.97);
+}
+
+.remote-arrangement-panel {
+  gap: 12px;
+}
+
+.remote-arrangement-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.remote-arrangement-song-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remote-arrangement-reset-btn {
+  flex-shrink: 0;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-default);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.remote-arrangement-reset-btn:hover:not(:disabled) {
+  border-color: var(--accent-default);
+  color: var(--accent-default);
+}
+
+.remote-arrangement-reset-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.remote-arrangement-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.remote-arrangement-chip {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.remote-arrangement-chip-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remote-arrangement-chip-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.remote-arrangement-icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.remote-arrangement-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.remote-arrangement-icon-btn--remove:hover:not(:disabled) {
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+}
+
+.remote-arrangement-add-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.remote-arrangement-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.remote-arrangement-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.remote-arrangement-add-btn:hover:not(:disabled) {
+  border-color: var(--accent-default);
+}
+
+.remote-arrangement-add-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

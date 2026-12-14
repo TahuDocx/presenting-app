@@ -131,3 +131,29 @@ export function subscribeWindowsState(
   }
   return bridge.onWindowsState(listener);
 }
+
+/**
+ * Subscribe to main-process `window:close-requested` events triggered when the operator attempts to close Control.
+ */
+export function subscribeWindowCloseRequested(listener: () => void): () => void {
+  const bridge = getPresenterBridge();
+  if (typeof bridge?.onWindowCloseRequested !== 'function') {
+    return () => {};
+  }
+  return bridge.onWindowCloseRequested(listener);
+}
+
+/**
+ * Tell the main process that the operator explicitly confirmed closing the app (marks exit as expected).
+ */
+export async function confirmWindowCloseViaIpc(): Promise<IpcResult<void>> {
+  const bridge = getPresenterBridge();
+  if (typeof bridge?.confirmWindowClose !== 'function') {
+    return { ok: true, data: undefined };
+  }
+  try {
+    return await bridge.confirmWindowClose();
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, 'Failed to confirm window close') };
+  }
+}

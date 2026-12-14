@@ -67,6 +67,7 @@ import {
 import {
   DEFAULT_SECTION_TYPES,
   buildFlatDeckSlides,
+  buildOutputDeckArrangement,
   buildOutputDeckSections,
   computeNextSlideAction
 } from '../../render/group-colors';
@@ -181,6 +182,7 @@ import {
   saveTemplateViaIpc
 } from '../data/templates';
 import {
+  confirmWindowCloseViaIpc,
   fetchDisplays,
   hasWindowsBridge,
   setConfidenceDisplayViaIpc,
@@ -339,6 +341,7 @@ export interface ControlStoreState {
   settingsActiveTab: SettingsTabId;
   pendingConfirm: DangerConfirmRequest | null;
   requestDangerConfirm: (request: DangerConfirmRequest) => void;
+  requestAppClosePrompt: () => void;
   cancelDangerConfirm: () => void;
   acceptDangerConfirm: () => Promise<void>;
   libraryLock: LibraryLockStatus;
@@ -555,6 +558,7 @@ export interface ControlStoreState {
   backupModalMode: 'backup' | 'restore' | null;
   backups: BackupArchiveInfo[];
   recoverySnapshot: RecoverySessionSnapshot | null;
+  hasCheckedRecovery: boolean;
   openBackupModal: (mode: 'backup' | 'restore') => void;
   closeBackupModal: () => void;
   loadBackups: () => Promise<void>;
@@ -994,6 +998,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
         }
       }
     }
+    set({ hasCheckedRecovery: true });
   },
 
   loadShortcuts: async () => {
@@ -2402,16 +2407,25 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       selectedSlideIndex: index,
       statusMessage: `Live: Slide ${index + 1}/${slides.length}`
     });
+    const active_deck_now = get().activeDeck;
+    const active_song_now = get().activeSong;
     const deck_sections = buildOutputDeckSections(
-      get().activeDeck,
+      active_deck_now,
       get().sectionTypes,
       index
     );
+    const deck_arrangement =
+      active_deck_now?.kind === 'song' &&
+      active_song_now &&
+      active_deck_now.id === active_song_now.slug
+        ? buildOutputDeckArrangement(active_song_now, get().sectionTypes, get().libraryLock.readOnly)
+        : null;
     useOutputStore.getState().presentSlide(target.content, next_preview, {
       ...options,
       template: resolved_template,
       nextItemTitle: next_item_title,
-      deckSections: deck_sections
+      deckSections: deck_sections,
+      deckArrangement: deck_arrangement
     });
 
     const live_song_slug = get().activeSongSlug;
@@ -3473,6 +3487,40 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({ pendingConfirm: request });
   },
 
+  requestAppClosePrompt: () => {
+    const { outputsOpen, remoteStatus } = get();
+    const active_surfaces: string[] = [];
+    if (outputsOpen.output) {
+      active_surfaces.push('Audience Output');
+    }
+    if (outputsOpen.stage) {
+      active_surfaces.push('Stage Display');
+    }
+    if (outputsOpen.confidence) {
+      active_surfaces.push('Confidence Display');
+    }
+    if (remoteStatus?.running) {
+      active_surfaces.push('Wireless Remote');
+    }
+    const description =
+      active_surfaces.length > 0
+        ? `${active_surfaces.join(', ')} ${active_surfaces.length === 1 ? 'is' : 'are'} currently active. Closing will end the live session.`
+        : 'Are you sure you want to close Presenting App?';
+
+    get().requestDangerConfirm({
+      title: 'Close Presenting App?',
+      description,
+      detail: 'Confirming saves your service plan, creates an automatic backup, and exits cleanly.',
+      confirmLabel: 'Close App',
+      cancelLabel: 'Stay Open',
+      alwaysPrompt: true,
+      onConfirm: async () => {
+        await get().flushPendingAutosave();
+        await confirmWindowCloseViaIpc();
+      }
+    });
+  },
+
   cancelDangerConfirm: () => {
     set({ pendingConfirm: null });
   },
@@ -3663,6 +3711,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   backupModalMode: null,
   backups: [],
   recoverySnapshot: null,
+  hasCheckedRecovery: false,
 
   openBackupModal: (mode) => {
     void get().flushPendingAutosave();
@@ -3756,7 +3805,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
 
   saveRecoverySnapshotNow: async () => {
     const state = get();
-    if (state.recoverySnapshot !== null) {
+    if (!state.hasCheckedRecovery || state.recoverySnapshot !== null) {
       return;
     }
     const output_state = useOutputStore.getState().outputState;
@@ -3947,6 +3996,36 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
           get().resetTimerById(command.timerId);
         }
         break;
+      case 'setSongArrangement': {
+        if (get().libraryLock.readOnly) {
+          break;
+        }
+        const active_song = get().activeSong;
+        if (!active_song || active_song.slug !== command.slug) {
+          break;
+        }
+        if (command.arrangement === null) {
+          await get().setSongArrangement(active_song.slug, null);
+          break;
+        }
+        const canonical_by_lower = new Map(
+          active_song.sections.map((sec) => [sec.label.trim().toLowerCase(), sec.label])
+        );
+        const normalized: string[] = [];
+        let all_valid = true;
+        for (const label of command.arrangement) {
+          const canonical = canonical_by_lower.get(label.trim().toLowerCase());
+          if (!canonical) {
+            all_valid = false;
+            break;
+          }
+          normalized.push(canonical);
+        }
+        if (all_valid && normalized.length > 0) {
+          await get().setSongArrangement(active_song.slug, normalized);
+        }
+        break;
+      }
       case 'nextSlide':
         get().stepSlide('next');
         break;
@@ -4073,6 +4152,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       backupModalMode: null,
       backups: [],
       recoverySnapshot: null,
+      hasCheckedRecovery: false,
       remoteStatus: null,
       remotePopoverOpen: false
     });

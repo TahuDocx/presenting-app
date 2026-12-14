@@ -43,7 +43,7 @@ const MIME_TYPES: Record<string, string> = {
  * Configure the platform application menu without browser reload, devtools, zoom, or find roles.
  * Side effect: mutates Electron's application menu.
  */
-export function setupApplicationMenu(): void {
+export function setupApplicationMenu(on_request_close?: () => void): void {
   if (process.platform !== 'darwin') {
     Menu.setApplicationMenu(null);
     return;
@@ -61,7 +61,17 @@ export function setupApplicationMenu(): void {
         { role: 'hideOthers' },
         { role: 'unhide' },
         { type: 'separator' },
-        { role: 'quit' }
+        {
+          label: `Quit ${app.name}`,
+          accelerator: 'Command+Q',
+          click: () => {
+            if (on_request_close) {
+              on_request_close();
+            } else {
+              app.quit();
+            }
+          }
+        }
       ]
     },
     {

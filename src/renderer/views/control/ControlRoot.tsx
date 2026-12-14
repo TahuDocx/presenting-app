@@ -21,13 +21,13 @@ import {
 } from '../../model/data/remote';
 import { shouldSuppressShortcut } from '../../model/data/shortcuts';
 import { subscribeLibraryChanged } from '../../model/data/songs';
-import { subscribeWindowsState } from '../../model/data/windows';
+import { subscribeWindowCloseRequested, subscribeWindowsState } from '../../model/data/windows';
 import { useControlStore } from '../../model/stores/control-store';
 import { useHistoryStore } from '../../model/stores/history-store';
 import { useOutputStore } from '../../model/stores/output-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
-import { buildOutputDeckSections } from '../../render/group-colors';
+import { buildOutputDeckArrangement, buildOutputDeckSections } from '../../render/group-colors';
 import { Button, EmptyState, Modal, ToastHost } from '../ui';
 import { BackupRestoreModal } from './BackupRestoreModal';
 import { BibleTab } from './BibleTab';
@@ -174,11 +174,13 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   const library_lock = useControlStore((s) => s.libraryLock);
   const overrideLibraryLock = useControlStore((s) => s.overrideLibraryLock);
   const recovery_snapshot = useControlStore((s) => s.recoverySnapshot);
+  const has_checked_recovery = useControlStore((s) => s.hasCheckedRecovery);
   const resumeRecoveredSession = useControlStore((s) => s.resumeRecoveredSession);
   const dismissRecoverySession = useControlStore((s) => s.dismissRecoverySession);
   const active_playlist_id = useControlStore((s) => s.activePlaylist?.id ?? null);
   const active_service_item_id = useControlStore((s) => s.activeServiceItemId);
   const active_deck = useControlStore((s) => s.activeDeck);
+  const active_song = useControlStore((s) => s.activeSong);
   const section_types = useControlStore((s) => s.sectionTypes);
   const active_slide_index = useControlStore((s) => s.activeSlideIndex);
   const toasts = useToastsStore((s) => s.toasts);
@@ -206,9 +208,9 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
     };
   }, []);
 
-  // Persist lightweight session.recovery.json on live OutputState / playlist transitions (never overwriting a pending recovery).
+  // Persist lightweight session.recovery.json on live OutputState / playlist transitions (only after startup recovery check).
   useEffect(() => {
-    if (recovery_snapshot !== null) {
+    if (!has_checked_recovery || recovery_snapshot !== null) {
       return;
     }
     if (output_rev === 0 && !active_playlist_id) {
@@ -220,7 +222,14 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
     return () => {
       clearTimeout(timer);
     };
-  }, [recovery_snapshot, output_rev, active_playlist_id, active_service_item_id, active_slide_index]);
+  }, [
+    has_checked_recovery,
+    recovery_snapshot,
+    output_rev,
+    active_playlist_id,
+    active_service_item_id,
+    active_slide_index
+  ]);
 
   useEffect(() => {
     return subscribeMediaTranscodeProgress((progress) => {
@@ -250,9 +259,19 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   }, []);
 
   useEffect(() => {
+    return subscribeWindowCloseRequested(() => {
+      useControlStore.getState().requestAppClosePrompt();
+    });
+  }, []);
+
+  useEffect(() => {
     const sections = buildOutputDeckSections(active_deck, section_types, active_slide_index);
-    useOutputStore.getState().setDeckSections(sections);
-  }, [active_deck, section_types, active_slide_index]);
+    const arrangement =
+      active_deck?.kind === 'song' && active_song && active_deck.id === active_song.slug
+        ? buildOutputDeckArrangement(active_song, section_types, library_lock.readOnly)
+        : null;
+    useOutputStore.getState().setDeckSections(sections, arrangement);
+  }, [active_deck, active_song, section_types, active_slide_index, library_lock.readOnly]);
 
   useEffect(() => {
     return subscribeRemoteStatus((status) => {

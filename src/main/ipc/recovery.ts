@@ -14,22 +14,44 @@ import {
   writeRecoverySession
 } from '../services/recovery';
 
+export interface RegisterRecoveryIpcOptions {
+  /** Authoritative boot-time recovery snapshot read once before Control opens (prevents self-recovery under StrictMode/HMR). */
+  initialSnapshot?: RecoverySessionSnapshot | null;
+  /** Suppresses late `recovery:save` writes once an expected close is confirmed. */
+  shouldIgnoreSave?: () => boolean;
+}
+
 /**
  * Register `recovery:*` IPC handlers against live `app_state`.
  */
 export function registerRecoveryIpc(
   app_state: AppState,
-  on_error?: (error: AppError) => void
+  on_error?: (error: AppError) => void,
+  options?: RegisterRecoveryIpcOptions
 ): void {
+  const has_latched_boot = options !== undefined && 'initialSnapshot' in options;
+  let latched_startup_snapshot: RecoverySessionSnapshot | null = options?.initialSnapshot ?? null;
+
   ipcMain.handle(IPC_CHANNELS.RECOVERY_GET, () =>
-    handleIpc<RecoverySessionSnapshot | null>(() => readRecoverySession(app_state.paths), on_error)
+    handleIpc<RecoverySessionSnapshot | null>(
+      () => (has_latched_boot ? latched_startup_snapshot : readRecoverySession(app_state.paths)),
+      on_error
+    )
   );
 
   ipcMain.handle(IPC_CHANNELS.RECOVERY_SAVE, (_event, snapshot: RecoverySessionSnapshot) =>
-    handleIpc<void>(() => writeRecoverySession(app_state.paths, snapshot), on_error)
+    handleIpc<void>(async () => {
+      if (options?.shouldIgnoreSave?.()) {
+        return;
+      }
+      await writeRecoverySession(app_state.paths, snapshot);
+    }, on_error)
   );
 
   ipcMain.handle(IPC_CHANNELS.RECOVERY_CLEAR, () =>
-    handleIpc<void>(() => clearRecoverySession(app_state.paths), on_error)
+    handleIpc<void>(async () => {
+      latched_startup_snapshot = null;
+      await clearRecoverySession(app_state.paths);
+    }, on_error)
   );
 }

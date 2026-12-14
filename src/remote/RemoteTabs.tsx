@@ -3,6 +3,8 @@
  * Layer: remote  Rank: 1  (imports shared/types, remote-model, react, @tabler/icons-react only)
  * Invariant: Panels only read via `sendQuery` and write via typed RemoteCommands; Control owns every change.
  */
+import IconChevronDown from '@tabler/icons-react/icons/IconChevronDown';
+import IconChevronUp from '@tabler/icons-react/icons/IconChevronUp';
 import IconPlayerPause from '@tabler/icons-react/icons/IconPlayerPause';
 import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
 import IconPlus from '@tabler/icons-react/icons/IconPlus';
@@ -14,6 +16,7 @@ import type { FormEvent, ReactNode } from 'react';
 import type {
   BibleLookupResult,
   BibleTranslationInfo,
+  OutputDeckArrangement,
   RemoteCommand,
   RemoteQuery,
   RemoteQueryData,
@@ -26,7 +29,8 @@ import {
   computeCountdownRemainingMs,
   formatCountdownText,
   formatInsertSlotLabel,
-  listRemoteCountdowns
+  listRemoteCountdowns,
+  reorderRemoteList
 } from './remote-model';
 import type { RemoteTab } from './remote-model';
 
@@ -530,6 +534,200 @@ export function CountdownSection(props: {
           </div>
         );
       })}
+    </section>
+  );
+}
+
+/**
+ * Visual song arrangement editor inside RemotePrompt (mirrors desktop M11 ArrangementEditor).
+ * Supports reorder (buttons + drag), remove, add/repeat canonical sections, and Reset Order.
+ */
+export function ArrangementPanel(props: {
+  arrangement: OutputDeckArrangement;
+  sendCommand: SendRemoteCommand;
+}) {
+  const { arrangement, sendCommand } = props;
+  const read_only = Boolean(arrangement.readOnly);
+  const server_order_key = arrangement.order.join('\u0000');
+
+  const [order, setOrder] = useState<string[]>(() => [...arrangement.order]);
+  const [has_custom, setHasCustom] = useState<boolean>(arrangement.hasCustomArrangement);
+  const [drag_index, setDragIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    setOrder([...arrangement.order]);
+    setHasCustom(arrangement.hasCustomArrangement);
+  }, [arrangement.songSlug, arrangement.hasCustomArrangement, server_order_key]);
+
+  const colorForLabel = (label: string): string => {
+    const match = arrangement.availableSections.find(
+      (sec) => sec.label.toLowerCase() === label.toLowerCase()
+    );
+    return match?.colorCss ?? 'var(--section-other)';
+  };
+
+  const commitOrder = (next_order: string[]): void => {
+    if (read_only || next_order.length === 0) {
+      return;
+    }
+    setOrder(next_order);
+    setHasCustom(true);
+    sendCommand({
+      type: 'setSongArrangement',
+      slug: arrangement.songSlug,
+      arrangement: next_order
+    });
+  };
+
+  const handleMove = (index: number, delta: -1 | 1): void => {
+    const target_index = index + delta;
+    if (target_index < 0 || target_index >= order.length) {
+      return;
+    }
+    commitOrder(reorderRemoteList(order, index, target_index));
+  };
+
+  const handleRemove = (index: number): void => {
+    if (read_only || order.length <= 1) {
+      return;
+    }
+    commitOrder(order.filter((_item, idx) => idx !== index));
+  };
+
+  const handleAppend = (label: string): void => {
+    commitOrder([...order, label]);
+  };
+
+  const handleReset = (): void => {
+    if (read_only) {
+      return;
+    }
+    setOrder(arrangement.availableSections.map((sec) => sec.label));
+    setHasCustom(false);
+    sendCommand({
+      type: 'setSongArrangement',
+      slug: arrangement.songSlug,
+      arrangement: null
+    });
+  };
+
+  return (
+    <section className="remote-prompt-body remote-arrangement-panel" data-testid="remote-arrangement-panel">
+      <div className="remote-arrangement-meta">
+        <span className="remote-arrangement-song-title">{arrangement.songTitle}</span>
+        {has_custom && (
+          <button
+            type="button"
+            className="remote-arrangement-reset-btn"
+            data-testid="remote-arrangement-reset"
+            disabled={read_only}
+            onClick={handleReset}
+          >
+            Reset Order
+          </button>
+        )}
+      </div>
+
+      {read_only && (
+        <p className="remote-inline-error" role="status">
+          Library is read-only on Control. Arrangement cannot be modified.
+        </p>
+      )}
+
+      <div className="remote-arrangement-chips" data-testid="remote-arrangement-chips">
+        {order.map((label, idx) => (
+          <div
+            key={`${label}-${idx}`}
+            className="remote-arrangement-chip"
+            data-testid={`remote-arrangement-chip-${idx}`}
+            draggable={!read_only}
+            onDragStart={(event) => {
+              setDragIndex(idx);
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('text/plain', String(idx));
+            }}
+            onDragOver={(event) => {
+              if (drag_index !== null) {
+                event.preventDefault();
+              }
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              if (drag_index !== null && drag_index !== idx) {
+                commitOrder(reorderRemoteList(order, drag_index, idx));
+              }
+              setDragIndex(null);
+            }}
+            onDragEnd={() => setDragIndex(null)}
+          >
+            <span
+              className="remote-section-dot"
+              style={{ backgroundColor: colorForLabel(label) }}
+              aria-hidden="true"
+            />
+            <span className="remote-arrangement-chip-label">{label}</span>
+            <div className="remote-arrangement-chip-actions">
+              <button
+                type="button"
+                className="remote-arrangement-icon-btn"
+                data-testid={`remote-arrangement-up-${idx}`}
+                aria-label={`Move ${label} up`}
+                disabled={read_only || idx === 0}
+                onClick={() => handleMove(idx, -1)}
+              >
+                <IconChevronUp size={16} stroke={2} />
+              </button>
+              <button
+                type="button"
+                className="remote-arrangement-icon-btn"
+                data-testid={`remote-arrangement-down-${idx}`}
+                aria-label={`Move ${label} down`}
+                disabled={read_only || idx === order.length - 1}
+                onClick={() => handleMove(idx, 1)}
+              >
+                <IconChevronDown size={16} stroke={2} />
+              </button>
+              <button
+                type="button"
+                className="remote-arrangement-icon-btn remote-arrangement-icon-btn--remove"
+                data-testid={`remote-arrangement-remove-${idx}`}
+                aria-label={`Remove ${label} from arrangement`}
+                disabled={read_only || order.length <= 1}
+                onClick={() => handleRemove(idx)}
+              >
+                <IconX size={16} stroke={2} />
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="remote-arrangement-add-section">
+        <div className="remote-section-label">ADD SECTION</div>
+        <div
+          className="remote-arrangement-add-row"
+          data-testid="remote-arrangement-add-row"
+          aria-label="Add section to arrangement"
+        >
+          {arrangement.availableSections.map((section) => (
+            <button
+              key={section.label}
+              type="button"
+              className="remote-arrangement-add-btn"
+              data-testid={`remote-arrangement-add-${section.label}`}
+              disabled={read_only}
+              onClick={() => handleAppend(section.label)}
+            >
+              <span
+                className="remote-section-dot"
+                style={{ backgroundColor: section.colorCss }}
+                aria-hidden="true"
+              />
+              <span>{`+ ${section.label}`}</span>
+            </button>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

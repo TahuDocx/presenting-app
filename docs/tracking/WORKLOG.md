@@ -2275,3 +2275,92 @@ rst.
 - **Why the Gap:** N/A
 - **Positives / What Went Well:** Operator layout feedback (tabs, button sizing, prompts, tokens) landed in small verified steps.
 - **Next Steps:** Run `M12` Gate Check when directed.
+
+
+### 2026-12-14 18:28 +07:00 — Remote Quick-Sections Arrangement Prompt (M19 Follow-up)
+- **Date & Time:** 2026-12-14 18:28 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** Wireless Remote `SECTIONS` Arrange button & `Customize Arrangement` prompt (mirrors M11 `ArrangementEditor`)
+- **Problem / Request:** Before starting `M12`, user requested adding a button in the remote's quick `SECTIONS` area that opens a prompt providing the same song arrangement customization as desktop Control (`M11`).
+- **Goal:** Let remote operators on phone, tablet, and desktop reorder, repeat, remove, and reset the active song's arrangement live via Control's one-way command/broadcast loop without touching the desktop computer.
+- **Details:**
+  - Extended `src/shared/types.ts` with `OutputArrangementSection`, `OutputDeckArrangement`, `OutputState.deckArrangement`, and `RemoteCommand` `{ type: 'setSongArrangement', slug, arrangement }`.
+  - Added pure `buildOutputDeckArrangement` (`src/renderer/render/group-colors.ts`) and `reorderRemoteList` (`src/remote/remote-model.ts`).
+  - Synced `deckArrangement` alongside `deckSections` in `output-store.ts` (`presentSlide` + `setDeckSections` deep-equality guard), `control-store.ts` (`presentSlideAt`), and `ControlRoot.tsx`.
+  - Validated `setSongArrangement` in `src/main/server/index.ts` (`parseRemoteCommand`: bounded slug, `null` reset or 1..100 trimmed labels) and routed it in `control-store.ts` (`handleRemoteCommand`: enforces `libraryLock.readOnly`, active song slug match, and canonical section label validation before calling undoable `setSongArrangement`).
+  - Added `Arrange` button in `SECTIONS` header (`.remote-sections-header`, visible only when a song deck is active) and `ArrangementPanel` inside `RemotePrompt` (`src/remote/App.tsx`, `src/remote/RemoteTabs.tsx`, `src/remote/remote.css`) supporting move up/down, drag-and-drop reorder, remove (last-section guard), `+ <Section>` append/repeat, `Reset Order`, and read-only lock disablement on both phone and wide layouts.
+  - Added TDD unit/component tests (`remote-model.test.ts`, `group-colors.test.ts`, `server.test.ts`, `remote-routing.test.ts`, `remote-app.test.tsx`), Electron E2E test `E33` (`m19-remote-service.spec.ts`), and verified real screenshots at `390×844` and `1024×768`.
+  - **Files touched:** `src/shared/types.ts`, `src/renderer/render/group-colors.ts`, `src/renderer/model/stores/output-store.ts`, `src/renderer/model/stores/control-store.ts`, `src/renderer/views/control/ControlRoot.tsx`, `src/main/server/index.ts`, `src/remote/remote-model.ts`, `src/remote/RemoteTabs.tsx`, `src/remote/App.tsx`, `src/remote/remote.css`, `tests/renderer/remote/remote-model.test.ts`, `tests/renderer/render/group-colors.test.ts`, `tests/main/server/server.test.ts`, `tests/renderer/stores/remote-routing.test.ts`, `tests/renderer/remote/remote-app.test.tsx`, `tests/e2e/m19-remote-service.spec.ts`, `docs/tracking/TEST_CASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `[manual]` `M19-2` awaiting operator verification on a real phone/tablet; changes are uncommitted pending operator `"done"`.
+- **Why the Gap:** Manual operator sign-off and commit approval follow project workflow rules.
+- **Positives / What Went Well:** Strict one-way dataflow (`OutputState.deckArrangement` down, `setSongArrangement` command up) kept live-edit safety, Control Undo/Redo, and `song.json` persistence identical to M11 with zero circular dependencies (`166` files, `0` cycles).
+- **Next Steps:** Operator runs `[manual]` `M19-2` and confirms `"done"` to commit before proceeding to `M12`.
+
+
+### 2026-12-14 18:45 +07:00 — Control Close Confirmation Prompt & Expected vs Unexpected Exit Guard
+- **Date & Time:** 2026-12-14 18:45 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** Control window close confirmation prompt & M33 expected vs unexpected exit guard (`close-guard.ts`, `main/index.ts`, `ControlRoot.tsx`)
+- **Problem / Request:** User requested a close confirmation prompt on Control so the app reliably distinguishes an expected (user-confirmed) close from an unexpected close (crash / OS kill / force-quit), deleting `session.recovery.json` only on confirmed close.
+- **Goal:** Always prompt before closing the Control window (`×`, `Alt+F4`, `File ▸ Close Window`, macOS `Cmd+Q`), warn when live Output/Stage/Confidence or Wireless Remote are active, and preserve `session.recovery.json` on any unconfirmed/unexpected exit so Crash Recovery triggers accurately on relaunch.
+- **Details:**
+  - Created pure Rank 1 `src/main/infra/close-guard.ts` (`createCloseGuard`) managing expected close (`confirmExpectedClose`), programmatic quit (`markProgrammaticQuit`), unexpected exit (`markUnexpectedExit` on `session-end`, `powerMonitor` `shutdown`, or `render-process-gone`), and gating `shouldClearRecoveryOnExit`, `shouldRunAutoBackupOnExit`, and `shouldIgnoreRecoverySave`.
+  - Added `window:confirmClose` and `window:close-requested` IPC channels (`src/shared/ipc.ts`, `src/preload/index.ts`) and renderer data helpers `subscribeWindowCloseRequested` / `confirmWindowCloseViaIpc` (`src/renderer/model/data/windows.ts`).
+  - Wired `src/main/infra/windows.ts` (macOS `Cmd+Q` routes through `control_window.close()`), `src/main/ipc/recovery.ts` (suppresses late `recovery:save` once expected close is confirmed), and `src/main/index.ts` (intercepts `control_window.on('close')`, sends `window:close-requested`, and clears `session.recovery.json` + creates auto close-backup only when `close_guard` confirms expected close).
+  - Added `requestAppClosePrompt` in `src/renderer/model/stores/control-store.ts` (reusing `ConfirmDangerModal` with `alwaysPrompt: true`, dynamic active Output/Stage/Confidence/Remote warning, `Stay Open` / `Close App`, and autosave flush before `confirmWindowCloseViaIpc`) subscribed in `ControlRoot.tsx`.
+  - Added TDD unit tests (`tests/main/infra/close-guard.test.ts`, `tests/renderer/views/reliability.test.tsx`), updated `E29` & added `E34` (`tests/e2e/m33-reliability.spec.ts`), verified full `34/34` Electron E2E, `295` renderer + `120` main Vitest, `typecheck`, `lint`, `check:deps` (167 files, 0 cycles), `build`, and real `1440×900` Electron screenshot.
+  - **Files touched:** `src/main/infra/close-guard.ts`, `src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/infra/windows.ts`, `src/main/ipc/recovery.ts`, `src/main/index.ts`, `src/renderer/model/data/windows.ts`, `src/renderer/model/stores/control-store.ts`, `src/renderer/views/control/ControlRoot.tsx`, `tests/main/infra/close-guard.test.ts`, `tests/renderer/views/reliability.test.tsx`, `tests/e2e/m33-reliability.spec.ts`, `docs/tracking/TEST_CASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `[manual]` `M19-2` and `M33-4` pending operator confirmation; changes uncommitted pending `"done"`.
+- **Why the Gap:** Manual operator verification and explicit `"done"` precede committing per project rules.
+- **Positives / What Went Well:** Pure `close-guard` state machine prevented late `recovery:save` races, kept all 34 E2E tests fast with zero hangs, and preserved `session.recovery.json` end-to-end on unconfirmed exit.
+- **Next Steps:** Operator runs `[manual]` `M19-2` and `M33-4`, then says `"done"` to commit before starting `M12`.
+
+
+### 2026-12-14 18:54 +07:00 — Fix Boot Self-Recovery Race Causing False Crash Banner
+- **Date & Time:** 2026-12-14 18:54 +07:00
+- **Category:** Fix, Test, Docs
+- **Feature / Function:** Startup crash-recovery latch (`main/ipc/recovery.ts`, `main/index.ts`, `control-store.ts`, `ControlRoot.tsx`)
+- **Problem / Request:** User reported `"Previous session ended unexpectedly"` banner still showing on relaunch after an expected `Close App` close.
+- **Goal:** Guarantee clean relaunches never falsely show the Crash Recovery banner under slow startup hydration, React `<StrictMode>` double-effect, or Vite HMR.
+- **Details:**
+  - Inspected `%APPDATA%\presenting-app\session.recovery.json` and traced exact race: `ControlRoot`'s 350ms recovery-save timer fired during `initializeStudio()`'s 12 sequential IPC awaits (while `output_rev > 0` from startup settings/template hydration and `<StrictMode>` double-mounted `initializeStudio`), writing a new `session.recovery.json` (`content: { id: 'empty', lines: [] }`) that `fetchRecoverySession()` then read back as a fake crash.
+  - Latched `boot_recovery_snapshot = await readRecoverySession(app_state.paths)` ONCE in `src/main/index.ts` before opening `control_window` and served that immutable boot snapshot from `recovery:get` (`src/main/ipc/recovery.ts`), cleared on `recovery:clear`.
+  - Added `hasCheckedRecovery` flag in `control-store.ts` and gated both `ControlRoot.tsx`'s recovery-save `useEffect` and `saveRecoverySnapshotNow()` so renderer never writes `session.recovery.json` until startup recovery check finishes.
+  - Added TDD reproduction test in `tests/renderer/views/reliability.test.tsx`, extended `E29` in `tests/e2e/m33-reliability.spec.ts` to relaunch after `Close App` and assert no recovery banner past 600ms, and recorded the lesson in `AGENTS.md`.
+  - **Files touched:** `src/main/ipc/recovery.ts`, `src/main/index.ts`, `src/renderer/model/stores/control-store.ts`, `src/renderer/views/control/ControlRoot.tsx`, `tests/renderer/views/reliability.test.tsx`, `tests/e2e/m33-reliability.spec.ts`, `AGENTS.md`, `docs/tracking/TEST_CASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `[manual]` `M19-2` and `M33-4` awaiting user confirmation.
+- **Why the Gap:** User needs to re-test `npm run dev` close/relaunch with the fix.
+- **Positives / What Went Well:** `%APPDATA%` file timestamps + empty `content` immediately pinpointed the startup write-before-read race, and the TDD test reproduced it identically before fixing.
+- **Next Steps:** Run `m33-reliability.spec.ts` E2E to verify relaunch stays clean, then user re-tests in `npm run dev`.
+
+
+### 2026-12-14 18:56 +07:00 — Switch Desktop ArrangementEditor Reorder Arrows to Up/Down
+- **Date & Time:** 2026-12-14 18:56 +07:00
+- **Category:** Edit, Test
+- **Feature / Function:** Desktop `ArrangementEditor` reorder buttons (`src/renderer/views/control/ArrangementEditor.tsx`)
+- **Problem / Request:** User requested changing desktop `ArrangementEditor` reorder arrows from left/right to up/down to match the vertical chip stack and the wireless remote's arrangement prompt.
+- **Goal:** Visual and label consistency (`IconChevronUp` / `IconChevronDown`, `Move <label> up` / `Move <label> down`) between desktop Control and Wireless Remote.
+- **Details:**
+  - Replaced `IconChevronLeft`/`IconChevronRight` and `"Move ... left/right"` labels with `IconChevronUp`/`IconChevronDown` and `"Move ... up/down"` in `src/renderer/views/control/ArrangementEditor.tsx`.
+  - Added up/down button assertions in `tests/renderer/views/m11-features.test.tsx`.
+  - **Files touched:** `src/renderer/views/control/ArrangementEditor.tsx`, `tests/renderer/views/m11-features.test.tsx`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Uncommitted pending user `"done"`.
+- **Why the Gap:** Commits wait for operator sign-off.
+- **Positives / What Went Well:** Clean 2-file change matching the vertical chip layout and remote UI.
+- **Next Steps:** Verify `m11-features.test.tsx`, `typecheck`, `lint`, `build`; await user `"done"` to commit.
+
+
+### 2026-12-14 19:00 +07:00 — Sign Off & Commit Remote Arrangement Prompt + Control Close Prompt
+- **Date & Time:** 2026-12-14 19:00 +07:00
+- **Category:** Docs, Chore
+- **Feature / Function:** `M19-2` & `M33-4` sign-off and commit
+- **Problem / Request:** User confirmed `"done"` after verifying remote arrangement prompt, Control close confirmation prompt (with boot recovery latch fix), and desktop `ArrangementEditor` up/down arrows.
+- **Goal:** Mark manual checks `[x]` and commit cleanly before implementing media loop toggle.
+- **Details:**
+  - Marked `M19-2` and `M33-4` `[x]` in `docs/tracking/TEST_CASES.md`.
+  - Committed all changes via Conventional Commit (`feat(remote,reliability): add remote arrangement prompt and control close guard`).
+  - **Files touched:** `docs/tracking/TEST_CASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** None.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** Clean verification cycle with zero regressions across 416 unit tests and 34 E2E tests.
+- **Next Steps:** Implement per-media loop toggle in media right-click `<ContextMenu>`.

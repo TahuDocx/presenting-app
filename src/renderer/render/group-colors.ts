@@ -7,11 +7,14 @@ import { formatDeckCopyright } from '../../shared/lyrics';
 import type {
   DeckItem,
   EndOfDeckAction,
+  OutputArrangementSection,
+  OutputDeckArrangement,
   OutputDeckSection,
   Section,
   SectionTypeDef,
   Slide,
-  SlideContent
+  SlideContent,
+  Song
 } from '../../shared/types';
 
 export const DEFAULT_SECTION_TYPES: SectionTypeDef[] = [
@@ -138,6 +141,36 @@ export function buildOutputDeckSections(
     cursor = end_index;
   }
   return result;
+}
+
+/**
+ * Build one-way song arrangement metadata for wireless remotes (null for non-song or empty decks).
+ */
+export function buildOutputDeckArrangement(
+  song: Song | null,
+  section_types: readonly SectionTypeDef[],
+  read_only = false
+): OutputDeckArrangement | null {
+  if (!song || song.sections.length === 0) {
+    return null;
+  }
+  const available_sections: OutputArrangementSection[] = song.sections.map((section) => ({
+    label: section.label,
+    type: section.type,
+    colorCss: getSectionColorVar(section.type, section_types)
+  }));
+  const has_custom = Boolean(song.arrangement && song.arrangement.length > 0);
+  const order = has_custom
+    ? [...song.arrangement!]
+    : song.sections.map((section) => section.label);
+  return {
+    songSlug: song.slug,
+    songTitle: song.title,
+    availableSections: available_sections,
+    order,
+    hasCustomArrangement: has_custom,
+    ...(read_only ? { readOnly: true } : {})
+  };
 }
 
 /**

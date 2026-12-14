@@ -4,6 +4,7 @@
  * Invariant: Pure WebSocket mirror of OutputState + service snapshot; buttons emit typed RemoteCommands, reads use queries.
  */
 import IconAlignLeft from '@tabler/icons-react/icons/IconAlignLeft';
+import IconArrowsSort from '@tabler/icons-react/icons/IconArrowsSort';
 import IconChevronLeft from '@tabler/icons-react/icons/IconChevronLeft';
 import IconChevronRight from '@tabler/icons-react/icons/IconChevronRight';
 import IconChevronsRight from '@tabler/icons-react/icons/IconChevronsRight';
@@ -31,6 +32,7 @@ import type {
 } from '../shared/types';
 import type { RemoteTab } from './remote-model';
 import {
+  ArrangementPanel,
   BiblePanel,
   CountdownSection,
   RemotePrompt,
@@ -117,6 +119,8 @@ export function RemoteApp() {
   const [tab, setTab] = useState<RemoteTab>('control');
   const [prompt, setPrompt] = useState<RemotePromptKind | null>(null);
   const closePrompt = useCallback(() => setPrompt(null), []);
+  const [arrangement_open, setArrangementOpen] = useState(false);
+  const closeArrangement = useCallback(() => setArrangementOpen(false), []);
   const is_wide = useWideLayout();
 
   const ws_ref = useRef<WebSocket | null>(null);
@@ -346,6 +350,14 @@ export function RemoteApp() {
       setSubmitting(false);
     }
   };
+
+  const deck_arrangement = output_state?.deckArrangement ?? null;
+
+  useEffect(() => {
+    if (!deck_arrangement) {
+      setArrangementOpen(false);
+    }
+  }, [deck_arrangement]);
 
   if (!token) {
     return (
@@ -622,9 +634,23 @@ export function RemoteApp() {
             </button>
           </div>
 
-          {deck_sections.length > 0 && (
+          {(deck_sections.length > 0 || deck_arrangement !== null) && (
             <section className="remote-section" data-testid="remote-sections">
-              <div className="remote-section-label">SECTIONS</div>
+              <div className="remote-sections-header">
+                <div className="remote-section-label">SECTIONS</div>
+                {deck_arrangement && (
+                  <button
+                    type="button"
+                    className="remote-arrange-btn"
+                    data-testid="remote-open-arrangement-prompt"
+                    aria-label="Customize arrangement"
+                    onClick={() => setArrangementOpen(true)}
+                  >
+                    <IconArrowsSort size={14} stroke={2} />
+                    <span>Arrange</span>
+                  </button>
+                )}
+              </div>
               <div className="remote-sections-grid">
                 {deck_sections.map((sec, occ_idx) => (
                   <button
@@ -776,6 +802,11 @@ export function RemoteApp() {
             sendCommand={sendCommand}
             onAdded={closePrompt}
           />
+        </RemotePrompt>
+      )}
+      {arrangement_open && deck_arrangement && (
+        <RemotePrompt title="Customize Arrangement" onClose={closeArrangement}>
+          <ArrangementPanel arrangement={deck_arrangement} sendCommand={sendCommand} />
         </RemotePrompt>
       )}
     </main>

@@ -872,6 +872,25 @@ export interface OutputDeckSection {
   active: boolean;
 }
 
+export interface OutputArrangementSection {
+  label: string;
+  type: string;
+  colorCss: string;
+}
+
+export interface OutputDeckArrangement {
+  songSlug: string;
+  songTitle: string;
+  /** Canonical song sections available to add/repeat in lyrics.txt order. */
+  availableSections: OutputArrangementSection[];
+  /** Current playback sequence (custom arrangement when set, else canonical order). */
+  order: string[];
+  /** True when a custom arrangement override is saved on song.json. */
+  hasCustomArrangement: boolean;
+  /** True when Control's library lock is read-only. */
+  readOnly?: boolean;
+}
+
 export interface OutputState {
   showState: ShowState;
   /** Independent Clear hold flag so Clear stays active underneath mutually exclusive Black/Logo overrides. */
@@ -894,6 +913,8 @@ export interface OutputState {
   nextItemTitle?: string;
   /** Active deck section jump targets synced one-way for wireless remotes (M18). */
   deckSections?: OutputDeckSection[];
+  /** Active song arrangement metadata synced one-way for wireless remotes (M19+). */
+  deckArrangement?: OutputDeckArrangement | null;
   timers: TimerState[];
   message?: TickerState;
   alert?: AlertState;
@@ -1095,7 +1116,8 @@ export type RemoteCommand =
   | { type: 'addSong'; slug: string }
   | { type: 'addPassage'; translationId: string; reference: string }
   | { type: 'timerStartPause'; timerId: string }
-  | { type: 'timerReset'; timerId: string };
+  | { type: 'timerReset'; timerId: string }
+  | { type: 'setSongArrangement'; slug: string; arrangement: string[] | null };
 
 /** One service plan row as the phone remote sees it (M19). */
 export interface RemoteServiceItem {

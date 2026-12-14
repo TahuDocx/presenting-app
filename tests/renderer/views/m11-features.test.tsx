@@ -309,6 +309,9 @@ describe('M11 features (QuickEdit, Arrangements, FontPicker, SettingsModal, Lock
       ]);
     });
     expect(screen.getByTestId('arrangement-reset')).toBeInTheDocument();
+    // Up/down reorder controls match the vertical chip list.
+    expect(within(screen.getByTestId('arrangement-chip-1')).getByRole('button', { name: 'Move Chorus up' })).toBeEnabled();
+    expect(within(screen.getByTestId('arrangement-chip-0')).getByRole('button', { name: 'Move Verse 1 down' })).toBeEnabled();
 
     // 3) Drag a Media card onto slide card 1 (Verse 1#1) assigns slideBackgrounds['Verse 1#1'].
     const slide_card = screen.getByTestId('slide-card-1');

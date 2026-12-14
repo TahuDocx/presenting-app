@@ -5,9 +5,10 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { app, BrowserWindow, ipcMain, protocol, session } from 'electron';
+import { app, BrowserWindow, ipcMain, powerMonitor, protocol, session } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
 import type { AppError, AppInfo, WindowsOpenState } from '../shared/types';
+import { createCloseGuard } from './infra/close-guard';
 import { loadLibrarySettings, loadMachineSettings } from './infra/config';
 import { AppFailure, createAppError, handleIpc } from './infra/error';
 import {
@@ -52,7 +53,7 @@ import {
 } from './services/bible';
 import { listSongs } from './services/storage';
 import { getRegisteredMediaFilePaths } from './services/media';
-import { clearRecoverySessionSync } from './services/recovery';
+import { clearRecoverySessionSync, readRecoverySession } from './services/recovery';
 import { updateMachineSettings } from './services/settings';
 
 function resolveBundledBiblesDir(): string {
@@ -122,7 +123,14 @@ if (!has_single_instance_lock) {
   });
 
   void app.whenReady().then(async () => {
-    setupApplicationMenu();
+    const close_guard = createCloseGuard();
+    setupApplicationMenu(() => {
+      if (control_window && !control_window.isDestroyed()) {
+        control_window.close();
+      } else {
+        app.quit();
+      }
+    });
 
     const renderer_dev_url = process.env['ELECTRON_RENDERER_URL']?.trim();
     const is_dev = Boolean(renderer_dev_url);
@@ -221,8 +229,13 @@ if (!has_single_instance_lock) {
     registerTemplatesIpc(app_state, onIpcError);
     registerStageLayoutsIpc(app_state, onIpcError);
     registerConfidenceLayoutsIpc(app_state, onIpcError);
+    // Latch any previous-session recovery snapshot BEFORE opening Control so StrictMode/HMR never self-recovers this session.
+    const boot_recovery_snapshot = await readRecoverySession(app_state.paths);
     registerBackupIpc(app_state, onIpcError);
-    registerRecoveryIpc(app_state, onIpcError);
+    registerRecoveryIpc(app_state, onIpcError, {
+      initialSnapshot: boot_recovery_snapshot,
+      shouldIgnoreSave: () => close_guard.shouldIgnoreRecoverySave()
+    });
     registerFontsIpc(onIpcError);
 
     let stopLibraryWatch: (() => void) | null = null;
@@ -353,6 +366,16 @@ if (!has_single_instance_lock) {
       }, onIpcError)
     );
 
+    ipcMain.handle(IPC_CHANNELS.WINDOW_CONFIRM_CLOSE, () =>
+      handleIpc<void>(() => {
+        close_guard.confirmExpectedClose();
+        if (control_window && !control_window.isDestroyed()) {
+          control_window.close();
+        }
+        app.quit();
+      }, onIpcError)
+    );
+
     const preload_path = path.join(__dirname, '../preload/index.js');
     const html_path = path.join(__dirname, '../renderer/index.html');
 
@@ -360,6 +383,19 @@ if (!has_single_instance_lock) {
       const win = createControlWindow(preload_path, {
         devUrl: renderer_dev_url,
         htmlPath: html_path
+      });
+      win.on('close', (event) => {
+        const renderer_alive = !win.webContents.isDestroyed() && !win.webContents.isCrashed();
+        if (close_guard.handleWindowClose(renderer_alive) === 'prompt') {
+          event.preventDefault();
+          win.webContents.send(IPC_CHANNELS.WINDOW_CLOSE_REQUESTED);
+        }
+      });
+      win.on('session-end', () => {
+        close_guard.markUnexpectedExit();
+      });
+      win.webContents.on('render-process-gone', () => {
+        close_guard.markUnexpectedExit();
       });
       win.on('closed', () => {
         if (control_window === win) {
@@ -445,19 +481,30 @@ if (!has_single_instance_lock) {
       clearInterval(lock_heartbeat_timer);
       stopLibraryWatch?.();
       remote_server?.dispose();
-      clearRecoverySessionSync(app_state.paths);
+      // Only a user-confirmed close clears session.recovery.json; crashes/signals keep it for Crash Recovery.
+      if (close_guard.shouldClearRecoveryOnExit()) {
+        clearRecoverySessionSync(app_state.paths);
+      }
       if (!app_state.lockStatus.readOnly) {
-        try {
-          createAutoCloseBackupSync(app_state.paths, app_state.settings.library.backupKeepN);
-        } catch (err) {
-          logger.warn('Auto close-backup failed on exit', {
-            detail: err instanceof Error ? err.message : String(err)
-          });
+        if (close_guard.shouldRunAutoBackupOnExit()) {
+          try {
+            createAutoCloseBackupSync(app_state.paths, app_state.settings.library.backupKeepN);
+          } catch (err) {
+            logger.warn('Auto close-backup failed on exit', {
+              detail: err instanceof Error ? err.message : String(err)
+            });
+          }
         }
         releaseLibraryLockSync(app_state.paths.libraryLock);
       }
     };
 
+    app.on('before-quit', () => {
+      close_guard.markProgrammaticQuit();
+    });
+    powerMonitor.on('shutdown', () => {
+      close_guard.markUnexpectedExit();
+    });
     app.on('will-quit', cleanupOnExit);
     process.on('exit', cleanupOnExit);
 

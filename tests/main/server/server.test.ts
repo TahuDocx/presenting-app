@@ -152,6 +152,43 @@ describe('main/server/index', () => {
     expect(parseRemoteCommand({ type: 'timerReset', timerId: '' })).toBeNull();
   });
 
+  it('validates_setSongArrangement_remote_command', () => {
+    expect(
+      parseRemoteCommand({
+        type: 'setSongArrangement',
+        slug: 'amazing-grace',
+        arrangement: [' Chorus ', 'Verse 1', 'Chorus']
+      })
+    ).toEqual({
+      type: 'setSongArrangement',
+      slug: 'amazing-grace',
+      arrangement: ['Chorus', 'Verse 1', 'Chorus']
+    });
+    expect(
+      parseRemoteCommand({
+        type: 'setSongArrangement',
+        slug: 'amazing-grace',
+        arrangement: null
+      })
+    ).toEqual({
+      type: 'setSongArrangement',
+      slug: 'amazing-grace',
+      arrangement: null
+    });
+
+    expect(parseRemoteCommand({ type: 'setSongArrangement', slug: '', arrangement: null })).toBeNull();
+    expect(parseRemoteCommand({ type: 'setSongArrangement', slug: 'amazing-grace', arrangement: [] })).toBeNull();
+    expect(parseRemoteCommand({ type: 'setSongArrangement', slug: 'amazing-grace', arrangement: 'Chorus' })).toBeNull();
+    expect(parseRemoteCommand({ type: 'setSongArrangement', slug: 'amazing-grace', arrangement: ['   '] })).toBeNull();
+    expect(
+      parseRemoteCommand({
+        type: 'setSongArrangement',
+        slug: 'amazing-grace',
+        arrangement: Array.from({ length: 101 }, () => 'Chorus')
+      })
+    ).toBeNull();
+  });
+
   it('validates_M19_read_only_queries', () => {
     expect(parseRemoteQuery({ kind: 'searchSongs', text: ' grace ' })).toEqual({
       kind: 'searchSongs',

@@ -61,6 +61,8 @@ export const IPC_CHANNELS = {
   WINDOW_MINIMIZE: 'window:minimize',
   WINDOW_MAXIMIZE: 'window:maximize',
   WINDOW_CLOSE: 'window:close',
+  WINDOW_CONFIRM_CLOSE: 'window:confirmClose',
+  WINDOW_CLOSE_REQUESTED: 'window:close-requested',
   SETTINGS_GET: 'settings:get',
   SETTINGS_SAVE_MACHINE: 'settings:saveMachine',
   SETTINGS_SAVE_LIBRARY: 'settings:saveLibrary',
@@ -163,6 +165,8 @@ export interface PresenterBridge {
   minimizeWindow(): Promise<IpcResult<void>>;
   maximizeWindow(): Promise<IpcResult<void>>;
   closeWindow(): Promise<IpcResult<void>>;
+  confirmWindowClose(): Promise<IpcResult<void>>;
+  onWindowCloseRequested(listener: () => void): () => void;
   getSettings(): Promise<IpcResult<Settings>>;
   saveMachineSettings(patch: Partial<MachineSettings>): Promise<IpcResult<MachineSettings>>;
   saveLibrarySettings(patch: Partial<LibrarySettings>): Promise<IpcResult<LibrarySettings>>;

@@ -4,10 +4,11 @@
  * Invariant: Pure tests fail before implementation and verify all end-of-deck and arrangement rules.
  */
 import { describe, expect, it } from 'vitest';
-import type { DeckItem, SectionTypeDef } from '../../../src/shared/types';
+import type { DeckItem, SectionTypeDef, Song } from '../../../src/shared/types';
 import {
   DEFAULT_SECTION_TYPES,
   buildFlatDeckSlides,
+  buildOutputDeckArrangement,
   computeNextSlideAction,
   getSectionColorVar,
   resolveSectionType
@@ -242,6 +243,59 @@ describe('computeNextSlideAction', () => {
     expect(computeNextSlideAction(slides, null, 'prev-group', 'stop')).toEqual({
       action: 'present',
       targetIndex: 0
+    });
+  });
+});
+
+describe('buildOutputDeckArrangement', () => {
+  const sample_song: Song = {
+    schemaVersion: 1,
+    slug: 'amazing-grace',
+    title: 'Amazing Grace',
+    tags: [],
+    collections: [],
+    lyricsRaw: '',
+    sections: [
+      { id: 'sec-1', label: 'Verse 1', type: 'verse', slides: [{ id: 's1', lines: ['Line 1'] }] },
+      { id: 'sec-2', label: 'Chorus', type: 'chorus', slides: [{ id: 's2', lines: ['Line 2'] }] }
+    ]
+  };
+
+  it('returns_null_for_missing_or_empty_songs', () => {
+    expect(buildOutputDeckArrangement(null, DEFAULT_SECTION_TYPES)).toBeNull();
+    expect(
+      buildOutputDeckArrangement({ ...sample_song, sections: [] }, DEFAULT_SECTION_TYPES)
+    ).toBeNull();
+  });
+
+  it('builds_canonical_order_and_color_metadata_when_no_custom_arrangement_is_set', () => {
+    expect(buildOutputDeckArrangement(sample_song, DEFAULT_SECTION_TYPES)).toEqual({
+      songSlug: 'amazing-grace',
+      songTitle: 'Amazing Grace',
+      availableSections: [
+        { label: 'Verse 1', type: 'verse', colorCss: 'var(--section-verse)' },
+        { label: 'Chorus', type: 'chorus', colorCss: 'var(--section-chorus)' }
+      ],
+      order: ['Verse 1', 'Chorus'],
+      hasCustomArrangement: false
+    });
+  });
+
+  it('uses_custom_arrangement_and_propagates_read_only_flag', () => {
+    const custom_song: Song = {
+      ...sample_song,
+      arrangement: ['Chorus', 'Verse 1', 'Chorus']
+    };
+    expect(buildOutputDeckArrangement(custom_song, DEFAULT_SECTION_TYPES, true)).toEqual({
+      songSlug: 'amazing-grace',
+      songTitle: 'Amazing Grace',
+      availableSections: [
+        { label: 'Verse 1', type: 'verse', colorCss: 'var(--section-verse)' },
+        { label: 'Chorus', type: 'chorus', colorCss: 'var(--section-chorus)' }
+      ],
+      order: ['Chorus', 'Verse 1', 'Chorus'],
+      hasCustomArrangement: true,
+      readOnly: true
     });
   });
 });

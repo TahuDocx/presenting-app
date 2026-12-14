@@ -3,8 +3,8 @@
  * Layer: renderer/views/control  Rank: 5  (composes views/ui/*, render/group-colors, and control-store)
  * Invariant: Persists arrangement order to song.json via control-store; supports add/repeat, remove, arrow reorder, drag reorder, and reset.
  */
-import IconChevronLeft from '@tabler/icons-react/icons/IconChevronLeft';
-import IconChevronRight from '@tabler/icons-react/icons/IconChevronRight';
+import IconChevronDown from '@tabler/icons-react/icons/IconChevronDown';
+import IconChevronUp from '@tabler/icons-react/icons/IconChevronUp';
 import IconX from '@tabler/icons-react/icons/IconX';
 import { useState } from 'react';
 import { getSectionColorVar } from '../../render/group-colors';
@@ -126,16 +126,16 @@ export function ArrangementEditor() {
               <div className="studio-arrangement-chip-actions">
                 <IconButton
                   size="sm"
-                  label={`Move ${label} left`}
+                  label={`Move ${label} up`}
                   disabled={read_only || idx === 0}
-                  icon={<IconChevronLeft size={12} stroke={2} />}
+                  icon={<IconChevronUp size={12} stroke={2} />}
                   onClick={() => handleMove(idx, -1)}
                 />
                 <IconButton
                   size="sm"
-                  label={`Move ${label} right`}
+                  label={`Move ${label} down`}
                   disabled={read_only || idx === current_order.length - 1}
-                  icon={<IconChevronRight size={12} stroke={2} />}
+                  icon={<IconChevronDown size={12} stroke={2} />}
                   onClick={() => handleMove(idx, 1)}
                 />
                 <IconButton

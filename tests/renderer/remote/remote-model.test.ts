@@ -9,7 +9,8 @@ import {
   computeCountdownRemainingMs,
   formatCountdownText,
   formatInsertSlotLabel,
-  listRemoteCountdowns
+  listRemoteCountdowns,
+  reorderRemoteList
 } from '../../../src/remote/remote-model';
 
 function makeSnapshot(insert_index: number, count: number): RemoteServiceSnapshot {
@@ -85,5 +86,15 @@ describe('remote/remote-model', () => {
     expect(formatCountdownText(59_400)).toBe('00:59');
     expect(formatCountdownText(-61_000)).toBe('-01:01');
     expect(formatCountdownText(3_725_000)).toBe('1:02:05');
+  });
+
+  it('reorders_arrangement_items_immutably_and_ignores_out_of_bounds_moves', () => {
+    const source = ['Verse 1', 'Chorus', 'Bridge'];
+    expect(reorderRemoteList(source, 0, 2)).toEqual(['Chorus', 'Bridge', 'Verse 1']);
+    expect(reorderRemoteList(source, 2, 0)).toEqual(['Bridge', 'Verse 1', 'Chorus']);
+    expect(reorderRemoteList(source, 1, 1)).toEqual(['Verse 1', 'Chorus', 'Bridge']);
+    expect(reorderRemoteList(source, -1, 1)).toEqual(['Verse 1', 'Chorus', 'Bridge']);
+    expect(reorderRemoteList(source, 0, 5)).toEqual(['Verse 1', 'Chorus', 'Bridge']);
+    expect(source).toEqual(['Verse 1', 'Chorus', 'Bridge']);
   });
 });

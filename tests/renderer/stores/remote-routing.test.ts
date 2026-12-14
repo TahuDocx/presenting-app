@@ -9,6 +9,7 @@ import type {
   BibleLookupResult,
   IpcResult,
   ServicePlaylist,
+  Song,
   SongSummary
 } from '../../../src/shared/types';
 import { useControlStore } from '../../../src/renderer/model/stores/control-store';
@@ -157,5 +158,68 @@ describe('control-store.handleRemoteCommand (M19)', () => {
     expect(toggleSpy).toHaveBeenCalledWith('timer-countdown');
     expect(resetSpy).toHaveBeenCalledTimes(1);
     expect(resetSpy).toHaveBeenCalledWith('timer-countdown');
+  });
+
+  it('routes_setSongArrangement_for_the_active_song_and_rejects_mismatched_invalid_or_readOnly', async () => {
+    const active_song: Song = {
+      schemaVersion: 1,
+      slug: 'way-maker',
+      title: 'Way Maker',
+      tags: [],
+      collections: [],
+      lyricsRaw: '',
+      sections: [
+        { id: 's1', label: 'Verse 1', type: 'verse', slides: [{ id: 'sl1', lines: ['Line 1'] }] },
+        { id: 's2', label: 'Chorus', type: 'chorus', slides: [{ id: 'sl2', lines: ['Line 2'] }] }
+      ]
+    };
+    const setArrangementSpy = vi.fn(async () => true);
+    useControlStore.setState({
+      activeSong: active_song,
+      activeSongSlug: 'way-maker',
+      libraryLock: { state: 'acquired', readOnly: false, stale: false },
+      setSongArrangement: setArrangementSpy
+    });
+
+    const store = useControlStore.getState();
+    await store.handleRemoteCommand({
+      type: 'setSongArrangement',
+      slug: 'way-maker',
+      arrangement: ['chorus', 'Verse 1', 'Chorus']
+    });
+    expect(setArrangementSpy).toHaveBeenLastCalledWith('way-maker', [
+      'Chorus',
+      'Verse 1',
+      'Chorus'
+    ]);
+
+    await store.handleRemoteCommand({
+      type: 'setSongArrangement',
+      slug: 'way-maker',
+      arrangement: null
+    });
+    expect(setArrangementSpy).toHaveBeenLastCalledWith('way-maker', null);
+
+    // Unknown section label, wrong slug, and read-only lock are ignored.
+    setArrangementSpy.mockClear();
+    await store.handleRemoteCommand({
+      type: 'setSongArrangement',
+      slug: 'way-maker',
+      arrangement: ['Unknown Section']
+    });
+    await store.handleRemoteCommand({
+      type: 'setSongArrangement',
+      slug: 'other-song',
+      arrangement: ['Chorus']
+    });
+    useControlStore.setState({
+      libraryLock: { state: 'locked', readOnly: true, stale: false }
+    });
+    await store.handleRemoteCommand({
+      type: 'setSongArrangement',
+      slug: 'way-maker',
+      arrangement: ['Chorus']
+    });
+    expect(setArrangementSpy).not.toHaveBeenCalled();
   });
 });

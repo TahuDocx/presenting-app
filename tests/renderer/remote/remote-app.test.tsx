@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createInitialOutputState } from '../../../src/shared/types';
 import type {
+  OutputDeckArrangement,
   OutputState,
   RemoteServiceSnapshot,
   RemoteWsClientMessage,
@@ -60,12 +61,12 @@ const SERVICE: RemoteServiceSnapshot = {
   insertIndex: 2
 };
 
-function makeOutputState(): OutputState {
+function makeOutputState(overrides?: Partial<OutputState>): OutputState {
   const base = createInitialOutputState();
   return {
     ...base,
     content: { id: 's1', lines: ['Amazing grace how sweet the sound'], sectionLabel: 'Verse 1' },
-    deckSections: [{ index: 0, label: 'Verse 1', colorCss: '#4f8', active: true }],
+    deckSections: [{ index: 0, label: 'Verse 1', type: 'verse', colorCss: '#4f8', active: true }],
     timers: [
       {
         id: 'timer-countdown',
@@ -76,17 +77,29 @@ function makeOutputState(): OutputState {
         showOnOutput: false,
         showOnStage: true
       }
-    ]
+    ],
+    ...overrides
   } as OutputState;
 }
 
-async function connectPhone(): Promise<FakeWebSocket> {
+const SAMPLE_ARRANGEMENT: OutputDeckArrangement = {
+  songSlug: 'amazing-grace',
+  songTitle: 'Amazing Grace',
+  availableSections: [
+    { label: 'Verse 1', type: 'verse', colorCss: 'var(--section-verse)' },
+    { label: 'Chorus', type: 'chorus', colorCss: 'var(--section-chorus)' }
+  ],
+  order: ['Verse 1', 'Chorus'],
+  hasCustomArrangement: false
+};
+
+async function connectPhone(output_overrides?: Partial<OutputState>): Promise<FakeWebSocket> {
   render(<RemoteApp />);
   await waitFor(() => expect(FakeWebSocket.instances.length).toBeGreaterThan(0));
   const ws = FakeWebSocket.instances[FakeWebSocket.instances.length - 1];
   act(() => {
     ws.open();
-    ws.receive({ type: 'state', outputState: makeOutputState() });
+    ws.receive({ type: 'state', outputState: makeOutputState(output_overrides) });
     ws.receive({ type: 'service', service: SERVICE });
   });
   return ws;
@@ -255,6 +268,96 @@ describe('remote/App tabs (M19)', () => {
       command: { type: 'timerReset', timerId: 'timer-countdown' }
     });
   });
+
+  it('hides_arrange_button_when_no_song_arrangement_is_active', async () => {
+    await connectPhone();
+    expect(screen.queryByTestId('remote-open-arrangement-prompt')).toBeNull();
+  });
+
+  it('opens_arrangement_prompt_from_sections_and_supports_add_reorder_remove_and_reset', async () => {
+    const ws = await connectPhone({ deckArrangement: SAMPLE_ARRANGEMENT });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByTestId('remote-open-arrangement-prompt'));
+    expect(screen.getByRole('dialog', { name: 'Customize Arrangement' })).toBeVisible();
+    expect(screen.queryByTestId('remote-arrangement-reset')).toBeNull();
+    expect(screen.getByTestId('remote-arrangement-chip-0')).toHaveTextContent('Verse 1');
+    expect(screen.getByTestId('remote-arrangement-chip-1')).toHaveTextContent('Chorus');
+
+    // Append Chorus -> custom order with Reset Order visible.
+    await user.click(screen.getByTestId('remote-arrangement-add-Chorus'));
+    expect(ws.sent[ws.sent.length - 1]).toEqual({
+      type: 'command',
+      command: {
+        type: 'setSongArrangement',
+        slug: 'amazing-grace',
+        arrangement: ['Verse 1', 'Chorus', 'Chorus']
+      }
+    });
+    expect(screen.getByTestId('remote-arrangement-reset')).toBeVisible();
+
+    // Move chip 1 (Chorus) up to position 0.
+    await user.click(screen.getByTestId('remote-arrangement-up-1'));
+    expect(ws.sent[ws.sent.length - 1]).toEqual({
+      type: 'command',
+      command: {
+        type: 'setSongArrangement',
+        slug: 'amazing-grace',
+        arrangement: ['Chorus', 'Verse 1', 'Chorus']
+      }
+    });
+
+    // Move chip 0 back down to position 1.
+    await user.click(screen.getByTestId('remote-arrangement-down-0'));
+    expect(ws.sent[ws.sent.length - 1]).toEqual({
+      type: 'command',
+      command: {
+        type: 'setSongArrangement',
+        slug: 'amazing-grace',
+        arrangement: ['Verse 1', 'Chorus', 'Chorus']
+      }
+    });
+
+    // Remove chips down to 1 -> last remaining chip cannot be removed.
+    await user.click(screen.getByTestId('remote-arrangement-remove-2'));
+    await user.click(screen.getByTestId('remote-arrangement-remove-1'));
+    expect(ws.sent[ws.sent.length - 1]).toEqual({
+      type: 'command',
+      command: {
+        type: 'setSongArrangement',
+        slug: 'amazing-grace',
+        arrangement: ['Verse 1']
+      }
+    });
+    expect(screen.getByTestId('remote-arrangement-remove-0')).toBeDisabled();
+
+    // Reset Order sends null arrangement.
+    await user.click(screen.getByTestId('remote-arrangement-reset'));
+    expect(ws.sent[ws.sent.length - 1]).toEqual({
+      type: 'command',
+      command: {
+        type: 'setSongArrangement',
+        slug: 'amazing-grace',
+        arrangement: null
+      }
+    });
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('disables_arrangement_controls_when_library_is_read_only', async () => {
+    await connectPhone({
+      deckArrangement: { ...SAMPLE_ARRANGEMENT, hasCustomArrangement: true, readOnly: true }
+    });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByTestId('remote-open-arrangement-prompt'));
+    expect(screen.getByTestId('remote-arrangement-reset')).toBeDisabled();
+    expect(screen.getByTestId('remote-arrangement-add-Chorus')).toBeDisabled();
+    expect(screen.getByTestId('remote-arrangement-down-0')).toBeDisabled();
+    expect(screen.getByTestId('remote-arrangement-remove-0')).toBeDisabled();
+  });
 });
 
 describe('remote/App wide layout (tablet / desktop)', () => {
@@ -326,6 +429,16 @@ describe('remote/App wide layout (tablet / desktop)', () => {
     expect(screen.getByRole('dialog', { name: 'Add Bible Passage' })).toBeVisible();
     expect(screen.getByTestId('remote-bible-ref')).toBeVisible();
     await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens_arrangement_prompt_from_sections_on_wide_layout', async () => {
+    await connectPhone({ deckArrangement: SAMPLE_ARRANGEMENT });
+    const user = userEvent.setup();
+
+    await user.click(screen.getByTestId('remote-open-arrangement-prompt'));
+    expect(screen.getByRole('dialog', { name: 'Customize Arrangement' })).toBeVisible();
+    await user.click(screen.getByTestId('remote-prompt-close'));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

@@ -53,6 +53,7 @@ const VALID_LAYERS = new Set<keyof LayerClearedFlags>([
 
 const MAX_ID_LENGTH = 200;
 const MAX_TEXT_LENGTH = 80;
+const MAX_ARRANGEMENT_LENGTH = 100;
 const TRANSLATION_ID_PATTERN = /^[a-z0-9_-]{1,32}$/i;
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -197,6 +198,31 @@ export function parseRemoteCommand(raw: unknown): RemoteCommand | null {
     case 'timerReset': {
       const timer_id = readBoundedString(candidate.timerId, MAX_ID_LENGTH);
       return timer_id ? { type: candidate.type, timerId: timer_id } : null;
+    }
+    case 'setSongArrangement': {
+      const slug = readBoundedString(candidate.slug, MAX_ID_LENGTH);
+      if (!slug) {
+        return null;
+      }
+      if (candidate.arrangement === null) {
+        return { type: 'setSongArrangement', slug, arrangement: null };
+      }
+      if (
+        !Array.isArray(candidate.arrangement) ||
+        candidate.arrangement.length === 0 ||
+        candidate.arrangement.length > MAX_ARRANGEMENT_LENGTH
+      ) {
+        return null;
+      }
+      const entries: string[] = [];
+      for (const item of candidate.arrangement) {
+        const label = readReference(item);
+        if (!label) {
+          return null;
+        }
+        entries.push(label);
+      }
+      return { type: 'setSongArrangement', slug, arrangement: entries };
     }
     default:
       return null;

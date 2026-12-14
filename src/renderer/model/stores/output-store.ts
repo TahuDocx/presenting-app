@@ -10,6 +10,7 @@ import type {
   BackgroundSpec,
   ClearLayerTarget,
   InitialOutputMode,
+  OutputDeckArrangement,
   OutputDeckSection,
   OutputState,
   SlideContent,
@@ -24,6 +25,7 @@ export interface PresentSlideOptions {
   template?: Template;
   nextItemTitle?: string;
   deckSections?: OutputDeckSection[];
+  deckArrangement?: OutputDeckArrangement | null;
 }
 
 export interface OutputStoreState {
@@ -44,7 +46,10 @@ export interface OutputStoreState {
   setTemplate: (template: Template) => void;
   setStageLayout: (stage_layout: StageLayout) => void;
   setTimers: (timers: TimerState[]) => void;
-  setDeckSections: (deck_sections: OutputDeckSection[]) => void;
+  setDeckSections: (
+    deck_sections: OutputDeckSection[],
+    deck_arrangement?: OutputDeckArrangement | null
+  ) => void;
   setSafeAreaPct: (safe_area_pct: number) => void;
   setBackgroundPriority: (priority: BackgroundPriority) => void;
   clearLayer: (target: ClearLayerTarget) => void;
@@ -169,7 +174,10 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
           content,
           nextPreview: next_preview,
           nextItemTitle: options?.nextItemTitle,
-          ...(options?.deckSections !== undefined ? { deckSections: options.deckSections } : {})
+          ...(options?.deckSections !== undefined ? { deckSections: options.deckSections } : {}),
+          ...(options?.deckArrangement !== undefined
+            ? { deckArrangement: options.deckArrangement }
+            : {})
         };
       }
 
@@ -184,7 +192,10 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
         content,
         nextPreview: next_preview,
         nextItemTitle: options?.nextItemTitle,
-        ...(options?.deckSections !== undefined ? { deckSections: options.deckSections } : {})
+        ...(options?.deckSections !== undefined ? { deckSections: options.deckSections } : {}),
+        ...(options?.deckArrangement !== undefined
+          ? { deckArrangement: options.deckArrangement }
+          : {})
       };
     });
   },
@@ -240,9 +251,10 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
     commitAndBroadcast(set, get, () => ({ timers }));
   },
 
-  setDeckSections: (deck_sections) => {
-    const prev = get().outputState.deckSections ?? [];
-    if (
+  setDeckSections: (deck_sections, deck_arrangement) => {
+    const prev_state = get().outputState;
+    const prev = prev_state.deckSections ?? [];
+    const sections_same =
       prev.length === deck_sections.length &&
       prev.every(
         (item, idx) =>
@@ -251,11 +263,37 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
           item.type === deck_sections[idx]?.type &&
           item.colorCss === deck_sections[idx]?.colorCss &&
           item.active === deck_sections[idx]?.active
-      )
-    ) {
+      );
+
+    const has_arrangement_arg = deck_arrangement !== undefined;
+    const prev_arr = prev_state.deckArrangement ?? null;
+    const next_arr = has_arrangement_arg ? deck_arrangement : prev_arr;
+    const arrangement_same =
+      !has_arrangement_arg ||
+      (prev_arr === null && next_arr === null) ||
+      (prev_arr !== null &&
+        next_arr !== null &&
+        prev_arr.songSlug === next_arr.songSlug &&
+        prev_arr.songTitle === next_arr.songTitle &&
+        prev_arr.hasCustomArrangement === next_arr.hasCustomArrangement &&
+        Boolean(prev_arr.readOnly) === Boolean(next_arr.readOnly) &&
+        prev_arr.order.length === next_arr.order.length &&
+        prev_arr.order.every((label, idx) => label === next_arr.order[idx]) &&
+        prev_arr.availableSections.length === next_arr.availableSections.length &&
+        prev_arr.availableSections.every(
+          (sec, idx) =>
+            sec.label === next_arr.availableSections[idx]?.label &&
+            sec.type === next_arr.availableSections[idx]?.type &&
+            sec.colorCss === next_arr.availableSections[idx]?.colorCss
+        ));
+
+    if (sections_same && arrangement_same) {
       return;
     }
-    commitAndBroadcast(set, get, () => ({ deckSections: deck_sections }));
+    commitAndBroadcast(set, get, () => ({
+      deckSections: deck_sections,
+      ...(has_arrangement_arg ? { deckArrangement: deck_arrangement } : {})
+    }));
   },
 
   setSafeAreaPct: (safe_area_pct) => {

@@ -101,7 +101,23 @@ function installReliabilityMocks(options?: {
     }
   );
 
+  let closeRequestedListener: (() => void) | null = null;
+  const confirmWindowClose = vi.fn(async (): Promise<IpcResult<void>> => ({
+    ok: true,
+    data: undefined
+  }));
+  const onWindowCloseRequested = vi.fn((listener: () => void) => {
+    closeRequestedListener = listener;
+    return () => {
+      if (closeRequestedListener === listener) {
+        closeRequestedListener = null;
+      }
+    };
+  });
+
   const bridge: Partial<PresenterBridge> = {
+    confirmWindowClose,
+    onWindowCloseRequested,
     getSettings: vi.fn(
       async (): Promise<IpcResult<Settings>> => ({
         ok: true,
@@ -150,7 +166,15 @@ function installReliabilityMocks(options?: {
     writable: true
   });
 
-  return { savePlaylist, createBackup, restoreBackup, clearRecoverySession, saveRecoverySession };
+  return {
+    savePlaylist,
+    createBackup,
+    restoreBackup,
+    clearRecoverySession,
+    saveRecoverySession,
+    confirmWindowClose,
+    triggerCloseRequested: () => closeRequestedListener?.()
+  };
 }
 
 describe('M33 Reliability (Service Plan Undo/Redo, Backup/Restore, Crash Recovery)', () => {
@@ -287,5 +311,63 @@ describe('M33 Reliability (Service Plan Undo/Redo, Backup/Restore, Crash Recover
     });
     expect(useOutputStore.getState().outputState.content.lines).toEqual(['Grace Recovered Live']);
     expect(mocks.clearRecoverySession).toHaveBeenCalledTimes(1);
+  });
+
+  it('prompts_on_close_request_warns_when_live_and_calls_confirmWindowClose_only_after_confirm', async () => {
+    const mocks = installReliabilityMocks();
+    const user = userEvent.setup();
+    render(<ControlRoot />);
+
+    await screen.findByText('Sunday Service');
+    useSettingsStore.setState((s) => ({
+      library: { ...s.library, confirmOnDelete: false }
+    }));
+    useControlStore.setState((s) => ({
+      outputsOpen: { ...s.outputsOpen, output: true }
+    }));
+
+    // Main sends window:close-requested -> always prompts even when confirmOnDelete is false.
+    mocks.triggerCloseRequested();
+    const modal = await screen.findByTestId('confirm-danger-modal');
+    expect(modal).toBeVisible();
+    expect(screen.getByText('Close Presenting App?')).toBeVisible();
+    expect(screen.getByText(/Audience Output/)).toBeVisible();
+
+    // Cancel keeps the app open without confirming close.
+    await user.click(screen.getByTestId('confirm-danger-cancel'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('confirm-danger-modal')).not.toBeInTheDocument();
+    });
+    expect(mocks.confirmWindowClose).not.toHaveBeenCalled();
+
+    // Re-request close and confirm -> flushes autosave and invokes confirmWindowClose.
+    mocks.triggerCloseRequested();
+    await screen.findByTestId('confirm-danger-modal');
+    await user.click(screen.getByTestId('confirm-danger-accept'));
+    await waitFor(() => {
+      expect(mocks.confirmWindowClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('does_not_write_or_self_recover_session_recovery_before_startup_recovery_check_completes', async () => {
+    let persisted_recovery: RecoverySessionSnapshot | null = null;
+    const mocks = installReliabilityMocks();
+    const presenter = (window as unknown as { presenter: Partial<PresenterBridge> }).presenter;
+    presenter.saveRecoverySession = vi.fn(async (snap: RecoverySessionSnapshot) => {
+      persisted_recovery = snap;
+      return { ok: true as const, data: undefined };
+    });
+    // Simulate real slow boot (>350ms before getRecoverySession runs) reading live disk file.
+    presenter.getRecoverySession = vi.fn(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      return { ok: true as const, data: persisted_recovery };
+    });
+
+    render(<ControlRoot />);
+
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(screen.queryByTestId('crash-recovery-banner')).not.toBeInTheDocument();
+    expect(useControlStore.getState().recoverySnapshot).toBeNull();
+    expect(mocks.confirmWindowClose).not.toHaveBeenCalled();
   });
 });

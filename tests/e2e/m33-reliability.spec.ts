@@ -87,8 +87,18 @@ test.describe('M33 Reliability (Undo/Redo, Backup/Restore, Crash Recovery)', () 
 
     await expect(page.getByTestId('panel-service')).toContainText('Easter Morning');
 
-    // 3) Clean close creates auto close-backup zip and clears session.recovery.json.
-    await first.app.close();
+    // 3) Clicking Close prompts first; Stay Open aborts; Close App performs expected close (backup zip + unlink recovery).
+    await page.getByTestId('win-close').click();
+    await expect(page.getByTestId('confirm-danger-modal')).toBeVisible();
+    await expect(page.getByText('Close Presenting App?', { exact: true })).toBeVisible();
+    await page.getByTestId('confirm-danger-cancel').click();
+    await expect(page.getByTestId('confirm-danger-modal')).not.toBeVisible();
+
+    const exit_promise = first.app.waitForEvent('close');
+    await page.getByTestId('win-close').click();
+    await expect(page.getByTestId('confirm-danger-modal')).toBeVisible();
+    await page.getByTestId('confirm-danger-accept').click();
+    await exit_promise;
     active_app = null;
 
     const backups_dir = path.join(tmp_dir, 'backups');
@@ -97,6 +107,12 @@ test.describe('M33 Reliability (Undo/Redo, Backup/Restore, Crash Recovery)', () 
       : [];
     expect(zips.length).toBeGreaterThanOrEqual(1);
     expect(fs.existsSync(path.join(tmp_dir, 'session.recovery.json'))).toBe(false);
+
+    // 4) Relaunching after expected close must NOT show Crash Recovery banner even past the 350ms save debounce.
+    const relaunched = await launchIsolatedApp(tmp_dir);
+    active_app = relaunched.app;
+    await relaunched.page.waitForTimeout(600);
+    await expect(relaunched.page.getByTestId('crash-recovery-banner')).not.toBeVisible();
   });
 
   test('detects_unclean_exit_session_recovery_file_and_resumes_last_output_on_click', async () => {
@@ -136,5 +152,26 @@ test.describe('M33 Reliability (Undo/Redo, Backup/Restore, Crash Recovery)', () 
     await expect(page.getByTestId('crash-recovery-banner')).not.toBeVisible();
     await expect(page.getByTestId('preview-stage')).toContainText('CRASH RECOVERED LYRICS');
     expect(fs.existsSync(recovery_path)).toBe(false);
+  });
+
+  test('preserves_recovery_file_when_closed_without_confirming_close_prompt', async () => {
+    const first = await launchIsolatedApp(tmp_dir);
+    active_app = first.app;
+    const page = first.page;
+
+    // Present a live demo slide and wait for debounced session.recovery.json write.
+    await page.locator('[data-testid^="slide-card-"]').first().click();
+    const recovery_path = path.join(tmp_dir, 'session.recovery.json');
+    await expect.poll(() => fs.existsSync(recovery_path)).toBe(true);
+
+    // Unconfirmed exit (without clicking Close App in the prompt) preserves session.recovery.json.
+    await first.app.close();
+    active_app = null;
+    expect(fs.existsSync(recovery_path)).toBe(true);
+
+    // Next launch detects unexpected close and shows Crash Recovery banner.
+    const second = await launchIsolatedApp(tmp_dir);
+    active_app = second.app;
+    await expect(second.page.getByTestId('crash-recovery-banner')).toBeVisible();
   });
 });

@@ -43,6 +43,16 @@ const bridge: PresenterBridge = {
   minimizeWindow: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MINIMIZE),
   maximizeWindow: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_MAXIMIZE),
   closeWindow: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_CLOSE),
+  confirmWindowClose: () => ipcRenderer.invoke(IPC_CHANNELS.WINDOW_CONFIRM_CLOSE),
+  onWindowCloseRequested: (listener: () => void) => {
+    const wrapped = (): void => {
+      listener();
+    };
+    ipcRenderer.on(IPC_CHANNELS.WINDOW_CLOSE_REQUESTED, wrapped);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.WINDOW_CLOSE_REQUESTED, wrapped);
+    };
+  },
   getSettings: () => ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_GET),
   saveMachineSettings: (patch: Partial<MachineSettings>) =>
     ipcRenderer.invoke(IPC_CHANNELS.SETTINGS_SAVE_MACHINE, patch),

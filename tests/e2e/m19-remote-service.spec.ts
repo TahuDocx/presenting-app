@@ -193,4 +193,91 @@ test.describe('M19 Remote Service Plan, Add Song/Bible & Countdown', () => {
     await expect(song_prompt).toHaveCount(0);
     await expect(phone_page.locator('[data-testid^="remote-service-item-"]')).toHaveCount(3);
   });
+
+  test('phone_customizes_song_arrangement_from_sections_prompt', async () => {
+    const test_port = 18000 + Math.floor(Math.random() * 8000);
+    seedMachineSettings(tmp_dir, test_port);
+
+    active_app = await electron.launch({
+      args: [MAIN_ENTRY_PATH],
+      env: { ...process.env, PRESENTING_APP_USER_DATA: tmp_dir }
+    });
+    const control_page = await active_app.firstWindow();
+    await control_page.waitForSelector('[data-testid="studio-workspace"]');
+
+    await control_page.evaluate(async () => {
+      const bridge = (window as unknown as { presenter: PresenterBridge }).presenter;
+      await bridge.importSong({
+        lyricsText: '[Verse 1]\nAmazing grace how sweet the sound\n\n[Chorus]\nMy chains are gone',
+        titleFallback: 'Amazing Grace',
+        maxLinesPerSlide: 2
+      });
+    });
+
+    const live_pin = await enableRemoteAndReadPin(control_page);
+
+    mobile_browser = await launchMobileBrowser();
+    const phone_context = await mobile_browser.newContext({ viewport: { width: 390, height: 844 } });
+    const phone_page = await phone_context.newPage();
+    await phone_page.goto(`http://127.0.0.1:${test_port}/`);
+    await phone_page.getByTestId('remote-pin-input').fill(live_pin);
+    await phone_page.getByTestId('remote-pin-submit').click();
+    await expect(phone_page.getByTestId('remote-control-screen')).toBeVisible();
+
+    // Add song & Bible passage, then trigger the song live.
+    await phone_page.getByRole('tab', { name: 'Song' }).click();
+    await phone_page.getByTestId('remote-song-add-amazing-grace').click();
+    await phone_page.getByRole('tab', { name: 'Bible' }).click();
+    await phone_page.getByTestId('remote-bible-ref').fill('John 3:16');
+    await phone_page.getByTestId('remote-bible-preview-btn').click();
+    await expect(phone_page.getByTestId('remote-bible-preview')).toContainText('For God so loved');
+    await phone_page.getByTestId('remote-bible-add-btn').click();
+
+    await phone_page.getByRole('tab', { name: 'Service' }).click();
+    await phone_page
+      .locator('[data-testid^="remote-service-item-"]', { hasText: 'Amazing Grace' })
+      .click();
+
+    // Sections header now shows Arrange; open prompt, append Chorus, reorder, and reset.
+    const arrange_btn = phone_page.getByTestId('remote-open-arrangement-prompt');
+    await expect(arrange_btn).toBeVisible();
+    await arrange_btn.click();
+
+    const dialog = phone_page.getByRole('dialog', { name: 'Customize Arrangement' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByTestId('remote-arrangement-add-Chorus').click();
+    await expect(dialog.getByTestId('remote-arrangement-reset')).toBeVisible();
+
+    // Move chip 1 (Chorus) up to position 0 -> order becomes Chorus, Verse 1, Chorus.
+    await dialog.getByTestId('remote-arrangement-up-1').click();
+    await expect(dialog.getByTestId('remote-arrangement-chip-0')).toContainText('Chorus');
+    await expect(dialog.getByTestId('remote-arrangement-chip-1')).toContainText('Verse 1');
+    await expect(dialog.getByTestId('remote-arrangement-chip-2')).toContainText('Chorus');
+
+    // Control's Slides panel arrangement pills mirror the updated custom order (Blank + 3 sections).
+    await expect(control_page.locator('.studio-arrangement-pill-label')).toHaveText([
+      'Blank',
+      'Chorus',
+      'Verse 1',
+      'Chorus'
+    ]);
+
+    // Reset Order restores canonical Verse 1 -> Chorus in both Remote and Control.
+    await dialog.getByTestId('remote-arrangement-reset').click();
+    await expect(dialog.getByTestId('remote-arrangement-reset')).toHaveCount(0);
+    await expect(control_page.locator('.studio-arrangement-pill-label')).toHaveText([
+      'Blank',
+      'Verse 1',
+      'Chorus'
+    ]);
+
+    await dialog.getByTestId('remote-prompt-close').click();
+    await expect(dialog).toHaveCount(0);
+
+    // Switching to a Bible passage hides the Arrange button.
+    await phone_page
+      .locator('[data-testid^="remote-service-item-"]', { hasText: 'John 3:16' })
+      .click();
+    await expect(arrange_btn).toHaveCount(0);
+  });
 });
