@@ -1843,3 +1843,20 @@ rst.
 - **Why the Gap:** Operator runs manual checks before committing per workflow rules.
 - **Positives / What Went Well:** Running `tsconfig.web.json` caught a pre-existing `liveSlide.deckId` mismatch in `PresentationsTab.tsx` alongside the `IconButton` prop shape, inspecting `tokens.css` fixed a latent `--accent-primary` mismatch in `edit-mode.css`, and the `1440×900` Electron screenshot caught toolbar wrapping and Font select clipping before handoff.
 - **Next Steps:** Operator verifies `M23-1`..`M23-2` in `npm run dev`, confirms `"done"` to commit `M23`, then proceeds to `M10` (Stage Layout Editor & Countdown Engine).
+
+
+### 2026-12-14 08:11 +07:00 — Commit M23 (`3a37515`) & Fix NumberInput Stepper Flex Alignment
+- **Date & Time:** 2026-12-14 08:11 +07:00
+- **Category:** Chore, Fix
+- **Feature / Function:** `M23` sign-off commit (`3a37515`) + `NumberInput` primitive layout (`src/renderer/views/ui/atoms.css`)
+- **Problem / Request:** Operator confirmed `M23` `"done"` (`M23-1`..`M23-2` checked `[x]`) and uploaded a screenshot showing `NumberInput` (`X`, `Y`, `W`, `H`) leaving empty dead space to the right of the `+` stepper button when stretched inside grid/flex columns.
+- **Goal:** Land the local Conventional Commit for `M23` and fix `NumberInput` so `-` hugs left, the centered value flexes cleanly across the middle, and `+` hugs the right edge at every width.
+- **Details:**
+  - Synced `docs/tracking/TEST_CASES.md`, `docs/tracking/STATUS.md`, and `docs/specs/PHASES.md` for `M23` sign-off (`M23-1`..`M23-2` `[x]`) and committed `3a37515` (`feat(M23): add rich slide editor and sync phase 2 doc order`) locally on `main`.
+  - Updated `src/renderer/views/ui/atoms.css`: added `overflow: hidden; box-sizing: border-box;` on `.ui-number-group`, `flex-shrink: 0; border-radius: 0;` on `.ui-number-btn`, and `flex: 1 1 56px; min-width: 36px; box-sizing: border-box;` plus visible `--border-default` inner dividers on `.ui-number-input`.
+  - Verified `atoms.test.tsx` (`18/18`), `electron-vite build`, and a real `1440×900` Electron screenshot confirming flush edge-to-edge alignment on `X`, `Y`, `W`, `H`, `Size (pt)`, `Line Height`, and `Min Size (pt)`.
+  - **Files touched:** `src/renderer/views/ui/atoms.css`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `NumberInput` fix is uncommitted pending operator check.
+- **Why the Gap:** Commit only after operator confirms `"done"`.
+- **Positives / What Went Well:** Fixing `.ui-number-input` flex behavior once in the Rank 1 `atoms.css` primitive resolved every stretched `NumberInput` across `ElementProps`, `EditMode`, `SlideEditor`, and `SettingsModal` simultaneously.
+- **Next Steps:** Wait for operator confirmation on the `NumberInput` fix, commit it, then run `M10` Gate Check.

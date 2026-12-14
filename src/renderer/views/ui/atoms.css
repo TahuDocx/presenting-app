@@ -603,6 +603,8 @@
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .ui-number-group[data-disabled='true'] {
@@ -617,10 +619,11 @@
   height: 100%;
   padding: var(--spacing-0);
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 0;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .ui-number-btn:hover:not(:disabled) {
@@ -634,17 +637,20 @@
 }
 
 .ui-number-input {
+  flex: 1 1 56px;
   width: 56px;
+  min-width: 36px;
   height: 100%;
   padding: var(--spacing-0) var(--spacing-4);
   border: none;
-  border-left: 1px solid var(--border-subtle);
-  border-right: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-default);
+  border-right: 1px solid var(--border-default);
   background: transparent;
   color: var(--text-primary);
   font-family: var(--family-mono);
   font-size: var(--font-size-12);
   text-align: center;
+  box-sizing: border-box;
   appearance: textfield;
   -moz-appearance: textfield;
 }
