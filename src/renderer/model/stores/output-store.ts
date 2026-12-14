@@ -12,7 +12,9 @@ import type {
   InitialOutputMode,
   OutputState,
   SlideContent,
-  Template
+  StageLayout,
+  Template,
+  TimerState
 } from '../../../shared/types';
 import { createInitialOutputState, extractSlideBackground } from '../../../shared/types';
 
@@ -38,6 +40,8 @@ export interface OutputStoreState {
   setLogoMedia: (logo_media: BackgroundSpec | null) => void;
   setIdleOutput: (idle_output: InitialOutputMode | null) => void;
   setTemplate: (template: Template) => void;
+  setStageLayout: (stage_layout: StageLayout) => void;
+  setTimers: (timers: TimerState[]) => void;
   setSafeAreaPct: (safe_area_pct: number) => void;
   setBackgroundPriority: (priority: BackgroundPriority) => void;
   clearLayer: (target: ClearLayerTarget) => void;
@@ -221,6 +225,14 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
 
   setTemplate: (template) => {
     commitAndBroadcast(set, get, () => ({ template }));
+  },
+
+  setStageLayout: (stage_layout) => {
+    commitAndBroadcast(set, get, () => ({ stageLayout: stage_layout }));
+  },
+
+  setTimers: (timers) => {
+    commitAndBroadcast(set, get, () => ({ timers }));
   },
 
   setSafeAreaPct: (safe_area_pct) => {

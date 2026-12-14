@@ -15,6 +15,7 @@ import type {
 } from '../../shared/types';
 import { computeAutoFitFontSize, createTextWidthMeasurer } from './autofit';
 import { diffOutputState } from './output-diff';
+import { formatTimerClock } from './timers';
 
 export interface OutputViewProps {
   state: OutputState;
@@ -248,15 +249,18 @@ function resolveElementFontSize(
   });
 }
 
-function formatTimerLabel(timer: TimerState): string {
-  if (timer.endMessage) {
-    return timer.endMessage;
+function getTimerCornerStyle(position: TimerState['position']): CSSProperties {
+  switch (position) {
+    case 'top-left':
+      return { top: 36, left: 48 };
+    case 'bottom-left':
+      return { bottom: 36, left: 48 };
+    case 'bottom-right':
+      return { bottom: 36, right: 48 };
+    case 'top-right':
+    default:
+      return { top: 36, right: 48 };
   }
-  const ms = timer.pausedRemainingMs ?? timer.durationMs ?? 0;
-  const total_seconds = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(total_seconds / 60);
-  const seconds = total_seconds % 60;
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 }
 
 interface BackgroundTransitionSlot {
@@ -499,7 +503,7 @@ function renderLayoutElement(
             ...text_style
           }}
         >
-          {visible_timer ? formatTimerLabel(visible_timer) : ''}
+          {visible_timer ? formatTimerClock(visible_timer, Date.now()).text : ''}
         </div>
       );
     }
@@ -567,9 +571,16 @@ function renderMessageBar(slot_state: OutputState): ReactNode {
   );
 }
 
-function renderOverlayItems(slot_state: OutputState): ReactNode {
+function renderOverlayItems(slot_state: OutputState, now_epoch_ms: number): ReactNode {
   const visible_timers = slot_state.timers.filter((timer) => timer.showOnOutput);
   const visible_props = (slot_state.props ?? []).filter((prop) => prop.visible);
+  const timers_by_pos = new Map<NonNullable<TimerState['position']>, TimerState[]>();
+  for (const timer of visible_timers) {
+    const pos = timer.position ?? 'top-right';
+    const list = timers_by_pos.get(pos) ?? [];
+    list.push(timer);
+    timers_by_pos.set(pos, list);
+  }
   return (
     <>
       {slot_state.alert?.visible && (
@@ -591,34 +602,45 @@ function renderOverlayItems(slot_state: OutputState): ReactNode {
         </div>
       )}
 
-      {visible_timers.length > 0 && (
+      {Array.from(timers_by_pos.entries()).map(([position, timers]) => (
         <div
+          key={position}
+          data-testid={`output-timer-overlay-${position}`}
           style={{
             position: 'absolute',
-            top: 36,
-            right: 48,
+            ...getTimerCornerStyle(position),
             display: 'flex',
             gap: 16
           }}
         >
-          {visible_timers.map((timer) => (
-            <div
-              key={timer.id}
-              style={{
-                padding: '12px 24px',
-                borderRadius: 10,
-                backgroundColor: 'rgba(13, 11, 8, 0.78)',
-                color: '#FAFAF9',
-                fontFamily: 'monospace',
-                fontSize: 44,
-                fontWeight: 700
-              }}
-            >
-              {formatTimerLabel(timer)}
-            </div>
-          ))}
+          {timers.map((timer) => {
+            const formatted = formatTimerClock(timer, now_epoch_ms);
+            return (
+              <div
+                key={timer.id}
+                data-testid={`output-timer-${timer.id}`}
+                data-overrun={String(formatted.isOverrun)}
+                data-blinking={String(formatted.isBlinking)}
+                className={formatted.isBlinking ? 'timer-alert-blinking' : undefined}
+                style={{
+                  padding: '12px 24px',
+                  borderRadius: 10,
+                  backgroundColor: formatted.isOverrun
+                    ? 'rgba(160, 32, 32, 0.88)'
+                    : 'rgba(13, 11, 8, 0.78)',
+                  color: formatted.isOverrun ? '#FFE4E4' : '#FAFAF9',
+                  fontFamily: '"JetBrains Mono", monospace',
+                  fontVariantNumeric: 'tabular-nums',
+                  fontSize: 44,
+                  fontWeight: 700
+                }}
+              >
+                {formatted.text}
+              </div>
+            );
+          })}
         </div>
-      )}
+      ))}
 
       {visible_props.map((prop) => (
         <div
@@ -989,6 +1011,25 @@ export function OutputView({
   const bg_outgoing_opacity =
     bg_outgoing_mode === 'fade-out' && bg_transition.incomingReady ? 0 : 1;
 
+  const [now_epoch_ms, setNowEpochMs] = useState<number>(() => Date.now());
+  const has_live_output_timer =
+    !is_thumbnail &&
+    !state.cleared.overlay &&
+    state.timers.some((timer) => timer.showOnOutput && (timer.status === 'running' || timer.kind === 'clock'));
+
+  useEffect(() => {
+    if (!has_live_output_timer) {
+      return;
+    }
+    setNowEpochMs(Date.now());
+    const tick = setInterval(() => {
+      setNowEpochMs(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(tick);
+    };
+  }, [has_live_output_timer]);
+
   // Title-safe inset (`safeAreaPct`, 0..15%) shrinks foreground layers while backgrounds remain full-bleed.
   const safe_area_pct = Math.min(15, Math.max(0, state.safeAreaPct ?? 0));
   const safe_inset_x = (safe_area_pct / 100) * STAGE_WIDTH;
@@ -1268,7 +1309,7 @@ export function OutputView({
                 ...fadeStyle(overlays_dissolve.outgoingOpacity, transition_duration_ms)
               }}
             >
-              {renderOverlayItems(overlays_dissolve.outgoing.payload)}
+              {renderOverlayItems(overlays_dissolve.outgoing.payload, now_epoch_ms)}
             </div>
           )}
           {overlays_dissolve.active && (
@@ -1282,7 +1323,7 @@ export function OutputView({
                 ...fadeStyle(overlays_dissolve.activeOpacity, transition_duration_ms)
               }}
             >
-              {renderOverlayItems(state)}
+              {renderOverlayItems(state, now_epoch_ms)}
             </div>
           )}
         </div>

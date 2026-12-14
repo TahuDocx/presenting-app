@@ -34,3 +34,23 @@ textarea,
 .m0-no-drag {
   -webkit-app-region: no-drag;
 }
+
+@keyframes timer-alert-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.timer-alert-blinking {
+  animation: timer-alert-blink 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer-alert-blinking {
+    animation: none;
+  }
+}

@@ -40,13 +40,21 @@ import type {
   ShortcutArrowPreset,
   ShortcutsConfig,
   SongSummary,
+  StageLayout,
   StudioMode,
   Template,
   TemplateContentType,
+  TimerOverlayPosition,
+  TimerState,
   UpdateSongPropertiesInput,
   WindowsOpenState
 } from '../../../shared/types';
-import { DEFAULT_TEMPLATE, resolveEmptyBackground, resolveLogoMedia } from '../../../shared/types';
+import {
+  DEFAULT_STAGE_LAYOUT,
+  DEFAULT_TEMPLATE,
+  resolveEmptyBackground,
+  resolveLogoMedia
+} from '../../../shared/types';
 import {
   applyArrowPresetToShortcuts,
   createDefaultShortcutsConfig
@@ -59,6 +67,14 @@ import {
 import { applySlideOverrideToPresentation } from '../../render/slide-elements';
 import type { SlideOverridePatch } from '../../render/slide-elements';
 import { buildCrossItemNextPreview } from '../../render/stage-helpers';
+import {
+  createDefaultTimers,
+  nudgeTimer,
+  resetTimer,
+  setTimerDurationMs,
+  setTimerTargetTime,
+  toggleTimerStartPause
+} from '../../render/timers';
 import {
   cancelMediaTranscodeViaIpc,
   copyMediaToFolderViaIpc,
@@ -123,6 +139,13 @@ import {
   setSongSlideBackgroundViaIpc,
   updateSongPropertiesViaIpc
 } from '../data/songs';
+import {
+  createBlankStageLayout,
+  deleteStageLayoutViaIpc,
+  duplicateStageLayoutViaIpc,
+  fetchStageLayouts,
+  saveStageLayoutViaIpc
+} from '../data/stage';
 import {
   createBlankTemplate,
   deleteTemplateViaIpc,
@@ -449,7 +472,41 @@ export interface ControlStoreState {
   editModeTarget: EditModeTarget;
   editingSlideId: string | null;
   activeTemplateOverrideId: string | null;
+  stageLayouts: StageLayout[];
+  activeStageLayoutId: string;
+  timers: TimerState[];
+  selectedTimerId: string;
   loadTemplates: () => Promise<void>;
+  loadStageLayouts: () => Promise<void>;
+  selectStageLayout: (layout_id: string) => void;
+  createStageLayout: (name?: string) => Promise<StageLayout | null>;
+  saveStageLayout: (layout: StageLayout) => Promise<StageLayout | null>;
+  duplicateStageLayout: (layout_id: string) => Promise<StageLayout | null>;
+  deleteStageLayout: (layout_id: string) => Promise<boolean>;
+  selectTimer: (timer_id: string) => void;
+  toggleTimerStartPause: (timer_id?: string) => void;
+  resetTimerById: (timer_id?: string) => void;
+  nudgeTimerById: (timer_id: string, delta_ms: number) => void;
+  setTimerDuration: (timer_id: string, duration_ms: number) => void;
+  setTimerTarget: (timer_id: string, time_text: string) => void;
+  updateTimerConfig: (
+    timer_id: string,
+    patch: Partial<
+      Pick<
+        TimerState,
+        | 'label'
+        | 'kind'
+        | 'showOnOutput'
+        | 'showOnStage'
+        | 'allowOverrun'
+        | 'elapsedThresholdMs'
+        | 'clockFormat'
+        | 'position'
+        | 'endMessage'
+      >
+    >
+  ) => void;
+  hideTimerById: (timer_id: string) => void;
   setEditingTemplateId: (template_id: string) => void;
   setEditModeTarget: (target: EditModeTarget) => void;
   setEditingSlideId: (slide_id: string | null) => void;
@@ -596,6 +653,10 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   editModeTarget: 'template',
   editingSlideId: null,
   activeTemplateOverrideId: null,
+  stageLayouts: [DEFAULT_STAGE_LAYOUT],
+  activeStageLayoutId: DEFAULT_STAGE_LAYOUT.id,
+  timers: createDefaultTimers(),
+  selectedTimerId: 'timer-countdown',
 
   setLibrarySmartFilter: (filter) => {
     set({ librarySmartFilter: filter });
@@ -702,8 +763,14 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     if (getPresenterBridge()?.listDisplays) {
       await get().loadDisplays();
     }
+    if (output_store.outputState.timers.length === 0) {
+      output_store.setTimers(get().timers);
+    }
     if (getPresenterBridge()?.listTemplates) {
       await get().loadTemplates();
+    }
+    if (getPresenterBridge()?.listStageLayouts) {
+      await get().loadStageLayouts();
     }
     if (getPresenterBridge()?.getLibraryLockStatus) {
       await get().loadLibraryLockStatus();
@@ -797,10 +864,21 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       case 'toggleConfidenceWindow':
         get().toggleOutputWindow('confidence');
         return;
-      case 'toggleCountdownOverlay':
+      case 'toggleCountdownOverlay': {
+        const target =
+          get().timers.find(
+            (t) => t.id === get().selectedTimerId && (t.kind === 'countdown' || t.kind === 'countdownTo')
+          ) ?? get().timers.find((t) => t.kind === 'countdown' || t.kind === 'countdownTo');
+        if (target) {
+          get().updateTimerConfig(target.id, { showOnOutput: !target.showOnOutput });
+        }
+        return;
+      }
       case 'countdownStartPause':
+        get().toggleTimerStartPause();
+        return;
       case 'countdownReset':
-        set({ statusMessage: 'Countdown timers arrive in M10 (overlay in M13)' });
+        get().resetTimerById();
         return;
       case 'quickTextSlide':
         get().openQuickSlideModal();
@@ -2581,6 +2659,215 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
   },
 
+  loadStageLayouts: async () => {
+    const res = await fetchStageLayouts();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to load stage layouts');
+      return;
+    }
+    const layouts = res.data.layouts.length > 0 ? res.data.layouts : [DEFAULT_STAGE_LAYOUT];
+    const current_id = get().activeStageLayoutId;
+    const active = layouts.find((item) => item.id === current_id) ?? layouts[0];
+    set({ stageLayouts: layouts, activeStageLayoutId: active.id });
+    useOutputStore.getState().setStageLayout(active);
+
+    if (res.data.corrupt.length > 0) {
+      useToastsStore.getState().pushToast({
+        tone: 'warning',
+        title: `${res.data.corrupt.length} corrupt stage layout file(s) skipped`,
+        detail: res.data.corrupt.map((c) => c.fileName).join(', ')
+      });
+    }
+  },
+
+  selectStageLayout: (layout_id) => {
+    const found = get().stageLayouts.find((item) => item.id === layout_id);
+    if (!found) {
+      return;
+    }
+    set({ activeStageLayoutId: found.id, statusMessage: `Stage layout: ${found.name}` });
+    useOutputStore.getState().setStageLayout(found);
+  },
+
+  createStageLayout: async (name) => {
+    const draft = createBlankStageLayout(name?.trim() || 'Custom Stage');
+    const res = await saveStageLayoutViaIpc(draft);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to create stage layout');
+      return null;
+    }
+    const created = res.data;
+    set((state) => ({
+      stageLayouts: [...state.stageLayouts.filter((l) => l.id !== created.id), created],
+      activeStageLayoutId: created.id,
+      statusMessage: `Created stage layout: ${created.name}`
+    }));
+    useOutputStore.getState().setStageLayout(created);
+    return created;
+  },
+
+  saveStageLayout: async (layout) => {
+    const res = await saveStageLayoutViaIpc(layout);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save stage layout');
+      return null;
+    }
+    const saved = res.data;
+    set((state) => ({
+      stageLayouts: state.stageLayouts.some((l) => l.id === saved.id)
+        ? state.stageLayouts.map((l) => (l.id === saved.id ? saved : l))
+        : [...state.stageLayouts, saved],
+      activeStageLayoutId: saved.id,
+      statusMessage: `Saved stage layout: ${saved.name}`
+    }));
+    useOutputStore.getState().setStageLayout(saved);
+    return saved;
+  },
+
+  duplicateStageLayout: async (layout_id) => {
+    const res = await duplicateStageLayoutViaIpc(layout_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to duplicate stage layout');
+      return null;
+    }
+    const copy = res.data;
+    set((state) => ({
+      stageLayouts: [...state.stageLayouts.filter((l) => l.id !== copy.id), copy],
+      activeStageLayoutId: copy.id,
+      statusMessage: `Duplicated stage layout: ${copy.name}`
+    }));
+    useOutputStore.getState().setStageLayout(copy);
+    return copy;
+  },
+
+  deleteStageLayout: async (layout_id) => {
+    const res = await deleteStageLayoutViaIpc(layout_id);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to delete stage layout');
+      return false;
+    }
+    const remaining = get().stageLayouts.filter((l) => l.id !== layout_id);
+    const safe_list = remaining.length > 0 ? remaining : [DEFAULT_STAGE_LAYOUT];
+    const next_active =
+      get().activeStageLayoutId === layout_id ? safe_list[0] : (safe_list.find((l) => l.id === get().activeStageLayoutId) ?? safe_list[0]);
+    set({
+      stageLayouts: safe_list,
+      activeStageLayoutId: next_active.id,
+      statusMessage: 'Deleted stage layout'
+    });
+    useOutputStore.getState().setStageLayout(next_active);
+    return true;
+  },
+
+  selectTimer: (timer_id) => {
+    set({ selectedTimerId: timer_id });
+  },
+
+  toggleTimerStartPause: (timer_id) => {
+    const now = Date.now();
+    const target_id =
+      timer_id ??
+      get().timers.find(
+        (t) => t.id === get().selectedTimerId && (t.kind === 'countdown' || t.kind === 'countdownTo')
+      )?.id ??
+      get().timers.find((t) => t.kind === 'countdown' || t.kind === 'countdownTo')?.id ??
+      get().selectedTimerId;
+    const next_timers = get().timers.map((timer) =>
+      timer.id === target_id ? toggleTimerStartPause(timer, now) : timer
+    );
+    const updated = next_timers.find((t) => t.id === target_id);
+    set({
+      timers: next_timers,
+      statusMessage: updated
+        ? `${updated.label ?? 'Timer'}: ${updated.status === 'running' ? 'Running' : 'Paused'}`
+        : get().statusMessage
+    });
+    useOutputStore.getState().setTimers(next_timers);
+  },
+
+  resetTimerById: (timer_id) => {
+    const target_id =
+      timer_id ??
+      get().timers.find(
+        (t) => t.id === get().selectedTimerId && (t.kind === 'countdown' || t.kind === 'countdownTo')
+      )?.id ??
+      get().timers.find((t) => t.kind === 'countdown' || t.kind === 'countdownTo')?.id ??
+      get().selectedTimerId;
+    const next_timers = get().timers.map((timer) =>
+      timer.id === target_id ? resetTimer(timer) : timer
+    );
+    set({ timers: next_timers, statusMessage: 'Timer reset' });
+    useOutputStore.getState().setTimers(next_timers);
+  },
+
+  nudgeTimerById: (timer_id, delta_ms) => {
+    const now = Date.now();
+    const next_timers = get().timers.map((timer) =>
+      timer.id === timer_id ? nudgeTimer(timer, delta_ms, now) : timer
+    );
+    set({ timers: next_timers });
+    useOutputStore.getState().setTimers(next_timers);
+  },
+
+  setTimerDuration: (timer_id, duration_ms) => {
+    const now = Date.now();
+    const next_timers = get().timers.map((timer) =>
+      timer.id === timer_id ? setTimerDurationMs(timer, duration_ms, now) : timer
+    );
+    set({ timers: next_timers });
+    useOutputStore.getState().setTimers(next_timers);
+  },
+
+  setTimerTarget: (timer_id, time_text) => {
+    const now = Date.now();
+    const next_timers = get().timers.map((timer) =>
+      timer.id === timer_id ? setTimerTargetTime(timer, time_text, now) : timer
+    );
+    set({ timers: next_timers });
+    useOutputStore.getState().setTimers(next_timers);
+  },
+
+  updateTimerConfig: (timer_id, patch) => {
+    const now = Date.now();
+    const next_timers = get().timers.map((timer) => {
+      if (timer.id !== timer_id) {
+        return timer;
+      }
+      const next: TimerState = { ...timer, ...patch };
+      if (patch.kind && patch.kind !== timer.kind) {
+        if (patch.kind === 'countdown') {
+          next.durationMs = next.durationMs ?? 5 * 60 * 1000;
+          next.pausedRemainingMs = next.durationMs;
+          next.status = 'idle';
+          next.startedAtEpochMs = undefined;
+        } else if (patch.kind === 'countdownTo') {
+          const target_text = next.targetTimeText ?? '10:00';
+          return { ...setTimerTargetTime(next, target_text, now), status: 'idle' as const };
+        } else if (patch.kind === 'elapsed') {
+          next.pausedRemainingMs = 0;
+          next.status = 'idle';
+          next.startedAtEpochMs = undefined;
+        } else if (patch.kind === 'clock') {
+          next.status = 'running';
+        }
+      }
+      if (patch.position) {
+        next.position = patch.position as TimerOverlayPosition;
+      }
+      return next;
+    });
+    set({ timers: next_timers });
+    useOutputStore.getState().setTimers(next_timers);
+  },
+
+  hideTimerById: (timer_id) => {
+    const next_timers = get().timers.map((timer) =>
+      timer.id === timer_id ? { ...timer, showOnOutput: false, showOnStage: false } : timer
+    );
+    set({ timers: next_timers, statusMessage: 'Timer hidden' });
+    useOutputStore.getState().setTimers(next_timers);
+  },
+
   setEditingTemplateId: (template_id) => {
     set({ editingTemplateId: template_id });
   },
@@ -3285,7 +3572,11 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       editingTemplateId: DEFAULT_TEMPLATE.id,
       editModeTarget: 'template',
       editingSlideId: null,
-      activeTemplateOverrideId: null
+      activeTemplateOverrideId: null,
+      stageLayouts: [DEFAULT_STAGE_LAYOUT],
+      activeStageLayoutId: DEFAULT_STAGE_LAYOUT.id,
+      timers: createDefaultTimers(),
+      selectedTimerId: 'timer-countdown'
     });
   }
 }));

@@ -24,6 +24,7 @@ import type {
   ServicePlaylist,
   ShortcutArrowPreset,
   ShortcutsConfig,
+  StageLayout,
   Template,
   UpdateSongPropertiesInput,
   WindowsOpenState
@@ -164,6 +165,12 @@ const bridge: PresenterBridge = {
     };
   },
   getConfidenceLayout: () => ipcRenderer.invoke(IPC_CHANNELS.CONFIDENCE_LAYOUTS_GET_DEFAULT),
+  listStageLayouts: () => ipcRenderer.invoke(IPC_CHANNELS.STAGE_LAYOUTS_LIST),
+  saveStageLayout: (layout: StageLayout) =>
+    ipcRenderer.invoke(IPC_CHANNELS.STAGE_LAYOUTS_SAVE, layout),
+  duplicateStageLayout: (id: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.STAGE_LAYOUTS_DUPLICATE, id),
+  deleteStageLayout: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.STAGE_LAYOUTS_DELETE, id),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   listPlaylists: () => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_LIST),
   readPlaylist: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_READ, id),

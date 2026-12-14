@@ -592,7 +592,14 @@ describe('useControlStore M6 shortcuts & show states', () => {
     dispatch('newSong');
     expect(useControlStore.getState().newSongModalOpen).toBe(true);
     dispatch('countdownStartPause');
-    expect(useControlStore.getState().statusMessage).toMatch(/M10/);
+    expect(useControlStore.getState().timers.find((t) => t.id === 'timer-countdown')?.status).toBe(
+      'running'
+    );
+    expect(useControlStore.getState().statusMessage).toMatch(/Running/);
+    dispatch('countdownReset');
+    expect(useControlStore.getState().timers.find((t) => t.id === 'timer-countdown')?.status).toBe(
+      'idle'
+    );
   });
 
   it('setLogoMedia_persists_library_setting_and_updates_output_logo_and_empty_background', async () => {

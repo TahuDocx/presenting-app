@@ -1885,3 +1885,77 @@ rst.
 - **Why the Gap:** N/A
 - **Positives / What Went Well:** Centralizing danger prompts in `ConfirmDangerModal` + `requestDangerConfirm` eliminated duplicated modal boilerplate across 7 views while keeping `confirmOnDelete` behavior uniform everywhere.
 - **Next Steps:** Wait for operator confirmation (`"done"`) to commit the danger confirmation prompts, then start `M10` Gate Check.
+
+
+### 2026-12-14 09:20 +07:00 — Document Service Plan Undo/Redo (`M33`) & Implement M10 Stage Layout Editor & Countdown Engine
+- **Date & Time:** 2026-12-14 09:20 +07:00
+- **Category:** Feature, Docs, Test
+- **Feature / Function:** Service Plan Undo/Redo spec (`PLAN.md`/`PHASES.md`) + `M10` (`timers.ts`, `stage-layouts.ts`, `StageMode.tsx`, `TimersTab.tsx`, `StageRoot.tsx`, `OutputView.tsx`)
+- **Problem / Request:** Operator confirmed danger prompts (`76a949f`), asked to add Service Plan Undo/Redo to the plan (`M33`), and directed starting `M10` (Stage Layout Editor & Countdown Engine).
+- **Goal:** Record Service Plan Undo/Redo in `PLAN.md`/`PHASES.md` under `M33`, and implement full `M10` matching FigCraft `#3368` (Stage Layout Mode) and `#1620` (Bottom Bin `TimersTab`) with anchor-timestamp countdowns and live Stage Display sync.
+- **Details:**
+  - Spec updates: documented Service Plan / Playlist modification Undo/Redo (`add`, `remove`, `reorder`, `duplicate`, `edit note`, `rename`) in `docs/specs/PLAN.md` (§L & `M33`) and `docs/specs/PHASES.md` (`M33`).
+  - Shared/IPC/Preload: extended `StageItem` (`fill`/`borderColor`/`radius`), `TimerState` (`label`/`targetTimeText`/`allowOverrun`/`position`), `OutputState.stageLayout` in `src/shared/types.ts`; added `stageLayouts:list/save/duplicate/delete` in `src/shared/ipc.ts` and `src/preload/index.ts`.
+  - Pure logic & backend (TDD): built `src/renderer/render/timers.ts` (`tests/renderer/render/timers.test.ts` 4/4) and `src/main/services/stage-layouts.ts` + `src/main/ipc/stage-layouts.ts` (`tests/main/services/stage-layouts.test.ts` 3/3); aligned `stage-helpers.ts` (`allowOverrun: false` zero-hold) and `OutputView.tsx` (corner-placed live timer overlay with local 1s tick only when visible).
+  - Store & views: built `src/renderer/model/data/stage.ts`, wired `output-store.ts` (`setStageLayout`, `setTimers`) & `control-store.ts` (Stage layout CRUD, timer actions, `Ctrl/Cmd+F5` Start/Pause, `Ctrl/Cmd+Shift+F5` Reset, `F1` Toggle Countdown Overlay), updated `StageRoot.tsx` (live `output_state.stageLayout` sync + single-line `nowrap` 12h/24h clock), and built `TimersTab.tsx`, `StageMode.tsx`, `stage-mode.css`, mounted in `ControlRoot.tsx`.
+  - Tests & visual inspection: added `tests/renderer/views/stage-timers.test.tsx` (2/2), updated `tests/renderer/stores/control-store.test.ts` & `tests/renderer/render/stage-helpers.test.ts`, added `tests/e2e/m10-stage-timers.spec.ts` (1/1). Inspected real `1440×900` Electron screenshots against FigCraft `#1620` & `#3368`, catching & fixing Stage Display 12h clock line-wrap (`62px` + `nowrap`) and Speaker Cue canvas box descender clipping.
+  - **Verification:** `tsc -p tsconfig.node.json --noEmit` (0), `tsc -p tsconfig.web.json --noEmit` (0), `eslint` (0), `madge --circular` (147 files, 0 cycles), Vitest (`256/256` renderer + `95/95` main), `electron-vite build`, Playwright Electron E2E (`28/28` full suite; `2/2` `m10` + `m8` re-verified after polish).
+  - **Files touched:** `docs/specs/{PLAN,PHASES}.md`, `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`, `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/index.ts`, `src/main/services/stage-layouts.ts`, `src/main/ipc/stage-layouts.ts`, `src/renderer/render/{timers.ts,stage-helpers.ts,OutputView.tsx}`, `src/renderer/model/data/stage.ts`, `src/renderer/model/stores/{output-store,control-store}.ts`, `src/renderer/views/stage/StageRoot.tsx`, `src/renderer/views/control/{TimersTab.tsx,StageMode.tsx,stage-mode.css,ControlRoot.tsx}`, `tests/main/services/stage-layouts.test.ts`, `tests/renderer/render/{timers,stage-helpers}.test.ts`, `tests/renderer/stores/control-store.test.ts`, `tests/renderer/views/stage-timers.test.tsx`, `tests/e2e/m10-stage-timers.spec.ts`
+- **Gaps Still Existing:** Unchecked `[manual]` items `M10-1`..`M10-2` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; `M10` remains uncommitted until operator says `"done"`. (`M11-3` hardware clicker check remains deferred to Phase 3 Gate.)
+- **Why the Gap:** Operator runs manual checks before committing per workflow rules.
+- **Positives / What Went Well:** Real Electron screenshot inspection immediately caught the 12h Stage Display clock wrapping (`09:15:51` / `AM`) and Speaker Cue bottom descender clip before handoff; anchor-timestamp timers sync cleanly across Control, Preview, and Stage with zero per-second IPC.
+- **Next Steps:** Operator verifies `M10-1`..`M10-2` in `npm run dev`, says `"done"` to commit `M10`, then starts `M33` (Full Undo/Redo incl. Service Plan, Autosave, Backup/Restore & Crash Recovery).
+
+
+### 2026-12-14 10:03 +07:00 — Add Elapsed Timer Threshold (Red + Blinking Alert) to M10
+- **Date & Time:** 2026-12-14 10:03 +07:00
+- **Category:** Feature, Fix, Test
+- **Feature / Function:** `M10` Elapsed timer threshold (`elapsedThresholdMs` in `TimerState`, `timers.ts`, `stage-helpers.ts`, `TimersTab.tsx`, `StageMode.tsx`, `StageRoot.tsx`, `OutputView.tsx`)
+- **Problem / Request:** Operator asked to add an optional threshold for elapsed time so after reaching the limit it turns red and blinks.
+- **Goal:** Let operators enter an optional `Limit:` (`MM:SS`, `HH:MM:SS`, or whole minutes; empty = off) on any `Up` (`elapsed`) timer so once elapsed time reaches/exceeds the threshold it keeps counting upward, turns red across Control/Stage/Output, and pulses (`1s ease-in-out` `1 -> 0.25` opacity, disabled under `prefers-reduced-motion` and solid red when paused).
+- **Details:**
+  - Added optional `elapsedThresholdMs?: number` on `TimerState` (`src/shared/types.ts`) and allowed it in `control-store.updateTimerConfig`.
+  - TDD-updated `src/renderer/render/timers.ts` (`FormattedTimerDisplay.isBlinking`, unsigned red overrun for `elapsed >= elapsedThresholdMs`) and `src/renderer/render/stage-helpers.ts` (`formatStageTimer` elapsed threshold detection without `-` prefix). Also clamped `Math.max(0, now_epoch_ms - startedAtEpochMs)` on elapsed timers and refreshed `now_epoch_ms` on `StageRoot` `accept` after screenshot inspection caught a 1-second stale-tick dip (`00:59` before first tick).
+  - Added global `@keyframes timer-alert-blink` / `.timer-alert-blinking` (with `prefers-reduced-motion: reduce` guard) in `src/renderer/app.css`.
+  - Wired `Limit:` input (`timers-threshold-input`) in `TimersTab.tsx`, red/blinking state on `TimersTab.tsx`, `StageMode.tsx`, `StageRoot.tsx`, and `OutputView.tsx`.
+  - Added TDD tests in `tests/renderer/render/timers.test.ts`, `tests/renderer/render/stage-helpers.test.ts`, and `tests/renderer/views/stage-timers.test.tsx`.
+  - **Verification:** `typecheck` (node + web, 0), `eslint` (0), Vitest (`12/12` targeted M10 timer/stage tests), `electron-vite build`, Playwright E2E (`m10` + `m8`), and real Electron screenshots confirming Control + Stage red blinking `01:00`.
+  - **Files touched:** `src/shared/types.ts`, `src/renderer/app.css`, `src/renderer/render/{timers.ts,stage-helpers.ts,OutputView.tsx}`, `src/renderer/model/stores/control-store.ts`, `src/renderer/views/stage/StageRoot.tsx`, `src/renderer/views/control/{TimersTab.tsx,StageMode.tsx,stage-mode.css}`, `tests/renderer/render/{timers,stage-helpers}.test.ts`, `tests/renderer/views/stage-timers.test.tsx`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` `M10-1`..`M10-2` await operator check before committing `M10`.
+- **Why the Gap:** Operator confirms live feel in `npm run dev` before commit.
+- **Positives / What Went Well:** Capturing a live screenshot of `StageRoot` immediately caught the 1-second stale `now_epoch_ms` tick race when Control starts an elapsed timer already nudged to its threshold.
+- **Next Steps:** Operator checks `M10-1`..`M10-2` (including elapsed `Limit:` red/blink) in `npm run dev` and says `"done"` to commit `M10`.
+
+
+### 2026-12-14 10:15 +07:00 — Add 12H / 24H / Auto Format Option for System Clock (`M10`)
+- **Date & Time:** 2026-12-14 10:15 +07:00
+- **Category:** Feature, Test
+- **Feature / Function:** `M10` System Clock `12h` / `24h` / `auto` format (`ClockFormat` in `TimerState`, `timers.ts`, `stage-helpers.ts`, `TimersTab.tsx`, `StageMode.tsx`, `StageRoot.tsx`, `ConfidenceRoot.tsx`)
+- **Problem / Request:** Operator asked for a 12H or 24H format option on the System Clock.
+- **Goal:** Keep `'auto'` (OS locale default) as the default while allowing 1-click switching to explicit `'12h'` (`hourCycle: 'h12'`) or `'24h'` (`hourCycle: 'h23'`, so midnight renders `00:xx` instead of `24:xx`) synced across Control `TimersTab`, `StageMode`, `StageRoot`, `ConfidenceRoot`, and `OutputView`.
+- **Details:**
+  - Added `ClockFormat = 'auto' | '12h' | '24h'` and `clockFormat?: ClockFormat` on `TimerState` (`src/shared/types.ts`), wired into `control-store.updateTimerConfig`.
+  - TDD-updated `formatLocaleClock` (`src/renderer/render/stage-helpers.ts`) and `formatTimerClock` (`src/renderer/render/timers.ts`) using `hourCycle: 'h23' | 'h12'`.
+  - Updated `TimersTab.tsx` (row `12h`/`24h` badge became a 1-click toggle button; `Adjust Display` shows `Format: Auto | 12H | 24H` when a clock timer is selected), `StageMode.tsx`, `StageRoot.tsx`, and `ConfidenceRoot.tsx` to honor `clockFormat` from `OutputState.timers`.
+  - **Verification:** `typecheck` (node + web, 0), `eslint` (0), Vitest (`15/15` targeted clock/stage/timers tests), `electron-vite build`, Playwright E2E (`m10`, `m8`, `m8-1` 3/3).
+  - **Files touched:** `src/shared/types.ts`, `src/renderer/render/{timers.ts,stage-helpers.ts}`, `src/renderer/model/stores/control-store.ts`, `src/renderer/views/control/{TimersTab.tsx,StageMode.tsx}`, `src/renderer/views/stage/StageRoot.tsx`, `src/renderer/views/confidence/ConfidenceRoot.tsx`, `tests/renderer/render/{timers,stage-helpers}.test.ts`, `tests/renderer/views/stage-timers.test.tsx`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** `clockFormat` currently lives on session `TimerState` (resets to `'auto'` on restart); unchecked `[manual]` `M10-1`..`M10-2` await operator confirmation before committing `M10`.
+- **Why the Gap:** Timers are session-scoped in `M10`; persistent clock preference can be added to `settings.library.json` if operator wants it persisted across restarts.
+- **Positives / What Went Well:** Using `hourCycle: 'h23'` avoided the classic JS `hour12: false` midnight `24:05:09` quirk, and reading `clockFormat` from `OutputState.timers` kept Control, Stage, Confidence, and Output in lockstep with zero extra IPC.
+- **Next Steps:** Operator tests `M10-1`..`M10-2` (incl. elapsed `Limit:` and clock `12h`/`24h`) in `npm run dev` and confirms `"done"` to commit `M10`.
+
+
+### 2026-12-14 10:18 +07:00 — Sign Off & Commit M10 Stage Layout Editor & Countdown Engine
+- **Date & Time:** 2026-12-14 10:18 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M10` sign-off (`M10-1`..`M10-2` `[x]`) & local commit
+- **Problem / Request:** Operator verified `M10-1`..`M10-2`, checked them `[x]` in `TEST_CASES.md`, and confirmed `"done"`.
+- **Goal:** Sync `STATUS.md`/`TEST_CASES.md` for `M10` completion and create the local Conventional Commit for `M10` + Service Plan Undo/Redo plan update.
+- **Details:**
+  - Updated `docs/tracking/STATUS.md` and `docs/tracking/TEST_CASES.md` to record `M10` signed off and point `Next` to `M33`.
+  - Committed all `M10` changes locally on `main` (`feat(M10): add stage layout editor, countdown engine, and timer controls`).
+  - **Files touched:** `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** None for `M10`; `M11-3` (physical wireless clicker) remains deferred to Phase 3 Gate; `M33` is next.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** Fast iterative feedback during manual check added elapsed timer red/blinking threshold and System Clock `Auto/12h/24h` cleanly before commit.
+- **Next Steps:** Start `M33` (Full Undo/Redo incl. Service Plan, Autosave, Backup/Restore & Crash Recovery) when directed.

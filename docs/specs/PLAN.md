@@ -164,7 +164,7 @@ Tags: **[Core / MVP]** (included in the first release cut), **[Deferred]** (post
 - **[Deferred — M21]** Full Audio Bin queue, auto-advance, Web Audio gain-ramp fades (`fadeMs`), shuffle/loop, cue points.
 
 ### L. Playlists / Service Plan
-- **[Core / MVP]** Ordered service items (`song | presentation | verse | media | audio | countdown | note`), saved in `playlists/<slug>.json`, reopened on startup (`reopenLastOnStartup`).
+- **[Core / MVP]** Ordered service items (`song | presentation | verse | media | audio | countdown | note`), saved in `playlists/<slug>.json`, reopened on startup (`reopenLastOnStartup`), with full Undo/Redo (`M33` `history-store`) covering add, remove, drag/button reorder, duplicate, note edits, and rename.
 - **[Deferred — M33.1]** Section headers in playlists, print/export setlist (PDF/text), duplicate-service templates.
 - **[Online/Late — M39]** **Planning Center** service plan import.
 
@@ -402,7 +402,7 @@ presenting-app/
   - Verify: **[auto]** countdown/timer state machine & zero-hold math; **[manual]** rearrange Stage layout + run target-time & duration countdowns.
 
 - **M33 — Reliability: Undo/Redo, Autosave, Backup/Restore & Crash Recovery** *(Pulled into MVP)*
-  - `history-store.ts`: bounded command-pattern **Undo/Redo stack** (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` / `Ctrl+Y` + `Edit` menubar) covering Rich Slide Editor, Template Editor, Quick Edit, Song Arrangement, and Service Playlist mutations *(core `history-store.ts`, `ControlRoot` shortcuts, `TitleBar` `Edit ▸ Undo/Redo`, and `EditMode` template mutations pulled forward alongside `M9` on 2026-12-12; `M33` wires remaining editors/playlists plus Autosave, Backup/Restore, and Crash Recovery)*.
+  - `history-store.ts`: bounded command-pattern **Undo/Redo stack** (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` / `Ctrl+Y` + `Edit` menubar) covering Rich Slide Editor, Template Editor, Quick Edit, Song Arrangement, and all **Service Plan / Playlist modifications** (add item, remove item, drag/button reorder, duplicate item, edit note, rename playlist) *(core `history-store.ts`, `ControlRoot` shortcuts, `TitleBar` `Edit ▸ Undo/Redo`, and `EditMode` template mutations pulled forward alongside `M9` on 2026-12-12; `SlideEditor` wired in `M23`; `M33` wires Service Plan mutations + remaining editors plus Autosave, Backup/Restore, and Crash Recovery)*.
   - Debounced **Autosave** (`settings.autosaveIntervalMs`, default 1500ms); autosave writes go through `infra/json.ts`, whose self-write map keeps the watcher from reloading the app's own saves.
   - `services/backup.ts`: automatic **rotating backup archive** on clean app close (`.zip` of canonical text/JSON only: `songs/`, `presentations/`, `playlists/`, `templates/`, layout folders, `*.json` settings; excludes `media/`, `bibles/`, `library.sqlite`; written to `<appData>/backups/`, retaining `settings.backupKeepN`, default 10) + `File ▸ Backup Library Now…` (with an "Include media" checkbox) and `File ▸ Restore Backup…` modal.
   - **Crash Recovery**: write lightweight `session.recovery.json` on `OutputState`/playlist transitions, cleared on clean exit; on unclean restart, restore open playlist + offer one-click resume of last output state via non-blocking banner.

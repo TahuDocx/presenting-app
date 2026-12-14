@@ -177,9 +177,10 @@ export function ConfidenceRoot({ layoutOverride, locale }: ConfidenceRootProps) 
   const formatted_countdown = stage_countdown
     ? formatStageTimer(stage_countdown, now_epoch_ms)
     : null;
+  const clock_timer = output_state?.timers.find((timer) => timer.kind === 'clock');
   const timer_text = formatted_countdown
     ? formatted_countdown.text
-    : formatLocaleClock(new Date(now_epoch_ms), locale);
+    : formatLocaleClock(new Date(now_epoch_ms), locale, clock_timer?.clockFormat);
   const timer_color = formatted_countdown?.isOverrun ? '#F37676' : '#F59E0B';
 
   const section_badge_color = content?.sectionType

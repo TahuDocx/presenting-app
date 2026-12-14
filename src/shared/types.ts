@@ -698,7 +698,21 @@ export interface StageItem {
   h: number;
   label?: string;
   text?: string;
+  fill?: string;
+  borderColor?: string;
+  radius?: number;
   style?: TextStyle;
+}
+
+export interface StageLayoutCorruptSummary {
+  id: string;
+  fileName: string;
+  message: string;
+}
+
+export interface StageLayoutListResult {
+  layouts: StageLayout[];
+  corrupt: StageLayoutCorruptSummary[];
 }
 
 export interface StageLayout extends SchemaVersioned {
@@ -785,17 +799,28 @@ export interface AudioState {
 
 export type TimerKind = 'countdown' | 'countdownTo' | 'elapsed' | 'clock';
 export type TimerStatus = 'idle' | 'running' | 'paused' | 'done';
+export type TimerOverlayPosition = 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
+export type ClockFormat = 'auto' | '12h' | '24h';
 
 export interface TimerState {
   id: string;
+  label?: string;
   kind: TimerKind;
   status: TimerStatus;
   startedAtEpochMs?: number;
   targetEpochMs?: number;
+  /** Target wall-clock time string (`"HH:MM"` 24h) for `countdownTo` timers. */
+  targetTimeText?: string;
   durationMs?: number;
   pausedRemainingMs?: number;
   showOnOutput: boolean;
   showOnStage: boolean;
+  allowOverrun?: boolean;
+  /** Optional threshold (ms) for `elapsed` timers: once reached/exceeded, turns red & blinks while running. */
+  elapsedThresholdMs?: number;
+  /** Optional 12h/24h override for `clock` timers (`'auto'` follows OS locale). */
+  clockFormat?: ClockFormat;
+  position?: TimerOverlayPosition;
   endMessage?: string;
 }
 
@@ -854,6 +879,8 @@ export interface OutputState {
   content: SlideContent;
   audio: AudioState;
   template: Template;
+  /** Active Stage Display layout synced one-way from Control to StageRoot (M10). */
+  stageLayout?: StageLayout;
   nextPreview?: SlideContent;
   /** Title of the upcoming service item when `settings.library.crossItemNext === 'nextItem'`. */
   nextItemTitle?: string;

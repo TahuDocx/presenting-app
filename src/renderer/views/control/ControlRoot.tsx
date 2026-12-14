@@ -3,7 +3,6 @@
  * Layer: renderer/views/control  Rank: 6  (composes TitleBar, WorkspaceLayout, PanelRegistry, ToastHost, Modal, and stores)
  * Invariant: Initializes studio settings once on mount, registers all 11 core panels, and wires non-blocking error reporting.
  */
-import IconClock from '@tabler/icons-react/icons/IconClock';
 import IconLock from '@tabler/icons-react/icons/IconLock';
 import IconVolume from '@tabler/icons-react/icons/IconVolume';
 import type { MouseEvent as ReactMouseEvent } from 'react';
@@ -38,7 +37,9 @@ import { ShortcutsModal } from './ShortcutsModal';
 import { SlideEditor } from './SlideEditor';
 import { SlidesPanel } from './SlidesPanel';
 import { SongsTab, SongsTabHeaderActions } from './SongsTab';
+import { StageMode } from './StageMode';
 import { TemplatesTab } from './TemplatesTab';
+import { TimersTab, TimersTabHeaderActions } from './TimersTab';
 import { TitleBar } from './TitleBar';
 import { WorkspaceLayout } from './WorkspaceLayout';
 import { createPanelRegistry } from './panel-registry';
@@ -146,15 +147,8 @@ function buildStudioPanelRegistry(): PanelRegistry {
       id: 'timers',
       title: 'Timers',
       defaultZone: 'bottom-bin',
-      render: () => (
-        <div data-testid="bottom-panel-timers">
-          <EmptyState
-            icon={<IconClock size={24} stroke={1.75} />}
-            title="Timers Bin"
-            description="Countdown, elapsed, and clock anchors connect in M18."
-          />
-        </div>
-      )
+      render: () => <TimersTab />,
+      renderHeaderActions: () => <TimersTabHeaderActions />
     }
   ]);
 }
@@ -368,11 +362,8 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
         </main>
       )}
       {mode === 'stage' && (
-        <main className="studio-mode-shell" data-testid="mode-view-stage">
-          <EmptyState
-            title="Stage Layout Mode"
-            description="Stage display designer arrives in M14."
-          />
+        <main className="studio-mode-shell studio-mode-shell--full" data-testid="mode-view-stage">
+          <StageMode />
         </main>
       )}
 

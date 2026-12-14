@@ -3,7 +3,7 @@
  * Layer: renderer/render  Rank: 1  (imports shared/types and group-colors types only; NEVER imports stores or DOM)
  * Invariant: Timers compute live display time locally from OutputState.timers anchors (zero per-second IPC).
  */
-import type { ServiceItem, SlideContent, TimerState } from '../../shared/types';
+import type { ClockFormat, ServiceItem, SlideContent, TimerState } from '../../shared/types';
 import type { FlatDeckSlide } from './group-colors';
 
 export interface CrossItemNextInput {
@@ -41,20 +41,32 @@ export function detectLocaleUses12Hour(locale?: string): boolean {
 }
 
 /**
- * Format `date` using the OS locale's native 12h/24h convention (`HH:MM:SS` or `hh:mm:ss AM/PM`).
+ * Format `date` using the OS locale's native 12h/24h convention (`'auto'`), or an explicit `'12h'` / `'24h'` override.
  */
-export function formatLocaleClock(date: Date, locale?: string): string {
+export function formatLocaleClock(
+  date: Date,
+  locale?: string,
+  clock_format: ClockFormat = 'auto'
+): string {
+  const hour_cycle =
+    clock_format === '24h' ? 'h23' : clock_format === '12h' ? 'h12' : undefined;
   try {
     return new Intl.DateTimeFormat(locale, {
       hour: '2-digit',
       minute: '2-digit',
-      second: '2-digit'
+      second: '2-digit',
+      ...(hour_cycle ? { hourCycle: hour_cycle } : {})
     }).format(date);
   } catch {
-    const hh = String(date.getHours()).padStart(2, '0');
+    const raw_hours = date.getHours();
     const mm = String(date.getMinutes()).padStart(2, '0');
     const ss = String(date.getSeconds()).padStart(2, '0');
-    return `${hh}:${mm}:${ss}`;
+    if (clock_format === '12h') {
+      const suffix = raw_hours >= 12 ? 'PM' : 'AM';
+      const h12 = raw_hours % 12 || 12;
+      return `${String(h12).padStart(2, '0')}:${mm}:${ss} ${suffix}`;
+    }
+    return `${String(raw_hours).padStart(2, '0')}:${mm}:${ss}`;
   }
 }
 
@@ -109,7 +121,10 @@ export function buildCrossItemNextPreview({
 export function computeTimerDisplayMs(timer: TimerState, now_epoch_ms: number): number {
   if (timer.kind === 'elapsed') {
     if (timer.status === 'running' && timer.startedAtEpochMs !== undefined) {
-      return Math.max(0, (timer.pausedRemainingMs ?? 0) + (now_epoch_ms - timer.startedAtEpochMs));
+      return Math.max(
+        0,
+        (timer.pausedRemainingMs ?? 0) + Math.max(0, now_epoch_ms - timer.startedAtEpochMs)
+      );
     }
     return Math.max(0, timer.pausedRemainingMs ?? timer.durationMs ?? 0);
   }
@@ -144,7 +159,19 @@ export function formatStageTimer(
   }
 
   const raw_ms = computeTimerDisplayMs(timer, now_epoch_ms);
-  const is_overrun = timer.kind !== 'elapsed' && raw_ms < 0;
+  if (timer.kind !== 'elapsed' && raw_ms <= 0 && timer.allowOverrun === false && timer.status === 'running') {
+    if (timer.endMessage?.trim()) {
+      return { text: timer.endMessage.trim(), isOverrun: false, isRunning: false };
+    }
+    return { text: '00:00', isOverrun: false, isRunning: false };
+  }
+  const is_elapsed_over =
+    timer.kind === 'elapsed' &&
+    typeof timer.elapsedThresholdMs === 'number' &&
+    timer.elapsedThresholdMs > 0 &&
+    raw_ms >= timer.elapsedThresholdMs;
+  const is_countdown_over = timer.kind !== 'elapsed' && raw_ms < 0;
+  const is_overrun = is_elapsed_over || is_countdown_over;
   const abs_seconds = Math.floor(Math.abs(raw_ms) / 1000);
   const hours = Math.floor(abs_seconds / 3600);
   const minutes = Math.floor((abs_seconds % 3600) / 60);
@@ -155,7 +182,7 @@ export function formatStageTimer(
       : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 
   return {
-    text: is_overrun ? `-${formatted}` : formatted,
+    text: is_countdown_over ? `-${formatted}` : formatted,
     isOverrun: is_overrun,
     isRunning: timer.status === 'running'
   };

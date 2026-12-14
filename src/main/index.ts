@@ -36,6 +36,7 @@ import { watchLibraryFolder } from './infra/watcher';
 import { createOutputWindowManager } from './infra/output-window';
 import { registerWindowsIpc } from './ipc/windows';
 import { registerSongsIpc } from './ipc/songs';
+import { registerStageLayoutsIpc } from './ipc/stage-layouts';
 import { registerTemplatesIpc } from './ipc/templates';
 import { ensureBundledBibles } from './services/bible';
 import { getRegisteredMediaFilePaths } from './services/media';
@@ -188,6 +189,7 @@ if (!has_single_instance_lock) {
     registerMediaIpc(app_state, onIpcError);
     registerPlaylistsIpc(app_state, onIpcError);
     registerTemplatesIpc(app_state, onIpcError);
+    registerStageLayoutsIpc(app_state, onIpcError);
     registerConfidenceLayoutsIpc(app_state, onIpcError);
     registerFontsIpc(onIpcError);
 

@@ -39,6 +39,8 @@ import type {
   Settings,
   Song,
   SongListResult,
+  StageLayout,
+  StageLayoutListResult,
   Template,
   TemplateListResult,
   UpdateSongPropertiesInput,
@@ -112,6 +114,10 @@ export const IPC_CHANNELS = {
   WINDOWS_SET_CONFIDENCE_DISPLAY: 'windows:setConfidenceDisplay',
   WINDOWS_STATE: 'windows:state',
   CONFIDENCE_LAYOUTS_GET_DEFAULT: 'confidenceLayouts:getDefault',
+  STAGE_LAYOUTS_LIST: 'stageLayouts:list',
+  STAGE_LAYOUTS_SAVE: 'stageLayouts:save',
+  STAGE_LAYOUTS_DUPLICATE: 'stageLayouts:duplicate',
+  STAGE_LAYOUTS_DELETE: 'stageLayouts:delete',
   PLAYLISTS_LIST: 'playlists:list',
   PLAYLISTS_READ: 'playlists:read',
   PLAYLISTS_CREATE: 'playlists:create',
@@ -218,6 +224,10 @@ export interface PresenterBridge {
   setConfidenceDisplay(display_id: string | null): Promise<IpcResult<MachineSettings>>;
   onWindowsState(listener: (state: Partial<WindowsOpenState>) => void): () => void;
   getConfidenceLayout(): Promise<IpcResult<ConfidenceLayout>>;
+  listStageLayouts(): Promise<IpcResult<StageLayoutListResult>>;
+  saveStageLayout(layout: StageLayout): Promise<IpcResult<StageLayout>>;
+  duplicateStageLayout(id: string): Promise<IpcResult<StageLayout>>;
+  deleteStageLayout(id: string): Promise<IpcResult<void>>;
   getPathForFile(file: File): string;
   listPlaylists(): Promise<IpcResult<PlaylistListResult>>;
   readPlaylist(id: string): Promise<IpcResult<ServicePlaylist>>;

@@ -56,6 +56,12 @@ describe('renderer/render/stage-helpers', () => {
 
     const gb_clock = formatLocaleClock(afternoon, 'en-GB');
     expect(gb_clock).toBe('15:05:09');
+
+    // Explicit 12h / 24h override beats locale default (including midnight 00:xx in h23).
+    const midnight = new Date(2026, 11, 13, 0, 5, 9);
+    expect(formatLocaleClock(afternoon, 'en-US', '24h')).toBe('15:05:09');
+    expect(formatLocaleClock(midnight, 'en-US', '24h')).toBe('00:05:09');
+    expect(formatLocaleClock(afternoon, 'en-GB', '12h')).toMatch(/03:05:09\s*pm/i);
   });
 
   it('builds_nextPreview_within_deck_and_honors_crossItemNext_at_deck_end', () => {
@@ -121,11 +127,30 @@ describe('renderer/render/stage-helpers', () => {
       isRunning: true
     });
 
-    // Overrun countdown displays negative sign.
+    // Overrun countdown displays negative sign when allowOverrun is not false.
     expect(formatStageTimer(countdown_running, t0 + 315_000)).toEqual({
       text: '-00:15',
       isOverrun: true,
       isRunning: true
+    });
+
+    // Zero-hold countdown clamps at 00:00 (or endMessage) when allowOverrun === false.
+    expect(
+      formatStageTimer({ ...countdown_running, allowOverrun: false }, t0 + 315_000)
+    ).toEqual({
+      text: '00:00',
+      isOverrun: false,
+      isRunning: false
+    });
+    expect(
+      formatStageTimer(
+        { ...countdown_running, allowOverrun: false, endMessage: 'Service Starting!' },
+        t0 + 315_000
+      )
+    ).toEqual({
+      text: 'Service Starting!',
+      isOverrun: false,
+      isRunning: false
     });
 
     const elapsed_running: TimerState = {
@@ -139,6 +164,22 @@ describe('renderer/render/stage-helpers', () => {
     expect(formatStageTimer(elapsed_running, t0 + 78_000)).toEqual({
       text: '01:18',
       isOverrun: false,
+      isRunning: true
+    });
+
+    // Elapsed timer with threshold flags isOverrun (no minus prefix) once reached.
+    const elapsed_with_limit: TimerState = {
+      ...elapsed_running,
+      elapsedThresholdMs: 60_000
+    };
+    expect(formatStageTimer(elapsed_with_limit, t0 + 59_000)).toEqual({
+      text: '00:59',
+      isOverrun: false,
+      isRunning: true
+    });
+    expect(formatStageTimer(elapsed_with_limit, t0 + 65_000)).toEqual({
+      text: '01:05',
+      isOverrun: true,
       isRunning: true
     });
 

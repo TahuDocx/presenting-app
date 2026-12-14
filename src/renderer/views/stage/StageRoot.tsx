@@ -108,7 +108,10 @@ function renderStageItem(
     left: item.x * STAGE_WIDTH,
     top: item.y * STAGE_HEIGHT,
     width: item.w * STAGE_WIDTH,
-    height: item.h * STAGE_HEIGHT
+    height: item.h * STAGE_HEIGHT,
+    ...(item.fill ? { backgroundColor: item.fill } : {}),
+    ...(item.borderColor ? { border: `2px solid ${item.borderColor}` } : {}),
+    ...(item.radius !== undefined ? { borderRadius: item.radius } : {})
   };
 
   switch (item.kind) {
@@ -286,7 +289,12 @@ function renderStageItem(
     }
 
     case 'clock': {
-      const clock_text = formatLocaleClock(new Date(now_epoch_ms), locale);
+      const clock_timer = output_state?.timers.find((timer) => timer.kind === 'clock');
+      const clock_text = formatLocaleClock(
+        new Date(now_epoch_ms),
+        locale,
+        clock_timer?.clockFormat
+      );
       return (
         <section
           key={item.id}
@@ -308,10 +316,11 @@ function renderStageItem(
             style={{
               fontFamily: '"JetBrains Mono", monospace',
               fontVariantNumeric: 'tabular-nums',
-              fontSize: item.style?.fontSize ?? 78,
+              fontSize: item.style?.fontSize ?? 62,
               fontWeight: 700,
               color: '#FFFFFF',
-              lineHeight: 1.05
+              lineHeight: 1.05,
+              whiteSpace: 'nowrap'
             }}
           >
             {clock_text}
@@ -321,9 +330,12 @@ function renderStageItem(
     }
 
     case 'countdown': {
-      const countdown_timer = output_state?.timers.find(
-        (timer) => (timer.kind === 'countdown' || timer.kind === 'countdownTo') && timer.showOnStage
-      );
+      const stage_countdowns =
+        output_state?.timers.filter(
+          (timer) => (timer.kind === 'countdown' || timer.kind === 'countdownTo') && timer.showOnStage
+        ) ?? [];
+      const countdown_timer =
+        stage_countdowns.find((t) => t.status === 'running') ?? stage_countdowns[0];
       const formatted = formatStageTimer(countdown_timer, now_epoch_ms);
       return (
         <section
@@ -367,30 +379,38 @@ function renderStageItem(
         (timer) => timer.kind === 'elapsed' && timer.showOnStage
       );
       const formatted = formatStageTimer(elapsed_timer, now_epoch_ms);
+      const is_blinking = formatted.isOverrun && formatted.isRunning;
       return (
         <section
           key={item.id}
           data-testid="stage-item-timer"
-          style={{ ...box_style, justifyContent: 'space-between' }}
+          data-overrun={String(formatted.isOverrun)}
+          data-blinking={String(is_blinking)}
+          style={{
+            ...box_style,
+            ...(formatted.isOverrun ? { border: '2px solid #E84B4B' } : {}),
+            justifyContent: 'space-between'
+          }}
         >
           <span
             style={{
               fontSize: 20,
               fontWeight: 700,
               letterSpacing: '0.06em',
-              color: '#81796A',
+              color: formatted.isOverrun ? '#F37676' : '#81796A',
               textTransform: 'uppercase'
             }}
           >
             {item.label ?? 'ELAPSED TIMER'}
           </span>
           <div
+            className={is_blinking ? 'timer-alert-blinking' : undefined}
             style={{
               fontFamily: '"JetBrains Mono", monospace',
               fontVariantNumeric: 'tabular-nums',
               fontSize: item.style?.fontSize ?? 78,
               fontWeight: 700,
-              color: '#29BE60',
+              color: formatted.isOverrun ? '#F37676' : '#29BE60',
               lineHeight: 1.05
             }}
           >
@@ -487,6 +507,7 @@ export function StageRoot({ layout = DEFAULT_STAGE_LAYOUT, locale }: StageRootPr
     let is_active = true;
     const accept = (next_state: OutputState): void => {
       setOutputState((prev) => (prev && prev.rev > next_state.rev ? prev : next_state));
+      setNowEpochMs(Date.now());
     };
     const unsubscribe = subscribeOutputState(accept);
     void fetchOutputState().then((mirror) => {
@@ -536,6 +557,8 @@ export function StageRoot({ layout = DEFAULT_STAGE_LAYOUT, locale }: StageRootPr
     };
   }, []);
 
+  const active_layout = output_state?.stageLayout ?? layout;
+
   return (
     <div ref={container_ref} data-testid="stage-root" style={ROOT_STYLE}>
       <div
@@ -559,7 +582,9 @@ export function StageRoot({ layout = DEFAULT_STAGE_LAYOUT, locale }: StageRootPr
             backgroundColor: '#000000'
           }}
         >
-          {layout.items.map((item) => renderStageItem(item, output_state, now_epoch_ms, locale))}
+          {active_layout.items.map((item) =>
+            renderStageItem(item, output_state, now_epoch_ms, locale)
+          )}
         </div>
       </div>
     </div>
