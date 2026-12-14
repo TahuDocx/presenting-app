@@ -2027,3 +2027,19 @@ rst.
 - **Why the Gap:** Requires physical clicker hardware or explicit operator waiver/deferral at Phase 3 Gate Review.
 - **Positives / What Went Well:** Entire Phase 2 (`M7`, `M9`, `M9.1`, `M11`, `M8`, `M8.1`, `M23.2`, `M23`, `M10`, `M33`) landed cleanly with `261` renderer + `102` main Vitest + `30/30` Electron E2E green.
 - **Next Steps:** Run Phase 3 Gate Review (resolving `M11-3` first per Phase Gate Rule step 0) before starting `M18`.
+
+
+### 2026-12-14 14:33 +07:00 — Record `M11-3` Hardware Clicker Sign-Off & Close Phase 2
+- **Date & Time:** 2026-12-14 14:33 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M11-3` Presenter Clicker Rejection manual verification & Phase 2 completion
+- **Problem / Request:** Operator verified physical wireless presenter clicker (`M11-3`), checked `[x]` in `TEST_CASES.md`, and directed committing it.
+- **Goal:** Sync `TEST_CASES.md` and `STATUS.md` to reflect 100% Phase 2 manual sign-off and commit locally.
+- **Details:**
+  - Synced `docs/tracking/TEST_CASES.md` (`Last run` + Phase 2 `Not Built Yet: none`, keeping operator's `[x] M11-3`) and `docs/tracking/STATUS.md` (`M11-1`..`M11-3` signed off; Phase 2 100% complete).
+  - Committed locally on `main` (`docs(M11): record M11-3 clicker sign-off and complete phase 2`).
+  - **Files touched:** `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** None across Phase 0, Phase 1, or Phase 2.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** Zero unchecked `[manual]` items remain before Phase 3 Gate Review.
+- **Next Steps:** Run Phase 3 Gate Review (`M18`–`M19` first) when directed.

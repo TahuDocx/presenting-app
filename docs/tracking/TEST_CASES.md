@@ -11,7 +11,7 @@ Legend:
 - 🔲 **Manual — operator runs & checks** (never pre-checked by an agent!)
 - ⬜ **Not built yet**
 
-Last run: *2026-12-14 — `typecheck` (node + web), `lint`, `check:deps` (154 files, 0 cycles), `build` green; `261` renderer Vitest + `102` main Vitest + `30` Electron E2E passing (`M0`–`M10`, `M23.2`, `M23`, `M33` complete & signed off; `M11` `M11-3` hardware clicker check pending for Phase 3 Gate).*
+Last run: *2026-12-14 — `typecheck` (node + web), `lint`, `check:deps` (154 files, 0 cycles), `build` green; `261` renderer Vitest + `102` main Vitest + `30` Electron E2E passing (Phase 0, Phase 1, and Phase 2 `M0`–`M11`, `M23.2`, `M23`, `M33` 100% automated & manual checks signed off).*
 
 ---
 
@@ -214,7 +214,7 @@ Last run: *2026-12-14 — `typecheck` (node + web), `lint`, `check:deps` (154 fi
 ### M11 — Quick-Edit, Song Arrangements, Settings Modal & Library Lock `[manual]`
 - [x] **M11-1** In `npm run dev`: open `Quick Edit Lyrics…` (from `SlidesPanel` `Quick Edit` button or Song/Slide `<ContextMenu>`), edit lyrics & click `Format Lyrics` (`serializeLyrics`), save and verify `Ctrl/Cmd+Z` undoes it cleanly; in `Inspector ▸ Groups`, reorder/repeat sections via `Arrangement` chips (`+ Chorus`, move left/right, drag, `Reset Order`) and confirm jump pills & slides expand in order; open `Edit` mode and pick both a bundled and an installed OS system font in `FontPicker`.
 - [x] **M11-2** Open `File ▸ Settings…` (`Ctrl/Cmd+,`): inspect all 9 tabs (`General · Display / Output · Media · Bible · Audio · Remote · Reliability · Shortcuts · Presenter Clicker`) with machine vs portable scope badge/footer, relocate `Library Folder` via `Change Folder…`, test `library.lock` read-only banner + `Override Lock` by seeding a `library.lock` file before launch, and drag a Media card onto a song slide card (plus `Set/Clear Slide Background` context menu) then present it with `Background Priority` set to `slide` vs `media`.
-- [ ] **M11-3** In `Settings ▸ Presenter Clicker`: plug in a real wireless presenter clicker, click `Detect Clicker Keys`, press its buttons (check conflict warnings if it overlaps `shortcuts.json`), toggle `Ignore Presenter Clicker Keys` ON, save, then press the clicker during a live song — confirm nothing advances and the TitleBar `"Clicker ignored"` indicator flashes.
+- [x] **M11-3** In `Settings ▸ Presenter Clicker`: plug in a real wireless presenter clicker, click `Detect Clicker Keys`, press its buttons (check conflict warnings if it overlaps `shortcuts.json`), toggle `Ignore Presenter Clicker Keys` ON, save, then press the clicker during a live song — confirm nothing advances and the TitleBar `"Clicker ignored"` indicator flashes.
 
 ### M8 — Stage Display Window `[manual]`
 - [x] **M8-1** Press `F3` (or click `Stage` in the TitleBar) in `npm run dev`: on a multi-monitor setup confirm Stage Display opens fullscreen on the next free non-primary display without displacing Audience Output (on single-monitor setups, confirm it opens as a movable 16:9 window cascaded from Output); present slides and confirm Current (amber border, slide counter, section badge), Next, OS-locale 12h/24h Clock, Countdown, Elapsed Timer, and Speaker Cue bar match FigCraft `#4051` and update live without stealing Control focus.
@@ -241,6 +241,6 @@ Last run: *2026-12-14 — `typecheck` (node + web), `lint`, `check:deps` (154 fi
 ## ⬜ Not Built Yet
 
 - **Phase 1**: none (complete; all automated and manual checks confirmed).
-- **Phase 2 (MVP)**: complete (`M7`–`M11`, `M23.2`, `M23`, `M33` built & verified; only `M11-3` physical wireless clicker manual check remains for Phase 3 Gate).
+- **Phase 2 (MVP)**: none (complete; all automated, E2E, and manual checks `M7`–`M11`, `M23.2`, `M23`, `M33` signed off).
 - **Phase 3 (MVP)**: `M18–M19` (LAN Wireless Phone Remote), `M12` (Multi-screen output), `M13` (Countdown overlay), `M14` (Running-message ticker), `M15` (SQLite FTS5 Search), `M33.4` (Portable Machine Transfer, Cloud-Sync Relative Paths & Service Bundles), `M42` (Windows + macOS + Linux packaging & verification).
 - **Post-MVP (Phases 4–10)**: `M16–M17.2`, `M20–M22`, `M23.1`, `M24–M32.1`, `M33.1–M41`, `M43–M44` (including `M38.2` OBS/Adobe-style dockable & floating workspace panels).
