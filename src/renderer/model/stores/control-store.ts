@@ -58,7 +58,8 @@ import {
   DEFAULT_STAGE_LAYOUT,
   DEFAULT_TEMPLATE,
   resolveEmptyBackground,
-  resolveLogoMedia
+  resolveLogoMedia,
+  resolveMediaLoop
 } from '../../../shared/types';
 import {
   applyArrowPresetToShortcuts,
@@ -92,6 +93,7 @@ import {
   removeMediaViaIpc,
   revealMediaInFolder,
   setMediaCollectionsViaIpc,
+  setMediaLoopViaIpc,
   transcodeMediaViaIpc
 } from '../data/media';
 import {
@@ -401,6 +403,7 @@ export interface ControlStoreState {
   cancelMediaTranscode: (media_id: string) => Promise<void>;
   createMediaCollection: (name: string) => Promise<void>;
   setMediaItemCollections: (media_id: string, collections: string[]) => Promise<void>;
+  setMediaItemLoop: (media_id: string, loop: boolean) => Promise<void>;
   revealMedia: (media_id: string) => Promise<void>;
   removeMedia: (media_id: string) => Promise<void>;
   setMediaActiveCollection: (collection: string) => void;
@@ -1533,6 +1536,39 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }));
   },
 
+  setMediaItemLoop: async (media_id, loop) => {
+    const res = await setMediaLoopViaIpc(media_id, loop);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to update media loop');
+      return;
+    }
+    const updated_item = res.data.items.find((item) => item.id === media_id);
+    set({
+      mediaItems: res.data.items,
+      mediaCollections: res.data.collections,
+      mediaFolder: res.data.mediaFolder,
+      statusMessage: updated_item
+        ? `${loop ? 'Loop enabled' : 'Loop disabled'}: ${updated_item.name}`
+        : loop
+          ? 'Loop enabled'
+          : 'Loop disabled'
+    });
+    if (!updated_item) {
+      return;
+    }
+    const output_store = useOutputStore.getState();
+    const { background, audio } = output_store.outputState;
+    if (
+      updated_item.kind === 'video' &&
+      background?.kind === 'video' &&
+      background.src === updated_item.mediaUrl
+    ) {
+      output_store.setOutput({ background: { ...background, loop } });
+    } else if (updated_item.kind === 'audio' && audio.src === updated_item.mediaUrl) {
+      output_store.setOutput({ audio: { ...audio, loop } });
+    }
+  },
+
   setMediaActiveCollection: (collection) => {
     set({ mediaActiveCollection: collection });
   },
@@ -1565,7 +1601,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
         src: item.mediaUrl,
         fit: 'cover',
         muted: true,
-        loop: true
+        loop: resolveMediaLoop(item)
       },
       options
     );
@@ -1583,7 +1619,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       audio: {
         src: item.mediaUrl,
         status: is_same_playing ? 'paused' : 'playing',
-        volume: prev_audio.volume
+        volume: prev_audio.volume,
+        loop: resolveMediaLoop(item)
       },
       cleared: {
         ...useOutputStore.getState().outputState.cleared,

@@ -266,6 +266,17 @@ function installM5Mocks(options?: { initialPlaylists?: ServicePlaylist[]; machin
     };
     return { ok: true, data: media_snapshot };
   });
+  const setMediaLoop = vi.fn(
+    async (media_id: string, loop: boolean): Promise<IpcResult<MediaLibrarySnapshot>> => {
+      media_snapshot = {
+        ...media_snapshot,
+        items: media_snapshot.items.map((item) =>
+          item.id === media_id ? { ...item, loop } : item
+        )
+      };
+      return { ok: true, data: media_snapshot };
+    }
+  );
   const revealMedia = vi.fn(async () => ({ ok: true as const, data: undefined }));
 
   const createPlaylist = vi.fn(
@@ -372,6 +383,7 @@ function installM5Mocks(options?: { initialPlaylists?: ServicePlaylist[]; machin
       return { ok: true as const, data: media_snapshot };
     }),
     setMediaCollections: vi.fn(async () => ({ ok: true as const, data: media_snapshot })),
+    setMediaLoop,
     revealMedia,
     removeMedia,
     getPathForFile: vi.fn((file: File) => `C:/Dropped/${file.name}`),
@@ -396,6 +408,7 @@ function installM5Mocks(options?: { initialPlaylists?: ServicePlaylist[]; machin
     copyMediaToFolder,
     transcodeMedia,
     removeMedia,
+    setMediaLoop,
     revealMedia,
     createPlaylist,
     savePlaylist,
@@ -856,5 +869,49 @@ describe('M5 MediaTab & ServicePanel', () => {
         initial_width + 16
       );
     });
+  });
+
+  it('toggles_loop_playback_from_media_right_click_menu_and_updates_live_video_and_audio', async () => {
+    const mocks = installM5Mocks();
+    const user = userEvent.setup();
+    await useControlStore.getState().loadMedia();
+    render(<MediaTab />);
+
+    // Present video live (defaults to loop: true), then right-click -> toggle Loop Playback off.
+    const video_card = screen.getByTestId('media-card-med-video-1');
+    await user.dblClick(video_card);
+    expect(useOutputStore.getState().outputState.background?.loop).toBe(true);
+
+    fireEvent.contextMenu(video_card);
+    const video_loop_item = await screen.findByRole('menuitemcheckbox', { name: 'Loop Playback' });
+    expect(video_loop_item).toHaveAttribute('aria-checked', 'true');
+    await user.click(video_loop_item);
+
+    await waitFor(() => {
+      expect(mocks.setMediaLoop).toHaveBeenCalledWith('med-video-1', false);
+      expect(useOutputStore.getState().outputState.background?.loop).toBe(false);
+    });
+
+    // Audio defaults to loop: false; right-click -> toggle Loop Playback on updates live audio.
+    const audio_card = screen.getByTestId('media-card-med-audio-1');
+    await user.dblClick(audio_card);
+    expect(useOutputStore.getState().outputState.audio.loop).toBe(false);
+
+    fireEvent.contextMenu(audio_card);
+    const audio_loop_item = await screen.findByRole('menuitemcheckbox', { name: 'Loop Playback' });
+    expect(audio_loop_item).toHaveAttribute('aria-checked', 'false');
+    await user.click(audio_loop_item);
+
+    await waitFor(() => {
+      expect(mocks.setMediaLoop).toHaveBeenCalledWith('med-audio-1', true);
+      expect(useOutputStore.getState().outputState.audio.loop).toBe(true);
+    });
+
+    // Images are static stills -> no Loop Playback entry in right-click menu.
+    await useControlStore.getState().importMediaPaths(['C:/Library/media/still.png']);
+    const img_card = await screen.findByTestId('media-card-imported-0');
+    fireEvent.contextMenu(img_card);
+    await screen.findByRole('menuitem', { name: 'Set as Background' });
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Loop Playback' })).toBeNull();
   });
 });

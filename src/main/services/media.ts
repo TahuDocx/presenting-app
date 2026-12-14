@@ -376,6 +376,7 @@ export async function transcodeMediaItem(
     container: probed.container,
     codecStatus: probed.codecStatus,
     codecWarning: probed.codecWarning,
+    ...(source.loop !== undefined ? { loop: source.loop } : {}),
     addedAt: new Date().toISOString()
   };
 
@@ -442,6 +443,27 @@ export async function setMediaItemCollections(
     }
   }
   target.collections = cleaned;
+  await writeJsonAtomic(paths.mediaFile, library);
+  return buildMediaSnapshot(library, media_folder);
+}
+
+/**
+ * Persist a media item's playback loop preference (`true` / `false`) in `media.json`.
+ * Side effect: atomically persists `media.json`.
+ */
+export async function setMediaItemLoop(
+  paths: DataPaths,
+  media_id: string,
+  loop: boolean,
+  media_folder_setting: string | null | undefined
+): Promise<MediaLibrarySnapshot> {
+  const media_folder = resolveEffectiveMediaFolder(paths, media_folder_setting);
+  const library = await loadMediaFile(paths);
+  const target = library.items.find((item) => item.id === media_id);
+  if (!target) {
+    throw new AppFailure(createAppError('NOT_FOUND', `Media item not found: "${media_id}"`));
+  }
+  target.loop = Boolean(loop);
   await writeJsonAtomic(paths.mediaFile, library);
   return buildMediaSnapshot(library, media_folder);
 }

@@ -17,6 +17,7 @@ import {
   listMedia,
   removeMediaItem,
   setMediaItemCollections,
+  setMediaItemLoop,
   transcodeMediaItem
 } from '../services/media';
 
@@ -181,6 +182,19 @@ export function registerMediaIpc(
         );
         return syncAllowListedPaths(app_state, snapshot);
       }, on_error)
+  );
+
+  ipcMain.handle(IPC_CHANNELS.MEDIA_SET_LOOP, (_event, media_id: string, loop: boolean) =>
+    handleIpc<MediaLibrarySnapshot>(async () => {
+      assertLibraryWritable(app_state);
+      const snapshot = await setMediaItemLoop(
+        app_state.paths,
+        media_id,
+        Boolean(loop),
+        app_state.settings.library.mediaFolder
+      );
+      return syncAllowListedPaths(app_state, snapshot);
+    }, on_error)
   );
 
   ipcMain.handle(IPC_CHANNELS.MEDIA_REVEAL, (_event, media_id: string) =>

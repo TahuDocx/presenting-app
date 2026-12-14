@@ -141,6 +141,8 @@ const bridge: PresenterBridge = {
     ipcRenderer.invoke(IPC_CHANNELS.MEDIA_CREATE_COLLECTION, name),
   setMediaCollections: (media_id: string, collections: string[]) =>
     ipcRenderer.invoke(IPC_CHANNELS.MEDIA_SET_COLLECTIONS, media_id, collections),
+  setMediaLoop: (media_id: string, loop: boolean) =>
+    ipcRenderer.invoke(IPC_CHANNELS.MEDIA_SET_LOOP, media_id, loop),
   revealMedia: (media_id: string) => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_REVEAL, media_id),
   removeMedia: (media_id: string) => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_REMOVE, media_id),
   onMediaTranscodeProgress: (listener: (progress: MediaTranscodeProgress) => void) => {

@@ -17,6 +17,7 @@ import IconVideo from '@tabler/icons-react/icons/IconVideo';
 import IconX from '@tabler/icons-react/icons/IconX';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, FormEvent, KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { resolveMediaLoop } from '../../../shared/types';
 import type { MediaItem } from '../../../shared/types';
 import { computeMediaPreviewWidth } from '../../lib/resize';
 import {
@@ -70,6 +71,7 @@ function renderMediaPreviewStrip(
         <audio
           ref={audio_ref}
           src={item.mediaUrl}
+          loop={resolveMediaLoop(item)}
           onTimeUpdate={(e) => on_time_update(e.currentTarget.currentTime)}
           onLoadedMetadata={(e) => {
             if (Number.isFinite(e.currentTarget.duration)) {
@@ -123,6 +125,7 @@ function renderMediaPreviewStrip(
         ref={video_ref}
         src={item.mediaUrl}
         muted
+        loop={resolveMediaLoop(item)}
         playsInline
         preload="metadata"
         className="studio-media-preview-el"
@@ -243,6 +246,7 @@ export function MediaTab() {
   const cancelMediaTranscode = useControlStore((s) => s.cancelMediaTranscode);
   const createMediaCollection = useControlStore((s) => s.createMediaCollection);
   const setMediaItemCollections = useControlStore((s) => s.setMediaItemCollections);
+  const setMediaItemLoop = useControlStore((s) => s.setMediaItemLoop);
   const revealMedia = useControlStore((s) => s.revealMedia);
   const removeMedia = useControlStore((s) => s.removeMedia);
   const requestDangerConfirm = useControlStore((s) => s.requestDangerConfirm);
@@ -502,6 +506,18 @@ export function MediaTab() {
       });
     }
 
+    if (item.kind === 'video' || item.kind === 'audio') {
+      entries.push({
+        type: 'checkbox',
+        id: `media-loop-${item.id}`,
+        label: 'Loop Playback',
+        checked: resolveMediaLoop(item),
+        onCheckedChange: (checked) => {
+          void setMediaItemLoop(item.id, checked);
+        }
+      });
+    }
+
     if (item.isOutsideMediaFolder) {
       entries.push({
         id: `media-copy-in-${item.id}`,
@@ -717,14 +733,19 @@ export function MediaTab() {
                     ? live_audio.src === item.mediaUrl && live_audio.status === 'playing'
                     : live_background_src === item.mediaUrl;
                 const is_preview = preview_media_id === item.id && !is_live;
+                const is_looping = resolveMediaLoop(item);
                 const type_label =
                   item.kind === 'image'
                     ? 'IMG'
                     : item.kind === 'audio'
-                      ? 'AUD'
+                      ? is_looping
+                        ? 'AUD · LOOP'
+                        : 'AUD'
                       : item.codecStatus === 'needs-transcode'
                         ? (item.name.split('.').pop()?.toUpperCase() ?? 'VID')
-                        : 'LOOP';
+                        : is_looping
+                          ? 'LOOP'
+                          : 'VID';
                 const meta_right = job
                   ? `${job.percent}%`
                   : item.kind === 'image'
@@ -883,7 +904,12 @@ export function MediaTab() {
                       preview_item.kind.toUpperCase(),
                     preview_item.kind === 'image'
                       ? formatMediaResolution(preview_item.width, preview_item.height)
-                      : formatMediaDuration(preview_item.durationSec)
+                      : formatMediaDuration(preview_item.durationSec),
+                    preview_item.kind === 'image'
+                      ? ''
+                      : resolveMediaLoop(preview_item)
+                        ? 'Loop'
+                        : 'Once'
                   ]
                     .filter(Boolean)
                     .join(' · ')}

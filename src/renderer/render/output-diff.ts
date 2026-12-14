@@ -43,13 +43,8 @@ function areBackgroundsEqual(a: BackgroundSpec | null, b: BackgroundSpec | null)
   if (a === null || b === null) {
     return false;
   }
-  return (
-    a.kind === b.kind &&
-    a.src === b.src &&
-    a.fit === b.fit &&
-    a.muted === b.muted &&
-    a.loop === b.loop
-  );
+  // Loop updates apply live in-place on the existing <video> element without triggering a background fade/restart.
+  return a.kind === b.kind && a.src === b.src && a.fit === b.fit && a.muted === b.muted;
 }
 
 function areTextStylesEqual(a: TextStyle, b: TextStyle): boolean {

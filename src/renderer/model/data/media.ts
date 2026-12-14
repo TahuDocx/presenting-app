@@ -198,6 +198,24 @@ export async function setMediaCollectionsViaIpc(
 }
 
 /**
+ * Persist whether a video or audio media item loops during playback.
+ */
+export async function setMediaLoopViaIpc(
+  media_id: string,
+  loop: boolean
+): Promise<IpcResult<MediaLibrarySnapshot>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.setMediaLoop) {
+    return unavailableResult('Media loop bridge is not available.');
+  }
+  try {
+    return await bridge.setMediaLoop(media_id, loop);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, 'Failed to update media loop setting') };
+  }
+}
+
+/**
  * Reveal a referenced media file in the host file manager.
  */
 export async function revealMediaInFolder(media_id: string): Promise<IpcResult<void>> {

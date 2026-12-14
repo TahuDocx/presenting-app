@@ -3,6 +3,7 @@
  * Layer: renderer/views/control  Rank: 5  (composes SlidesGrid, views/ui/*, control-store, and output-store)
  * Invariant: Footer always renders [data-testid="last-shortcut"] for M0/M1 keyboard diagnostic verification.
  */
+import { resolveMediaLoop } from '../../../shared/types';
 import { useControlStore } from '../../model/stores/control-store';
 import { useOutputStore } from '../../model/stores/output-store';
 import {
@@ -221,7 +222,9 @@ export function SlidesPanel() {
                     kind: media_item.kind === 'video' ? 'video' : 'image',
                     src: media_item.mediaUrl,
                     fit: 'cover',
-                    ...(media_item.kind === 'video' ? { muted: true, loop: true } : {})
+                    ...(media_item.kind === 'video'
+                      ? { muted: true, loop: resolveMediaLoop(media_item) }
+                      : {})
                   })
               : undefined
           }

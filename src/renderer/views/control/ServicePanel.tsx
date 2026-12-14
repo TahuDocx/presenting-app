@@ -13,6 +13,7 @@ import IconPlus from '@tabler/icons-react/icons/IconPlus';
 import IconTrash from '@tabler/icons-react/icons/IconTrash';
 import { useState } from 'react';
 import type { DragEvent, FormEvent, KeyboardEvent } from 'react';
+import { resolveMediaLoop } from '../../../shared/types';
 import type { ServiceItem, ServiceItemKind } from '../../../shared/types';
 import {
   clearServiceDragPayload,
@@ -72,6 +73,8 @@ export function ServicePanel() {
   const updateServiceItemNote = useControlStore((s) => s.updateServiceItemNote);
   const removeServiceItem = useControlStore((s) => s.removeServiceItem);
   const requestDangerConfirm = useControlStore((s) => s.requestDangerConfirm);
+  const media_items = useControlStore((s) => s.mediaItems);
+  const setMediaItemLoop = useControlStore((s) => s.setMediaItemLoop);
   const addSongToService = useControlStore((s) => s.addSongToService);
   const addPresentationToService = useControlStore((s) => s.addPresentationToService);
   const addMediaToService = useControlStore((s) => s.addMediaToService);
@@ -318,62 +321,86 @@ export function ServicePanel() {
     resetDragState();
   };
 
-  const buildItemContextMenu = (item: ServiceItem, index: number): ContextMenuEntry[] => [
-    {
-      id: `svc-present-${item.id}`,
-      label: 'Present',
-      icon: <IconPlayerPlay size={14} stroke={2} />,
-      disabled: item.kind === 'note',
-      onSelect: () => {
-        void selectServiceItem(item.id, { presentFirst: true });
+  const buildItemContextMenu = (item: ServiceItem, index: number): ContextMenuEntry[] => {
+    const matched_media =
+      item.kind === 'media' || item.kind === 'audio'
+        ? media_items.find(
+            (entry) =>
+              (item.mediaId && entry.id === item.mediaId) ||
+              (item.mediaSrc && entry.mediaUrl === item.mediaSrc)
+          )
+        : undefined;
+    const entries: ContextMenuEntry[] = [
+      {
+        id: `svc-present-${item.id}`,
+        label: 'Present',
+        icon: <IconPlayerPlay size={14} stroke={2} />,
+        disabled: item.kind === 'note',
+        onSelect: () => {
+          void selectServiceItem(item.id, { presentFirst: true });
+        }
       }
-    },
-    {
-      id: `svc-note-${item.id}`,
-      label: 'Edit Note…',
-      icon: <IconEdit size={14} stroke={2} />,
-      onSelect: () => {
-        setEditingNoteItem(item);
-        setEditingNoteText(item.note ?? '');
-      }
-    },
-    {
-      id: `svc-up-${item.id}`,
-      label: 'Move Up',
-      icon: <IconArrowUp size={14} stroke={2} />,
-      disabled: index === 0,
-      onSelect: () => {
-        void moveServiceItem(item.id, 'up');
-      }
-    },
-    {
-      id: `svc-down-${item.id}`,
-      label: 'Move Down',
-      icon: <IconArrowDown size={14} stroke={2} />,
-      disabled: index >= items.length - 1,
-      onSelect: () => {
-        void moveServiceItem(item.id, 'down');
-      }
-    },
-    {
-      id: `svc-dup-${item.id}`,
-      label: 'Duplicate Item',
-      icon: <IconCopy size={14} stroke={2} />,
-      onSelect: () => {
-        void duplicateServiceItem(item.id);
-      }
-    },
-    { type: 'separator', id: `svc-sep-${item.id}` },
-    {
-      id: `svc-remove-${item.id}`,
-      label: 'Remove from Service',
-      icon: <IconTrash size={14} stroke={2} />,
-      danger: true,
-      onSelect: () => {
-        void removeServiceItem(item.id);
-      }
+    ];
+    if (matched_media && (matched_media.kind === 'video' || matched_media.kind === 'audio')) {
+      entries.push({
+        type: 'checkbox',
+        id: `svc-loop-${item.id}`,
+        label: 'Loop Playback',
+        checked: resolveMediaLoop(matched_media),
+        onCheckedChange: (checked) => {
+          void setMediaItemLoop(matched_media.id, checked);
+        }
+      });
     }
-  ];
+    entries.push(
+      {
+        id: `svc-note-${item.id}`,
+        label: 'Edit Note…',
+        icon: <IconEdit size={14} stroke={2} />,
+        onSelect: () => {
+          setEditingNoteItem(item);
+          setEditingNoteText(item.note ?? '');
+        }
+      },
+      {
+        id: `svc-up-${item.id}`,
+        label: 'Move Up',
+        icon: <IconArrowUp size={14} stroke={2} />,
+        disabled: index === 0,
+        onSelect: () => {
+          void moveServiceItem(item.id, 'up');
+        }
+      },
+      {
+        id: `svc-down-${item.id}`,
+        label: 'Move Down',
+        icon: <IconArrowDown size={14} stroke={2} />,
+        disabled: index >= items.length - 1,
+        onSelect: () => {
+          void moveServiceItem(item.id, 'down');
+        }
+      },
+      {
+        id: `svc-dup-${item.id}`,
+        label: 'Duplicate Item',
+        icon: <IconCopy size={14} stroke={2} />,
+        onSelect: () => {
+          void duplicateServiceItem(item.id);
+        }
+      },
+      { type: 'separator', id: `svc-sep-${item.id}` },
+      {
+        id: `svc-remove-${item.id}`,
+        label: 'Remove from Service',
+        icon: <IconTrash size={14} stroke={2} />,
+        danger: true,
+        onSelect: () => {
+          void removeServiceItem(item.id);
+        }
+      }
+    );
+    return entries;
+  };
 
   const renderBody = () => {
     if (!active_playlist) {

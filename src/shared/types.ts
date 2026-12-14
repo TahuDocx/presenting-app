@@ -411,7 +411,22 @@ export interface MediaRecord {
   container?: string;
   codecStatus: MediaCodecStatus;
   codecWarning?: string;
+  /** Per-media loop preference persisted in media.json (video defaults to true; audio defaults to false). */
+  loop?: boolean;
   addedAt: string;
+}
+
+/**
+ * Resolve effective playback loop setting for a media item (video defaults to true; audio defaults to false; image never loops).
+ */
+export function resolveMediaLoop(media: Pick<MediaRecord, 'kind' | 'loop'>): boolean {
+  if (media.kind === 'video') {
+    return media.loop !== false;
+  }
+  if (media.kind === 'audio') {
+    return Boolean(media.loop);
+  }
+  return false;
 }
 
 export interface MediaItem extends MediaRecord {
@@ -795,6 +810,7 @@ export interface AudioState {
   src: string | null;
   status: 'idle' | 'playing' | 'paused';
   volume: number;
+  loop?: boolean;
 }
 
 export type TimerKind = 'countdown' | 'countdownTo' | 'elapsed' | 'clock';

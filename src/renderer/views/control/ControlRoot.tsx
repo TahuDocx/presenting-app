@@ -312,6 +312,7 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       return;
     }
     audio_el.volume = Math.min(1, Math.max(0, audio_state.volume));
+    audio_el.loop = Boolean(audio_state.loop);
     const current_src = audio_el.getAttribute('src');
     if (!audio_state.src || audio_state.status === 'idle') {
       if (current_src) {
@@ -331,7 +332,7 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
     } else if (!audio_el.paused) {
       audio_el.pause();
     }
-  }, [audio_state.src, audio_state.status, audio_state.volume]);
+  }, [audio_state.src, audio_state.status, audio_state.volume, audio_state.loop]);
 
   useEffect(() => {
     useControlStore.getState().setLastShortcut(lastShortcut);
@@ -508,7 +509,19 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       )}
 
       <ToastHost toasts={toasts} onDismiss={dismissToast} />
-      <audio ref={audio_host_ref} data-testid="control-audio-host" style={{ display: 'none' }} />
+      <audio
+        ref={audio_host_ref}
+        data-testid="control-audio-host"
+        style={{ display: 'none' }}
+        onEnded={() => {
+          const current_audio = useOutputStore.getState().outputState.audio;
+          if (!current_audio.loop && current_audio.status === 'playing') {
+            useOutputStore.getState().setOutput({
+              audio: { ...current_audio, status: 'idle' }
+            });
+          }
+        }}
+      />
       <ShortcutsModal />
       <QuickEditModal />
       <NewPresentationModal />

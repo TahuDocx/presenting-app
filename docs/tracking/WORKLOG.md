@@ -2364,3 +2364,38 @@ rst.
 - **Why the Gap:** N/A
 - **Positives / What Went Well:** Clean verification cycle with zero regressions across 416 unit tests and 34 E2E tests.
 - **Next Steps:** Implement per-media loop toggle in media right-click `<ContextMenu>`.
+
+
+### 2026-12-14 19:10 +07:00 — Per-Media Loop Playback Toggle in Right-Click Context Menu
+- **Date & Time:** 2026-12-14 19:10 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** Per-media `Loop Playback` checkbox in `MediaTab` and `ServicePanel` right-click `<ContextMenu>`
+- **Problem / Request:** User requested a right-click option on media items to choose whether a media item loops or plays once.
+- **Goal:** Persist per-media `loop` preference in `media.json` (video default `true`, audio default `false`, images excluded), expose `Loop Playback` checkbox in `MediaTab` & `ServicePanel` right-click menus, and update live playing video/audio seamlessly without restarting.
+- **Details:**
+  - Added optional `loop?: boolean` on `MediaRecord` and `AudioState`, plus pure `resolveMediaLoop` helper (`src/shared/types.ts`).
+  - Added `setMediaItemLoop` in `src/main/services/media.ts` (and preserved `loop` across `transcodeMediaItem`), `media:setLoop` IPC (`src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/ipc/media.ts`), and `setMediaLoopViaIpc` (`src/renderer/model/data/media.ts`).
+  - Updated `src/renderer/render/output-diff.ts` (`areBackgroundsEqual`) so live `loop` changes update `<video loop>` in-place without triggering a background fade or restarting from `0:00`.
+  - Wired `setMediaItemLoop`, `presentMediaBackground`, `playMediaAudio` (`control-store.ts`), `<audio loop>` + `onEnded` idle reset (`ControlRoot.tsx`), per-slide background drops (`SlidesPanel.tsx`), and `Loop Playback` checkbox + `LOOP`/`VID`/`AUD · LOOP` badges + preview `loop` binding (`MediaTab.tsx`, `ServicePanel.tsx`).
+  - Added TDD unit/component tests (`tests/main/services/media.test.ts`, `tests/renderer/views/media-playlists.test.tsx`); verified `typecheck`, `lint`, `check:deps` (167 files, 0 cycles), `297` renderer + `121` main Vitest, `build`, and `m5-media-playlists.spec.ts` E2E.
+  - **Files touched:** `src/shared/types.ts`, `src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/services/media.ts`, `src/main/ipc/media.ts`, `src/renderer/render/output-diff.ts`, `src/renderer/model/data/media.ts`, `src/renderer/model/stores/control-store.ts`, `src/renderer/views/control/ControlRoot.tsx`, `src/renderer/views/control/MediaTab.tsx`, `src/renderer/views/control/ServicePanel.tsx`, `src/renderer/views/control/SlidesPanel.tsx`, `tests/main/services/media.test.ts`, `tests/renderer/views/media-playlists.test.tsx`, `docs/tracking/TEST_CASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `[manual]` `M5-4` pending user verification; changes uncommitted pending `"done"`.
+- **Why the Gap:** Manual operator sign-off precedes committing.
+- **Positives / What Went Well:** Dropping `loop` from `areBackgroundsEqual` lets operators toggle looping mid-video on air with zero flicker or restart.
+- **Next Steps:** Operator runs `[manual]` `M5-4` and says `"done"` to commit before `M12`.
+
+
+### 2026-12-15 06:57 +07:00 — Sign Off & Commit Per-Media Loop Playback Toggle (`M5-4`)
+- **Date & Time:** 2026-12-15 06:57 +07:00
+- **Category:** Docs, Chore
+- **Feature / Function:** `M5-4` sign-off, `M33-4` grouping cleanup in `TEST_CASES.md`, and commit
+- **Problem / Request:** User confirmed `M5-4` checked, asked to move `M33-4` into the `M33` section in `TEST_CASES.md`, and commit.
+- **Goal:** Keep manual test groupings accurate and commit the per-media `Loop Playback` toggle cleanly.
+- **Details:**
+  - Marked `M5-4` `[x]` and moved `M33-4` under `### M33` in `docs/tracking/TEST_CASES.md`.
+  - Committed via Conventional Commit (`feat(media): add per-media loop playback toggle in context menus`).
+  - **Files touched:** `docs/tracking/TEST_CASES.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** None.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** Clean sign-off and tidy tracker organization ahead of `M12`.
+- **Next Steps:** Proceed to `M12` (Multi-Screen Audience Outputs) when directed.

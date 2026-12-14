@@ -19,6 +19,7 @@ import {
   listMedia,
   removeMediaItem,
   setMediaItemCollections,
+  setMediaItemLoop,
   transcodeMediaItem
 } from '../../../src/main/services/media';
 
@@ -173,5 +174,29 @@ describe('main/services/media', () => {
     // Corrupt media.json throws CORRUPT_DATA
     await fs.writeFile(data_paths.mediaFile, '{corrupt json', 'utf8');
     await expect(listMedia(data_paths, null)).rejects.toBeInstanceOf(AppFailure);
+  });
+
+  it('persists_per_media_loop_flag_and_rejects_unknown_media_id', async () => {
+    const data_paths = resolveDataPaths(library_dir);
+    const clip_path = path.join(external_dir, 'pad.mp3');
+    await fs.writeFile(clip_path, Buffer.from('ID3'));
+
+    const { imported } = await importMediaFiles(data_paths, [clip_path], null);
+    const item_id = imported[0].id;
+    expect(imported[0].loop).toBeUndefined();
+
+    const looped = await setMediaItemLoop(data_paths, item_id, true, null);
+    expect(looped.items.find((item) => item.id === item_id)?.loop).toBe(true);
+
+    const unlooped = await setMediaItemLoop(data_paths, item_id, false, null);
+    expect(unlooped.items.find((item) => item.id === item_id)?.loop).toBe(false);
+
+    // Reloading from disk keeps the persisted loop flag.
+    const reloaded = await listMedia(data_paths, null);
+    expect(reloaded.items.find((item) => item.id === item_id)?.loop).toBe(false);
+
+    await expect(setMediaItemLoop(data_paths, 'missing-id', true, null)).rejects.toBeInstanceOf(
+      AppFailure
+    );
   });
 });

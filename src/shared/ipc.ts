@@ -112,6 +112,7 @@ export const IPC_CHANNELS = {
   MEDIA_CANCEL_TRANSCODE: 'media:cancelTranscode',
   MEDIA_CREATE_COLLECTION: 'media:createCollection',
   MEDIA_SET_COLLECTIONS: 'media:setCollections',
+  MEDIA_SET_LOOP: 'media:setLoop',
   MEDIA_REVEAL: 'media:reveal',
   MEDIA_REMOVE: 'media:remove',
   MEDIA_TRANSCODE_PROGRESS: 'media:transcodeProgress',
@@ -240,6 +241,7 @@ export interface PresenterBridge {
     media_id: string,
     collections: string[]
   ): Promise<IpcResult<MediaLibrarySnapshot>>;
+  setMediaLoop(media_id: string, loop: boolean): Promise<IpcResult<MediaLibrarySnapshot>>;
   revealMedia(media_id: string): Promise<IpcResult<void>>;
   removeMedia(media_id: string): Promise<IpcResult<MediaLibrarySnapshot>>;
   onMediaTranscodeProgress(listener: (progress: MediaTranscodeProgress) => void): () => void;
