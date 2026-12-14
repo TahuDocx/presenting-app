@@ -19,6 +19,8 @@ import type {
   MediaTranscodeProgress,
   OutputState,
   RecoverySessionSnapshot,
+  RemoteCommand,
+  RemoteServerStatus,
   SavePresentationInput,
   SaveSongInput,
   SectionTypeDef,
@@ -196,6 +198,31 @@ const bridge: PresenterBridge = {
   saveRecoverySession: (snapshot: RecoverySessionSnapshot) =>
     ipcRenderer.invoke(IPC_CHANNELS.RECOVERY_SAVE, snapshot),
   clearRecoverySession: () => ipcRenderer.invoke(IPC_CHANNELS.RECOVERY_CLEAR),
+  getRemoteStatus: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_GET_STATUS),
+  setRemoteEnabled: (enabled: boolean) =>
+    ipcRenderer.invoke(IPC_CHANNELS.REMOTE_SET_ENABLED, enabled),
+  regenerateRemotePin: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_REGENERATE_PIN),
+  revokeRemoteSessions: () => ipcRenderer.invoke(IPC_CHANNELS.REMOTE_REVOKE_ALL),
+  selectRemoteInterface: (address: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.REMOTE_SELECT_INTERFACE, address),
+  onRemoteStatus: (listener: (status: RemoteServerStatus) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, status: RemoteServerStatus): void => {
+      listener(status);
+    };
+    ipcRenderer.on(IPC_CHANNELS.REMOTE_STATUS, wrapped);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.REMOTE_STATUS, wrapped);
+    };
+  },
+  onRemoteCommand: (listener: (command: RemoteCommand) => void) => {
+    const wrapped = (_event: Electron.IpcRendererEvent, command: RemoteCommand): void => {
+      listener(command);
+    };
+    ipcRenderer.on(IPC_CHANNELS.REMOTE_COMMAND, wrapped);
+    return () => {
+      ipcRenderer.removeListener(IPC_CHANNELS.REMOTE_COMMAND, wrapped);
+    };
+  },
   broadcastOutput: (state: OutputState) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_BROADCAST, state),
   getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET),
   onOutputState: (listener: (state: OutputState) => void) => {

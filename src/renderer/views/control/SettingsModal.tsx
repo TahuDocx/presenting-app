@@ -4,8 +4,11 @@
  * Invariant: Machine settings persist to settings.machine.json (appDataDir); portable settings persist to settings.library.json (libraryDir).
  */
 import IconAlertTriangle from '@tabler/icons-react/icons/IconAlertTriangle';
+import IconCopy from '@tabler/icons-react/icons/IconCopy';
 import IconFolder from '@tabler/icons-react/icons/IconFolder';
 import IconLock from '@tabler/icons-react/icons/IconLock';
+import IconLogout from '@tabler/icons-react/icons/IconLogout';
+import IconRefresh from '@tabler/icons-react/icons/IconRefresh';
 import { useEffect, useMemo, useState } from 'react';
 import {
   findClickerShortcutConflicts,
@@ -25,6 +28,7 @@ import type {
 } from '../../../shared/types';
 import { isMacPlatform } from '../../lib/platform';
 import { pickFolderViaIpc } from '../../model/data/library';
+import { qrSvgToDataUrl } from '../../model/data/remote';
 import { useControlStore } from '../../model/stores/control-store';
 import type { SettingsTabId } from '../../model/stores/control-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
@@ -139,6 +143,12 @@ export function SettingsModal() {
   const media_items = useControlStore((s) => s.mediaItems);
   const shortcuts = useControlStore((s) => s.shortcuts);
   const library_lock = useControlStore((s) => s.libraryLock);
+  const remote_status = useControlStore((s) => s.remoteStatus);
+  const loadRemoteStatus = useControlStore((s) => s.loadRemoteStatus);
+  const setRemoteEnabled = useControlStore((s) => s.setRemoteEnabled);
+  const regenerateRemotePin = useControlStore((s) => s.regenerateRemotePin);
+  const revokeRemoteSessions = useControlStore((s) => s.revokeRemoteSessions);
+  const selectRemoteInterface = useControlStore((s) => s.selectRemoteInterface);
 
   const machine = useSettingsStore((s) => s.machine);
   const library = useSettingsStore((s) => s.library);
@@ -146,7 +156,28 @@ export function SettingsModal() {
   const [machine_draft, setMachineDraft] = useState<MachineSettings>(machine);
   const [library_draft, setLibraryDraft] = useState<LibrarySettings>(library);
   const [saving, setSaving] = useState(false);
+  const [remote_url_copied, setRemoteUrlCopied] = useState(false);
   const is_mac = isMacPlatform();
+
+  const remote_qr_url = useMemo(
+    () => qrSvgToDataUrl(remote_status?.qrSvg ?? null),
+    [remote_status?.qrSvg]
+  );
+
+  const remote_interface_options = useMemo<SelectOption[]>(
+    () =>
+      (remote_status?.interfaces ?? []).map((item) => ({
+        value: item.address,
+        label: `${item.name} (${item.address})`
+      })),
+    [remote_status?.interfaces]
+  );
+
+  useEffect(() => {
+    if (open && active_tab === 'remote') {
+      void loadRemoteStatus();
+    }
+  }, [open, active_tab, loadRemoteStatus]);
 
   useEffect(() => {
     if (open) {
@@ -882,52 +913,174 @@ export function SettingsModal() {
 
           {active_tab === 'remote' && (
             <div className="studio-settings-section-stack">
-              <div className="studio-settings-card">
-                <div className="studio-settings-card-title">WIRELESS PHONE REMOTE (THIS COMPUTER)</div>
-                <div className="studio-settings-field-row">
-                  <div>
-                    <div>Enable LAN Remote Server</div>
-                    <div className="studio-meta-label">
-                      PIN-gated local HTTP + WebSocket server (activates in M18)
+              <div className="studio-remote-settings-header">
+                <div>
+                  <div className="studio-remote-settings-title">Wireless Phone Remote</div>
+                  <div className="studio-meta-label">
+                    LAN HTTP + WebSocket server (PIN-gated, offline · trusted Wi-Fi / A/V VLAN only)
+                  </div>
+                </div>
+                <Toggle
+                  ariaLabel="Enable LAN Remote Server"
+                  checked={machine_draft.remote.enabled}
+                  onCheckedChange={(checked) => {
+                    setMachineDraft((prev) => ({
+                      ...prev,
+                      remote: { ...prev.remote, enabled: checked }
+                    }));
+                    void setRemoteEnabled(checked);
+                  }}
+                />
+              </div>
+
+              {remote_status?.error && (
+                <div className="studio-remote-error-banner" role="alert">
+                  {remote_status.error}
+                </div>
+              )}
+
+              <div className="studio-remote-settings-grid">
+                <div className="studio-settings-section-stack">
+                  <div className="studio-settings-card">
+                    <div className="studio-settings-card-title">LAN REMOTE URL</div>
+                    <div className="studio-remote-url-row">
+                      <span className="studio-mono studio-remote-url-text">
+                        {remote_status?.url ?? `http://127.0.0.1:${machine_draft.remote.port}`}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={!remote_status?.url}
+                        onClick={() => {
+                          if (!remote_status?.url) {
+                            return;
+                          }
+                          void navigator.clipboard?.writeText(remote_status.url).then(() => {
+                            setRemoteUrlCopied(true);
+                            setTimeout(() => setRemoteUrlCopied(false), 1500);
+                          });
+                        }}
+                      >
+                        <IconCopy size={13} stroke={2} />
+                        {remote_url_copied ? 'Copied' : 'Copy'}
+                      </Button>
+                    </div>
+                    {remote_interface_options.length > 1 && remote_status?.selectedAddress && (
+                      <div className="studio-settings-field-row">
+                        <span>Network Interface</span>
+                        <Select
+                          ariaLabel="LAN Network Interface"
+                          value={remote_status.selectedAddress}
+                          options={remote_interface_options}
+                          onValueChange={(addr) => void selectRemoteInterface(addr)}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="studio-settings-card">
+                    <div className="studio-settings-card-title">
+                      {remote_status?.pinLength ?? machine_draft.pinLength}-DIGIT ACCESS PIN
+                    </div>
+                    <div className="studio-remote-pin-row">
+                      <span
+                        className="studio-mono studio-remote-pin-code studio-remote-pin-code--lg"
+                        data-testid="remote-settings-pin"
+                      >
+                        {remote_status?.pin ?? '------'}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void regenerateRemotePin()}
+                      >
+                        <IconRefresh size={13} stroke={2} />
+                        Regenerate PIN
+                      </Button>
                     </div>
                   </div>
-                  <Toggle
-                    ariaLabel="Enable LAN Remote Server"
-                    checked={machine_draft.remote.enabled}
-                    onCheckedChange={(checked) =>
-                      setMachineDraft((prev) => ({
-                        ...prev,
-                        remote: { ...prev.remote, enabled: checked }
-                      }))
-                    }
-                  />
+
+                  <div className="studio-settings-card">
+                    <div className="studio-settings-card-title">NETWORK &amp; RATE LIMIT</div>
+                    <div className="studio-settings-field-row">
+                      <span>Server Port</span>
+                      <NumberInput
+                        ariaLabel="Server Port"
+                        value={machine_draft.remote.port}
+                        min={1}
+                        max={65535}
+                        step={1}
+                        onChange={(val) =>
+                          setMachineDraft((prev) => ({
+                            ...prev,
+                            remote: { ...prev.remote, port: val }
+                          }))
+                        }
+                      />
+                    </div>
+                    <div className="studio-settings-field-row">
+                      <span>Access PIN Length (4–8 digits)</span>
+                      <NumberInput
+                        ariaLabel="Access PIN Length"
+                        value={machine_draft.pinLength}
+                        min={4}
+                        max={8}
+                        step={1}
+                        onChange={(val) => setMachineDraft((prev) => ({ ...prev, pinLength: val }))}
+                      />
+                    </div>
+                    <div className="studio-settings-field-row">
+                      <span>Rate Limit Lockout</span>
+                      <span className="studio-mono">
+                        {remote_status?.maxFailedAttempts ?? 5} tries /{' '}
+                        {remote_status?.lockoutSeconds ?? 60}s
+                      </span>
+                    </div>
+                    <div className="studio-settings-field-row">
+                      <span>Connected Remotes</span>
+                      <span className="studio-mono">
+                        {remote_status?.connectedClients.length ?? 0} connected
+                        {remote_status && remote_status.connectedClients.length > 0
+                          ? ` (${remote_status.connectedClients.map((c) => c.label).join(', ')})`
+                          : ''}
+                      </span>
+                    </div>
+                    <div className="studio-settings-field-row">
+                      <span className="studio-meta-label">
+                        Plaintext HTTP/WS on local subnet only
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => void revokeRemoteSessions()}
+                      >
+                        <IconLogout size={13} stroke={2} />
+                        Revoke all remote sessions
+                      </Button>
+                    </div>
+                  </div>
                 </div>
-                <div className="studio-settings-field-row">
-                  <span>Server Port</span>
-                  <NumberInput
-                    ariaLabel="Server Port"
-                    value={machine_draft.remote.port}
-                    min={1}
-                    max={65535}
-                    step={1}
-                    onChange={(val) =>
-                      setMachineDraft((prev) => ({
-                        ...prev,
-                        remote: { ...prev.remote, port: val }
-                      }))
-                    }
-                  />
-                </div>
-                <div className="studio-settings-field-row">
-                  <span>Access PIN Length (4–8 digits)</span>
-                  <NumberInput
-                    ariaLabel="Access PIN Length"
-                    value={machine_draft.pinLength}
-                    min={4}
-                    max={8}
-                    step={1}
-                    onChange={(val) => setMachineDraft((prev) => ({ ...prev, pinLength: val }))}
-                  />
+
+                <div className="studio-settings-card studio-remote-qr-card">
+                  <div className="studio-settings-card-title">SCAN TO CONNECT</div>
+                  {remote_qr_url && remote_status?.running ? (
+                    <div className="studio-remote-qr-frame studio-remote-qr-frame--lg" data-testid="remote-settings-qr">
+                      <img
+                        src={remote_qr_url}
+                        alt="LAN Remote QR Code"
+                        className="studio-remote-qr-img"
+                      />
+                    </div>
+                  ) : (
+                    <div className="studio-remote-qr-placeholder" data-testid="remote-settings-qr-off">
+                      Enable server to generate QR
+                    </div>
+                  )}
+                  <div className="studio-mono studio-remote-qr-host">
+                    {remote_status?.url?.replace(/^https?:\/\//, '') ??
+                      `127.0.0.1:${machine_draft.remote.port}`}
+                  </div>
+                  <div className="studio-meta-label">PIN required on first join</div>
                 </div>
               </div>
             </div>

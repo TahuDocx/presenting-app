@@ -864,6 +864,14 @@ export type ClearLayerTarget = 'bg' | 'content' | 'message' | 'overlay' | 'audio
 
 export type BackgroundSource = 'slide' | 'media';
 
+export interface OutputDeckSection {
+  index: number;
+  label: string;
+  type: string;
+  colorCss: string;
+  active: boolean;
+}
+
 export interface OutputState {
   showState: ShowState;
   /** Independent Clear hold flag so Clear stays active underneath mutually exclusive Black/Logo overrides. */
@@ -884,6 +892,8 @@ export interface OutputState {
   nextPreview?: SlideContent;
   /** Title of the upcoming service item when `settings.library.crossItemNext === 'nextItem'`. */
   nextItemTitle?: string;
+  /** Active deck section jump targets synced one-way for wireless remotes (M18). */
+  deckSections?: OutputDeckSection[];
   timers: TimerState[];
   message?: TickerState;
   alert?: AlertState;
@@ -1043,6 +1053,57 @@ export interface RecoverySessionSnapshot extends SchemaVersioned {
   activeSlideIndex: number | null;
   outputState: OutputState;
 }
+
+export interface RemoteInterfaceInfo {
+  name: string;
+  address: string;
+  url: string;
+}
+
+export interface RemoteConnectedClient {
+  id: string;
+  ip: string;
+  label: string;
+  connectedAt: string;
+}
+
+export interface RemoteServerStatus {
+  enabled: boolean;
+  running: boolean;
+  port: number;
+  pin: string;
+  pinLength: number;
+  selectedAddress: string | null;
+  url: string | null;
+  qrSvg: string | null;
+  interfaces: RemoteInterfaceInfo[];
+  connectedClients: RemoteConnectedClient[];
+  maxFailedAttempts: number;
+  lockoutSeconds: number;
+  error?: string | null;
+}
+
+export type RemoteCommand =
+  | { type: 'nextSlide' }
+  | { type: 'prevSlide' }
+  | { type: 'nextGroup' }
+  | { type: 'jumpToSection'; index: number }
+  | { type: 'setShowState'; showState: ShowState }
+  | { type: 'clearLayer'; layer: keyof LayerClearedFlags }
+  | { type: 'clearAll' };
+
+export type RemoteWsServerMessage =
+  | {
+      type: 'state';
+      outputState: OutputState;
+      outputsOpen?: Partial<WindowsOpenState>;
+    }
+  | { type: 'revoked'; reason: string }
+  | { type: 'error'; message: string };
+
+export type RemoteWsClientMessage =
+  | { type: 'command'; command: RemoteCommand }
+  | { type: 'ping' };
 
 /**
  * Create the initial OutputState for Control startup.

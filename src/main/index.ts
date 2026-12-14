@@ -7,7 +7,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { app, BrowserWindow, ipcMain, protocol, session } from 'electron';
 import { IPC_CHANNELS } from '../shared/ipc';
-import type { AppError, AppInfo } from '../shared/types';
+import type { AppError, AppInfo, WindowsOpenState } from '../shared/types';
 import { loadLibrarySettings, loadMachineSettings } from './infra/config';
 import { AppFailure, createAppError, handleIpc } from './infra/error';
 import {
@@ -31,6 +31,7 @@ import { registerOutputIpc } from './ipc/output';
 import { registerPlaylistsIpc } from './ipc/playlists';
 import { registerPresentationsIpc } from './ipc/presentations';
 import { registerRecoveryIpc } from './ipc/recovery';
+import { registerRemoteIpc } from './ipc/remote';
 import { registerSectionTypesIpc } from './ipc/section-types';
 import { registerSettingsIpc } from './ipc/settings';
 import { registerShortcutsIpc } from './ipc/shortcuts';
@@ -40,6 +41,8 @@ import { registerWindowsIpc } from './ipc/windows';
 import { registerSongsIpc } from './ipc/songs';
 import { registerStageLayoutsIpc } from './ipc/stage-layouts';
 import { registerTemplatesIpc } from './ipc/templates';
+import { createRemoteServer } from './server/index';
+import type { RemoteServerController } from './server/index';
 import { createAutoCloseBackupSync } from './services/backup';
 import { ensureBundledBibles } from './services/bible';
 import { getRegisteredMediaFilePaths } from './services/media';
@@ -54,6 +57,15 @@ function resolveBundledBiblesDir(): string {
         path.resolve(__dirname, '../../resources/bibles'),
         path.join(process.cwd(), 'resources', 'bibles')
       ];
+  return candidates.find((candidate) => fs.existsSync(candidate)) ?? candidates[0];
+}
+
+function resolveRemoteStaticDir(): string {
+  const candidates = [
+    path.resolve(__dirname, '../remote'),
+    path.join(app.getAppPath(), 'out', 'remote'),
+    path.join(process.cwd(), 'out', 'remote')
+  ];
   return candidates.find((candidate) => fs.existsSync(candidate)) ?? candidates[0];
 }
 
@@ -183,8 +195,16 @@ if (!has_single_instance_lock) {
       logger.error(`IPC error [${err.code}]: ${err.message}`, err.detail);
     };
 
+    let remote_server: RemoteServerController | null = null;
+
     registerOutputIpc(app_state, onIpcError);
-    registerSettingsIpc(app_state, onIpcError);
+    registerSettingsIpc(app_state, onIpcError, async (next_machine) => {
+      await remote_server?.syncConfig(
+        next_machine.remote.enabled,
+        next_machine.remote.port,
+        next_machine.pinLength
+      );
+    });
     registerSectionTypesIpc(app_state, onIpcError);
     registerShortcutsIpc(app_state, onIpcError);
     registerSongsIpc(app_state, onIpcError);
@@ -346,17 +366,49 @@ if (!has_single_instance_lock) {
     control_window = openControlWindow();
 
     // Audience Output (M7) & Stage Display (M8) windows: Control toggles via IPC; OS close pushes `windows:state`.
+    let latest_windows_open: Partial<WindowsOpenState> = {
+      output: false,
+      stage: false,
+      confidence: false
+    };
     const output_windows = createOutputWindowManager(app_state, {
       preloadPath: preload_path,
       devUrl: renderer_dev_url,
       htmlPath: html_path,
       onOpenChange: (window_state) => {
+        latest_windows_open = { ...latest_windows_open, ...window_state };
         if (control_window && !control_window.isDestroyed()) {
           control_window.webContents.send(IPC_CHANNELS.WINDOWS_STATE, window_state);
         }
+        remote_server?.notifyOutputsOpenChanged();
       }
     });
     registerWindowsIpc(app_state, output_windows, onIpcError);
+
+    // LAN Wireless Remote server (M18): off by default, PIN-gated, mirrors OutputState one-way.
+    remote_server = createRemoteServer(app_state, {
+      staticDir: resolveRemoteStaticDir(),
+      getOutputsOpen: () => latest_windows_open,
+      onCommand: (command) => {
+        if (control_window && !control_window.isDestroyed()) {
+          control_window.webContents.send(IPC_CHANNELS.REMOTE_COMMAND, command);
+        }
+      },
+      onStatusChange: (status) => {
+        if (control_window && !control_window.isDestroyed()) {
+          control_window.webContents.send(IPC_CHANNELS.REMOTE_STATUS, status);
+        }
+      },
+      onError: onIpcError
+    });
+    registerRemoteIpc(app_state, remote_server, onIpcError);
+    if (app_state.settings.machine.remote.enabled) {
+      void remote_server.syncConfig(
+        true,
+        app_state.settings.machine.remote.port,
+        app_state.settings.machine.pinLength
+      );
+    }
     // Closing Control quits the app; take the Output down with it so no orphan fullscreen window remains.
     control_window.on('closed', () => {
       output_windows.dispose();
@@ -379,6 +431,7 @@ if (!has_single_instance_lock) {
       did_clean_exit = true;
       clearInterval(lock_heartbeat_timer);
       stopLibraryWatch?.();
+      remote_server?.dispose();
       clearRecoverySessionSync(app_state.paths);
       if (!app_state.lockStatus.readOnly) {
         try {

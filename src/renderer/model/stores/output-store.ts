@@ -10,6 +10,7 @@ import type {
   BackgroundSpec,
   ClearLayerTarget,
   InitialOutputMode,
+  OutputDeckSection,
   OutputState,
   SlideContent,
   StageLayout,
@@ -22,6 +23,7 @@ export interface PresentSlideOptions {
   releaseClear?: boolean;
   template?: Template;
   nextItemTitle?: string;
+  deckSections?: OutputDeckSection[];
 }
 
 export interface OutputStoreState {
@@ -42,6 +44,7 @@ export interface OutputStoreState {
   setTemplate: (template: Template) => void;
   setStageLayout: (stage_layout: StageLayout) => void;
   setTimers: (timers: TimerState[]) => void;
+  setDeckSections: (deck_sections: OutputDeckSection[]) => void;
   setSafeAreaPct: (safe_area_pct: number) => void;
   setBackgroundPriority: (priority: BackgroundPriority) => void;
   clearLayer: (target: ClearLayerTarget) => void;
@@ -165,7 +168,8 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
           cleared: { ...prev.cleared, bg: false, content: false },
           content,
           nextPreview: next_preview,
-          nextItemTitle: options?.nextItemTitle
+          nextItemTitle: options?.nextItemTitle,
+          ...(options?.deckSections !== undefined ? { deckSections: options.deckSections } : {})
         };
       }
 
@@ -179,7 +183,8 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
         cleared: { ...prev.cleared, bg: false, content: false },
         content,
         nextPreview: next_preview,
-        nextItemTitle: options?.nextItemTitle
+        nextItemTitle: options?.nextItemTitle,
+        ...(options?.deckSections !== undefined ? { deckSections: options.deckSections } : {})
       };
     });
   },
@@ -233,6 +238,24 @@ export const useOutputStore = create<OutputStoreState>((set, get) => ({
 
   setTimers: (timers) => {
     commitAndBroadcast(set, get, () => ({ timers }));
+  },
+
+  setDeckSections: (deck_sections) => {
+    const prev = get().outputState.deckSections ?? [];
+    if (
+      prev.length === deck_sections.length &&
+      prev.every(
+        (item, idx) =>
+          item.index === deck_sections[idx]?.index &&
+          item.label === deck_sections[idx]?.label &&
+          item.type === deck_sections[idx]?.type &&
+          item.colorCss === deck_sections[idx]?.colorCss &&
+          item.active === deck_sections[idx]?.active
+      )
+    ) {
+      return;
+    }
+    commitAndBroadcast(set, get, () => ({ deckSections: deck_sections }));
   },
 
   setSafeAreaPct: (safe_area_pct) => {

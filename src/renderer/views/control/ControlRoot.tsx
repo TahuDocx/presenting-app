@@ -13,6 +13,7 @@ import type { AppInfo } from '../../../shared/types';
 import { isMacPlatform } from '../../lib/platform';
 import { subscribeLibraryLockChanged } from '../../model/data/library';
 import { subscribeMediaTranscodeProgress } from '../../model/data/media';
+import { subscribeRemoteCommand, subscribeRemoteStatus } from '../../model/data/remote';
 import { shouldSuppressShortcut } from '../../model/data/shortcuts';
 import { subscribeLibraryChanged } from '../../model/data/songs';
 import { subscribeWindowsState } from '../../model/data/windows';
@@ -21,6 +22,7 @@ import { useHistoryStore } from '../../model/stores/history-store';
 import { useOutputStore } from '../../model/stores/output-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
+import { buildOutputDeckSections } from '../../render/group-colors';
 import { Button, EmptyState, Modal, ToastHost } from '../ui';
 import { BackupRestoreModal } from './BackupRestoreModal';
 import { BibleTab } from './BibleTab';
@@ -171,6 +173,8 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   const dismissRecoverySession = useControlStore((s) => s.dismissRecoverySession);
   const active_playlist_id = useControlStore((s) => s.activePlaylist?.id ?? null);
   const active_service_item_id = useControlStore((s) => s.activeServiceItemId);
+  const active_deck = useControlStore((s) => s.activeDeck);
+  const section_types = useControlStore((s) => s.sectionTypes);
   const active_slide_index = useControlStore((s) => s.activeSlideIndex);
   const toasts = useToastsStore((s) => s.toasts);
   const error_log = useToastsStore((s) => s.errorLog);
@@ -237,6 +241,23 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       if (window_state.output || window_state.stage || window_state.confidence) {
         void useControlStore.getState().loadDisplays();
       }
+    });
+  }, []);
+
+  useEffect(() => {
+    const sections = buildOutputDeckSections(active_deck, section_types, active_slide_index);
+    useOutputStore.getState().setDeckSections(sections);
+  }, [active_deck, section_types, active_slide_index]);
+
+  useEffect(() => {
+    return subscribeRemoteStatus((status) => {
+      useControlStore.getState().handleRemoteStatus(status);
+    });
+  }, []);
+
+  useEffect(() => {
+    return subscribeRemoteCommand((command) => {
+      useControlStore.getState().handleRemoteCommand(command);
     });
   }, []);
 

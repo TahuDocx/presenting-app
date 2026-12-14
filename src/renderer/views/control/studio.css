@@ -3155,3 +3155,231 @@
   gap: var(--spacing-6);
   flex-shrink: 0;
 }
+
+
+/* --------------------------------------------------------------------------
+ * M18 — Wireless Phone Remote Popover & Settings Tab (#4095)
+ * -------------------------------------------------------------------------- */
+
+.studio-remote-popover-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.studio-remote-trigger {
+  gap: 5px;
+}
+
+.studio-remote-count-badge {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 10px;
+}
+
+.studio-remote-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 432px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-lg);
+  z-index: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text-primary);
+}
+
+.studio-remote-popover-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.studio-remote-popover-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.studio-remote-popover-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.studio-remote-popover-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.studio-remote-popover-qr-row {
+  display: grid;
+  grid-template-columns: 1fr 118px;
+  gap: 12px;
+  align-items: center;
+}
+
+.studio-remote-popover-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.studio-remote-popover-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.studio-remote-field-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.studio-remote-url-row,
+.studio-remote-pin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.studio-remote-url-text {
+  font-size: 12px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-remote-pin-code {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--text-primary);
+}
+
+.studio-remote-pin-code--lg {
+  font-size: 26px;
+  letter-spacing: 0.2em;
+}
+
+.studio-remote-qr-frame {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.studio-remote-qr-frame--lg {
+  width: 176px;
+  height: 176px;
+  padding: 10px;
+}
+
+.studio-remote-qr-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+}
+
+.studio-remote-qr-caption {
+  font-size: 10px;
+  font-weight: 600;
+  color: #2b2622;
+}
+
+.studio-remote-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.studio-remote-popover-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.studio-remote-popover-off {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.studio-remote-error-banner {
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-fg);
+  color: var(--danger-fg);
+  font-size: 12px;
+}
+
+.studio-remote-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px;
+}
+
+.studio-remote-settings-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.studio-remote-settings-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 12px;
+  align-items: start;
+}
+
+.studio-remote-qr-card {
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.studio-remote-qr-placeholder {
+  width: 176px;
+  height: 176px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-default);
+  background: var(--bg-app);
+  color: var(--text-muted);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.studio-remote-qr-host {
+  font-size: 12px;
+  color: var(--text-primary);
+}

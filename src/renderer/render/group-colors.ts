@@ -7,6 +7,7 @@ import { formatDeckCopyright } from '../../shared/lyrics';
 import type {
   DeckItem,
   EndOfDeckAction,
+  OutputDeckSection,
   Section,
   SectionTypeDef,
   Slide,
@@ -102,6 +103,41 @@ export function resolveOrderedSections(deck: DeckItem): readonly Section[] {
     }
   }
   return ordered;
+}
+
+/**
+ * Build one-tap section jump metadata for the active deck (respecting arrangement repeats and active slide).
+ */
+export function buildOutputDeckSections(
+  deck: DeckItem | null,
+  section_types: readonly SectionTypeDef[],
+  active_slide_index: number | null
+): OutputDeckSection[] {
+  if (!deck) {
+    return [];
+  }
+  const ordered = resolveOrderedSections(deck);
+  const result: OutputDeckSection[] = [];
+  let cursor = 0;
+  for (const section of ordered) {
+    const start_index = cursor;
+    const end_index = cursor + section.slides.length;
+    if (section.slides.length > 0) {
+      const is_active =
+        active_slide_index !== null &&
+        active_slide_index >= start_index &&
+        active_slide_index < end_index;
+      result.push({
+        index: start_index,
+        label: section.label,
+        type: section.type,
+        colorCss: getSectionColorVar(section.type, section_types),
+        active: is_active
+      });
+    }
+    cursor = end_index;
+  }
+  return result;
 }
 
 /**

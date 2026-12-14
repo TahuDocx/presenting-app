@@ -20,6 +20,7 @@ import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Badge, Button, Divider, IconButton, Menubar, Tabs } from '../ui';
 import type { MenubarMenuSpec, TabItem } from '../ui';
+import { RemotePopover } from './RemotePopover';
 
 export interface TitleBarProps {
   platformOverride?: string;
@@ -65,6 +66,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const shortcuts = useControlStore((s) => s.shortcuts);
   const setShortcutsModalOpen = useControlStore((s) => s.setShortcutsModalOpen);
   const openSettingsModal = useControlStore((s) => s.openSettingsModal);
+  const setRemotePopoverOpen = useControlStore((s) => s.setRemotePopoverOpen);
   const openBackupModal = useControlStore((s) => s.openBackupModal);
   const clicker_ignored_visible = useControlStore((s) => s.clickerIgnoredVisible);
   const dispatchShortcutAction = useControlStore((s) => s.dispatchShortcutAction);
@@ -361,6 +363,14 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
                 ]
               }
             ]
+          },
+          { type: 'separator', id: 'win-sep-3' },
+          {
+            id: 'win-wireless-remote',
+            label: 'Wireless Phone Remote…',
+            onSelect: () => {
+              setRemotePopoverOpen(true);
+            }
           }
         ]
       },
@@ -403,6 +413,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
     setConfidenceDisplay,
     setMode,
     setOutputDisplay,
+    setRemotePopoverOpen,
     setShortcutsModalOpen,
     setStageDisplay,
     shortcuts,
@@ -470,6 +481,8 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
             </Badge>
           </Button>
         )}
+
+        <RemotePopover />
 
         <Button
           size="sm"

@@ -32,6 +32,8 @@ import type {
   PresentationListResult,
   RecoverySessionSnapshot,
   RelocateLibraryResult,
+  RemoteCommand,
+  RemoteServerStatus,
   RestoreBackupResult,
   SavePresentationInput,
   SaveSongInput,
@@ -140,6 +142,13 @@ export const IPC_CHANNELS = {
   RECOVERY_GET: 'recovery:get',
   RECOVERY_SAVE: 'recovery:save',
   RECOVERY_CLEAR: 'recovery:clear',
+  REMOTE_GET_STATUS: 'remote:getStatus',
+  REMOTE_SET_ENABLED: 'remote:setEnabled',
+  REMOTE_REGENERATE_PIN: 'remote:regeneratePin',
+  REMOTE_REVOKE_ALL: 'remote:revokeAll',
+  REMOTE_SELECT_INTERFACE: 'remote:selectInterface',
+  REMOTE_STATUS: 'remote:status',
+  REMOTE_COMMAND: 'remote:command',
   OUTPUT_BROADCAST: 'output:broadcast',
   OUTPUT_GET: 'output:get',
   OUTPUT_STATE: 'output:state'
@@ -259,6 +268,13 @@ export interface PresenterBridge {
   getRecoverySession(): Promise<IpcResult<RecoverySessionSnapshot | null>>;
   saveRecoverySession(snapshot: RecoverySessionSnapshot): Promise<IpcResult<void>>;
   clearRecoverySession(): Promise<IpcResult<void>>;
+  getRemoteStatus(): Promise<IpcResult<RemoteServerStatus>>;
+  setRemoteEnabled(enabled: boolean): Promise<IpcResult<RemoteServerStatus>>;
+  regenerateRemotePin(): Promise<IpcResult<RemoteServerStatus>>;
+  revokeRemoteSessions(): Promise<IpcResult<RemoteServerStatus>>;
+  selectRemoteInterface(address: string): Promise<IpcResult<RemoteServerStatus>>;
+  onRemoteStatus(listener: (status: RemoteServerStatus) => void): () => void;
+  onRemoteCommand(listener: (command: RemoteCommand) => void): () => void;
   broadcastOutput(state: OutputState): Promise<IpcResult<OutputState>>;
   getOutputState(): Promise<IpcResult<OutputState>>;
   onOutputState(listener: (state: OutputState) => void): () => void;

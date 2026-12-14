@@ -168,5 +168,31 @@ export default tseslint.config(
         }
       ]
     }
+  },
+  {
+    files: ['src/remote/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            'electron',
+            'fs',
+            'path',
+            'node:*',
+            'better-sqlite3',
+            '../main/*',
+            '../../main/*',
+            '../preload/*',
+            '../../preload/*',
+            '../renderer/model/*',
+            '../renderer/views/*',
+            '../renderer/render/*',
+            '../renderer/lib/*',
+            '@/*'
+          ]
+        }
+      ]
+    }
   }
 );

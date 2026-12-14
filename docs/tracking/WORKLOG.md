@@ -2043,3 +2043,168 @@ rst.
 - **Why the Gap:** N/A
 - **Positives / What Went Well:** Zero unchecked `[manual]` items remain before Phase 3 Gate Review.
 - **Next Steps:** Run Phase 3 Gate Review (`M18`–`M19` first) when directed.
+
+
+### 2026-12-14 14:41 +07:00 — Close Phase 2 & Approve Phase 3 Gate Review (`M18` Next)
+- **Date & Time:** 2026-12-14 14:41 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** Phase 2 → Phase 3 Gate Review (`PHASES.md`, `STATUS.md`, `WORKLOG.md`)
+- **Problem / Request:** Operator completed Phase 2 → Phase 3 Gate Review and confirmed closing Phase 2, approving Phase 3, and proceeding to the `M18` Gate Check.
+- **Goal:** Record Phase 2 completion and Phase 3 approval in authoritative tracking docs and align `Recommended MVP Build Order` with the approved Phase 3 sequence.
+- **Details:**
+  - Verified 0 unchecked `[manual]` items across Phases 0–2 in `TEST_CASES.md` and ran fresh verification on `3f37457` (`typecheck` 0, `lint` 0, `check:deps` 154 files / 0 cycles, `261` renderer + `102` main Vitest, `build`, `test:e2e` 29/30 + 2/2 rerun on transient `m2-slides-preview.spec.ts` hover flake).
+  - Updated `docs/specs/PHASES.md` (`Recommended MVP Build Order` updated to `M18 → M19 → M12 → M13 → M14 → M15 → M33.4 → M42`; `Phase Review Log` marks Phase 2 `Complete (2026-12-14)` and Phase 3 `Approved (2026-12-14)`).
+  - Updated `docs/tracking/STATUS.md` `Next` pointer to `M18 — Wireless Server & PIN-Gated Remote`.
+  - Inspected FigCraft frames `#4095` (`Settings Modal — Remote`) and `#4233` (`Wireless Phone Remote`) via `figcraft-cli export` to prepare the `M18` Gate Check.
+  - **Files touched:** `docs/specs/PHASES.md`, `docs/tracking/STATUS.md`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `M18` implementation awaits operator confirmation on the `M18` Gate Check; `PHASES.md`/`STATUS.md`/`WORKLOG.md` edits remain uncommitted locally until next commit.
+- **Why the Gap:** Gate Check precedes coding per milestone workflow; commits only happen on operator `"done"`.
+- **Positives / What Went Well:** Checking `figcraft-cli export` on `#4095` and `#4233`, `tsconfig.web.json`, `eslint.config.mjs`, and `electron.vite.config.ts` surfaced the exact `src/remote/` build/lint boundaries and UI anatomy before writing any code.
+- **Next Steps:** Review `M18` Gate Check with operator and begin `M18` TDD implementation upon `"go"`.
+
+
+### 2026-12-14 15:14 +07:00 — Implement & Verify M18 Wireless Server & PIN-Gated Remote
+- **Date & Time:** 2026-12-14 15:14 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M18` (`src/main/server/{auth,network,index}.ts`, `src/main/ipc/remote.ts`, `src/remote/*`, `RemotePopover.tsx`, `SettingsModal.tsx` Remote tab `#4095`, `control-store.ts` `remote:command` routing)
+- **Problem / Request:** Operator approved Phase 3 and gave `"go"` on the `M18` Gate Check.
+- **Goal:** Deliver an offline, LAN-only, PIN-gated plaintext HTTP + WebSocket remote server and standalone mobile SPA (`#4233`) with QR pairing (`#4095`), NIC selection, brute-force lockout, and one-click session revocation.
+- **Details:**
+  - Build/deps/lint: installed `ws`, `qrcode`, `@types/ws`, `@types/qrcode`; added `vite.remote.config.ts` (`npm run build:remote` → `out/remote/`, chained into `dev` & `build`), added `src/remote/**/*` to `tsconfig.web.json`, and added `src/remote/**` process-isolation rules in `eslint.config.mjs`.
+  - Shared/IPC/Preload: added `RemoteInterfaceInfo`, `RemoteConnectedClient`, `RemoteServerStatus`, `RemoteCommand`, `RemoteWsServerMessage`, `RemoteWsClientMessage` (`src/shared/types.ts`), `REMOTE_*` channels & `PresenterBridge` methods (`src/shared/ipc.ts`, `src/preload/index.ts`).
+  - Main-process server (TDD): built `src/main/server/auth.ts` (4–8 digit `crypto.randomInt` PIN, constant-time verify, 5-try / 60s per-IP lockout, 12h session TTL, `revokeAllSessions`, RFC 1918 + loopback IP allow-list), `src/main/server/network.ts` (IPv4 LAN interface sorting, SVG QR code, User-Agent device labels), and `src/main/server/index.ts` (HTTP static SPA with path-containment guard, `POST /api/auth/pin`, token-gated `ws` `/ws`, `registerOutputSink` mirror fan-out, validated `RemoteCommand` emitter, `closeAllConnections` shutdown). Wired `src/main/ipc/remote.ts`, `src/main/ipc/settings.ts` (machine-settings live sync), and `src/main/index.ts` (`will-quit` `dispose()` + `notifyOutputsOpenChanged()`).
+  - Mobile SPA (`src/remote/`): built `index.html`, `main.tsx`, `App.tsx`, `remote.css` matching FigCraft `#4233` (PIN lock screen + live `CURRENT`/`NEXT` preview, `< Prev`/`Next >`/`Next Section »`, `Program/Black/Clear/Logo`, `Layer Clear`, auto-reconnect, immediate lock-out on `revoked` or `401`).
+  - Control UI (TDD): built `src/renderer/model/data/remote.ts` (incl. XSS-safe `qrSvgToDataUrl`), wired `control-store.ts` & `ControlRoot.tsx`, built `RemotePopover.tsx` (`TitleBar` button + `Window ▸ Wireless Phone Remote…`), upgraded `SettingsModal.tsx` `Remote` tab to match FigCraft `#4095`, and added styles to `studio.css`.
+  - Visual screenshot polish: inspected real `1440×900` Electron & `390×844` mobile screenshots, catching & fixing `remote.css` font variables (`--font-sans`/`--font-mono` → `--family-ui`/`--family-mono`) and widening `.studio-remote-popover` to `432px` so full LAN URLs never truncate.
+  - **Verification:** `typecheck` (node + web, 0), `lint` (0), `check:deps` (163 files, 0 cycles), `test` (`263/263` renderer + `109/109` main), `build` (main + preload + renderer + remote), and full Playwright Electron E2E (`31/31`, incl. `tests/e2e/m18-wireless-remote.spec.ts`).
+  - **Files touched:** `package.json`, `package-lock.json`, `vite.remote.config.ts`, `tsconfig.node.json`, `tsconfig.web.json`, `eslint.config.mjs`, `AGENTS.md`, `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/index.ts`, `src/main/ipc/{remote,settings}.ts`, `src/main/server/{auth,network,index}.ts`, `src/remote/{index.html,main.tsx,App.tsx,remote.css}`, `src/renderer/model/data/remote.ts`, `src/renderer/model/stores/control-store.ts`, `src/renderer/views/control/{RemotePopover,SettingsModal,TitleBar,ControlRoot}.tsx`, `src/renderer/views/control/studio.css`, `tests/main/server/{auth,server}.test.ts`, `tests/renderer/views/remote-control.test.tsx`, `tests/e2e/m18-wireless-remote.spec.ts`, `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` `M18-1`..`M18-2` in `docs/tracking/TEST_CASES.md` await real-phone Wi-Fi verification in `npm run dev`; `M18` + Phase 2/3 gate doc updates remain uncommitted locally until operator says `"done"`.
+- **Why the Gap:** Operator runs real-device manual checks before committing per workflow rules.
+- **Positives / What Went Well:** Visual screenshot audit caught the `tokens.css` font token mismatch (`--family-ui`/`--family-mono`) immediately; `closeAllConnections()` prevented HTTP keep-alive shutdown hangs; Playwright mobile Chromium drove real Electron Control + Audience Output cleanly end-to-end.
+- **Next Steps:** Operator runs `M18-1`..`M18-2` on a phone over Wi-Fi in `npm run dev`, checks them off, and says `"done"` to commit `M18`, then proceed to `M19` Gate Check.
+
+
+### 2026-12-14 15:21 +07:00 — Make M18 Wireless Remote Responsive for Tablets & Wide Screens
+- **Date & Time:** 2026-12-14 15:21 +07:00
+- **Category:** Feature, Edit, Test
+- **Feature / Function:** `M18` Mobile/Tablet Remote SPA (`src/remote/App.tsx`, `src/remote/remote.css`, `src/remote/index.html`)
+- **Problem / Request:** Operator noted the remote looked like a narrow phone strip (`max-width: 440px`) on a tablet and asked to make it responsive to tablet/wide devices.
+- **Goal:** Adapt the remote UI cleanly across phone portrait, phone landscape, tablet portrait (`700px–959px`), and tablet landscape / desktop (`>= 960px`) instead of boxing tablets into a 440px strip.
+- **Details:**
+  - Wrapped live monitor (`CURRENT` + `NEXT`) and control deck (`Prev/Next/Next Section`, `SHOW STATE`, `LAYER CLEAR`) into `.remote-workspace-grid` (`remote-monitor-col` + `remote-controls-col`) in `src/remote/App.tsx`.
+  - Updated `src/remote/remote.css` with responsive breakpoints: stacked phone (`< 700px`), full-width 16:9 stage monitor + 4-across show-state bar on tablet portrait (`>= 700px`), side-by-side 2-column Broadcast Console (live monitor left, tactile control panel right with 3×2 layer clears) on tablet landscape / desktop (`>= 960px`), and compact 2-column layout on short landscape phones (`max-height: 500px`).
+  - Removed zoom-locking `maximum-scale=1.0, user-scalable=no` from `src/remote/index.html`.
+  - Extended `tests/e2e/m18-wireless-remote.spec.ts` with bounding-box checks asserting stacked phone (`390×844`) vs side-by-side tablet (`1024×768`) layout.
+  - **Verification:** `typecheck` (node + web, 0), `lint` (0), `build:remote`, `m18-wireless-remote.spec.ts` (`1/1`), plus real screenshots at `390×844`, `768×1024`, and `1024×768`.
+  - **Files touched:** `src/remote/{index.html,App.tsx,remote.css}`, `tests/e2e/m18-wireless-remote.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` `M18-1`..`M18-2` await operator check on real phone/tablet in `npm run dev`.
+- **Why the Gap:** Operator confirms real-device feel before saying `"done"` to commit `M18`.
+- **Positives / What Went Well:** Semantic `.remote-monitor-col` / `.remote-controls-col` split also gives `M19` (Service Plan + `+ Add`) a clean full-width lower deck on tablets without reworking layout primitives.
+- **Next Steps:** Operator tests phone & tablet in `npm run dev` and replies `"done"` to commit `M18`.
+
+
+### 2026-12-14 15:31 +07:00 — Add Section Quick-Jump Buttons & Tablet Layout Refinement to M18 Remote
+- **Date & Time:** 2026-12-14 15:31 +07:00
+- **Category:** Feature, Edit, Test
+- **Feature / Function:** `M18` Remote section quick-jump (`OutputDeckSection`, `jumpToSection`), tablet `Prev/Next` placement, top-aligned right controls
+- **Problem / Request:** Operator requested quick-jump buttons for deck sections, moving `Prev/Next` directly under the live preview on tablets, and top-aligning the right control column instead of space-between justification.
+- **Goal:** Give tablet & phone operators one-tap colored section jump pills (`Verse 1`, `Chorus`, `Bridge`, etc.), keep `Prev/Next` directly under the live preview, and top-align the right-hand controls cleanly.
+- **Details:**
+  - Added `OutputDeckSection` and `OutputState.deckSections` plus `RemoteCommand` `{ type: 'jumpToSection'; index: number }` (`src/shared/types.ts`) and strict validation in `parseRemoteCommand` (`src/main/server/index.ts`).
+  - Added pure `buildOutputDeckSections` (`src/renderer/render/group-colors.ts`), `setDeckSections` (with deep-equality no-op guard to avoid redundant `rev` bumps) and `PresentSlideOptions.deckSections` (`src/renderer/model/stores/output-store.ts`), wired `presentSlideAt` & `jumpToSection` in `control-store.ts` and deck-change sync in `ControlRoot.tsx`.
+  - Updated `src/remote/App.tsx` and `src/remote/remote.css`: placed `.remote-transport-group` (`‹ Prev`, `Next ›`, `Next Section »`) directly under `CURRENT`/`NEXT` inside `.remote-monitor-col`, added colored `SECTIONS` quick-jump pills in `.remote-controls-col`, and switched `.remote-controls-col` on tablet/landscape to `justify-content: flex-start` (`align-items: start`).
+  - Extended unit, component, and E2E tests (`tests/main/server/server.test.ts`, `tests/renderer/views/remote-control.test.tsx`, `tests/e2e/m18-wireless-remote.spec.ts`) and visually verified `1024×768`, `768×1024`, and `390×844` screenshots.
+  - **Verification:** `typecheck` (node + web, 0), `lint` (0), `check:deps` (163 files, 0 cycles), `test` (`263/263` renderer + `109/109` main), `build`, `m18-wireless-remote.spec.ts` (`1/1`), and real tablet/phone screenshots.
+  - **Files touched:** `src/shared/types.ts`, `src/main/server/index.ts`, `src/renderer/render/group-colors.ts`, `src/renderer/model/stores/{output-store,control-store}.ts`, `src/renderer/views/control/ControlRoot.tsx`, `src/remote/{App.tsx,remote.css}`, `tests/main/server/server.test.ts`, `tests/renderer/views/remote-control.test.tsx`, `tests/e2e/m18-wireless-remote.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` `M18-1`..`M18-2` await operator confirmation in `npm run dev` before committing `M18`.
+- **Why the Gap:** Operator tests on real devices before saying `"done"` to commit.
+- **Positives / What Went Well:** Putting `deckSections` on `OutputState` kept the one-way mirror invariant intact with zero extra IPC channels, and the left-column `Prev/Next` order worked naturally across phone portrait, tablet portrait, and tablet landscape with zero CSS hacks.
+- **Next Steps:** Operator verifies on phone/tablet in `npm run dev` and replies `"done"` to commit `M18`.
+
+
+### 2026-12-14 15:36 +07:00 — Align M18 Remote Active Layers & App Symbols with Live Preview Panel
+- **Date & Time:** 2026-12-14 15:36 +07:00
+- **Category:** Feature, Edit, Test
+- **Feature / Function:** `M18` Remote `ACTIVE LAYERS` + Tabler icons (`src/remote/App.tsx`, `src/remote/remote.css`)
+- **Problem / Request:** Operator asked to replace `LAYER CLEAR` with `ACTIVE LAYERS` matching the desktop `PreviewPanel` and add the same in-app icons across Active Layers, Show State (`Clear`/`Black`/`Logo`/`Program`), and Transport.
+- **Goal:** Give phone and tablet remotes 1:1 visual parity with desktop `PreviewPanel` (`ACTIVE LAYERS` + `N active` counter, amber-lit active tiles, exact `@tabler/icons-react` symbols).
+- **Details:**
+  - Added `@tabler/icons-react` icons in `src/remote/App.tsx` matching `PreviewPanel.tsx`: `IconTypography` (`Content`), `IconPhoto` (`Bg`), `IconAlignLeft` (`Msg`), `IconClock` (`Overlay`), `IconMusic` (`Audio`), `IconX` (`All` danger tile), `IconPlayerPlay` (`Program`), `IconSquare` (`Clear`), `IconSquareFilled` (`Black`), `IconCircleDot` (`Logo`), `IconChevronLeft`/`IconChevronRight`/`IconChevronsRight` (Transport), and `IconLock` (`Lock`).
+  - Renamed `LAYER CLEAR` → `ACTIVE LAYERS` with live `N active` counter (`data-has-active`) and exact `PreviewPanel` active-layer logic lighting active layer tiles in amber (`data-active="true"`).
+  - Updated `src/remote/remote.css` and added `1 active` → `0 active` assertions in `tests/e2e/m18-wireless-remote.spec.ts`.
+  - **Verification:** `typecheck` (node + web, 0), `lint` (0), `build:remote`, `m18-wireless-remote.spec.ts` (`1/1`), and real screenshots at `1024×768`, `768×1024`, and `390×844`.
+  - **Files touched:** `src/remote/{App.tsx,remote.css}`, `tests/e2e/m18-wireless-remote.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` `M18-1`..`M18-2` await operator confirmation before committing `M18`.
+- **Why the Gap:** Operator tests on real devices before saying `"done"` to commit.
+- **Positives / What Went Well:** Reusing the exact `@tabler/icons-react` icons and active-layer rules from `PreviewPanel.tsx` made the phone/tablet remote immediately recognizable alongside Control.
+- **Next Steps:** Operator verifies on phone/tablet in `npm run dev` and replies `"done"` to commit `M18`.
+
+
+### 2026-12-14 15:43 +07:00 — Refine M18 Remote Vertical Icon Rail, Sections Under Transport, Wider Next & Remove Program Button
+- **Date & Time:** 2026-12-14 15:43 +07:00
+- **Category:** Feature, Edit, Test
+- **Feature / Function:** `M18` Remote console layout (`src/remote/App.tsx`, `src/remote/remote.css`)
+- **Problem / Request:** Operator requested removing the `Program` button across all devices, making tablet/desktop symbol buttons icon-only in a vertical right rail (like `PreviewPanel` Clear/Black/Logo), placing quick section buttons under `Prev/Next`, and widening `Next`.
+- **Goal:** Match desktop `PreviewPanel` ergonomics on tablets/desktops (vertical icon-only right rail beside the live monitor, `Prev/Next` with wider `Next` + `SECTIONS` directly beneath) while keeping phone touch controls clean and labeled.
+- **Details:**
+  - Removed `Program` from `SHOW_STATE_OPTIONS` on all viewports (`Clear | Black | Logo` toggle directly back to Program, matching `PreviewPanel.tsx`).
+  - Moved `SECTIONS` directly below `.remote-transport-group` inside `.remote-monitor-col` and widened `Next` (`grid-template-columns: 1fr 1.6fr` on phone, `1fr 1.65fr` on tablet/desktop).
+  - Converted tablet & desktop (`>= 700px` and short landscape) right control column into a compact vertical top-aligned icon-only rail (`76px`–`84px` wide) hiding text inside symbol buttons (`Clear`, `Black`, `Logo`, `Content`, `Bg`, `Msg`, `Overlay`, `Audio`, `All`) while keeping `aria-label`/`title` tooltips and full text on `Prev`, `Next`, and `Next Section`.
+  - Extended `tests/e2e/m18-wireless-remote.spec.ts` to assert zero `Program` button, `Next` wider than `Prev`, `SECTIONS` below `Prev/Next`, and vertical stacking of `Clear`/`Black`/`Logo` on the right rail.
+  - **Verification:** `typecheck` (node + web, 0), `lint` (0), `build:remote`, `m18-wireless-remote.spec.ts` (`1/1`), and real screenshots at `1024×768`, `768×1024`, and `390×844`.
+  - **Files touched:** `src/remote/{App.tsx,remote.css}`, `tests/e2e/m18-wireless-remote.spec.ts`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` `M18-1`..`M18-2` await operator confirmation in `npm run dev` before committing `M18`.
+- **Why the Gap:** Operator tests on real devices before saying `"done"` to commit.
+- **Positives / What Went Well:** The vertical icon rail frees ~280px of horizontal space on tablets, making the live 16:9 stage monitor and `Next` button dramatically larger and easier to read from across a room.
+- **Next Steps:** Operator verifies on phone/tablet and replies `"done"` to commit `M18`.
+
+
+### 2026-12-14 15:49 +07:00 — Match Stage View Current:Next Ratio (`1.89:1`) on Tablet Remote
+- **Date & Time:** 2026-12-14 15:49 +07:00
+- **Category:** Feature, Edit
+- **Feature / Function:** `M18` Remote `CURRENT` vs `NEXT` Stage Display proportions (`src/remote/App.tsx`, `src/remote/remote.css`)
+- **Problem / Request:** Operator asked to make the `NEXT` area larger on tablet and check the `Current : Next` ratio used in Stage Display (`DEFAULT_STAGE_LAYOUT`).
+- **Goal:** Match `DEFAULT_STAGE_LAYOUT` (`stage-current` `w: 0.608` vs `stage-next` `w: 0.321`, equal height = `1.89fr : 1fr`) on tablet landscape/desktop and render multiline, large-type `NEXT` lyrics on tablet portrait.
+- **Details:**
+  - Wrapped `CURRENT` + `NEXT` inside `.remote-preview-pair` in `src/remote/App.tsx` and rendered each next-slide line as its own stacked line instead of joining with `' / '`.
+  - On tablet landscape / desktop (`>= 900px`), laid out `.remote-preview-pair` side-by-side at `1.89fr : 1fr` equal height (exact Stage Display `#4051` ratio `0.608 : 0.321`), with centered framed `NEXT` lyric card (`17px–22px` semibold) and wider `Next` transport (`1fr 2fr`).
+  - On tablet portrait (`700px–899px`), expanded `.remote-next-card` (`min-height: 128px`, `18px–22px` semibold stacked lines).
+  - **Verification:** `typecheck` (0), `lint` (0), `build:remote`, `m18-wireless-remote.spec.ts` (`1/1`), and real screenshots at `1024×768` and `768×1024`.
+  - **Files touched:** `src/remote/{App.tsx,remote.css}`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` `M18-1`..`M18-2` await operator confirmation before committing `M18`.
+- **Why the Gap:** Operator tests on real devices before saying `"done"` to commit.
+- **Positives / What Went Well:** Matching the exact `0.608 : 0.321` Stage Display ratio side-by-side gave `NEXT` huge legibility on `1024×768` while keeping `CURRENT`, `NEXT`, `Prev/Next`, and `SECTIONS` all cleanly above the fold.
+- **Next Steps:** Operator verifies on phone/tablet in `npm run dev` and replies `"done"` to commit `M18`.
+
+
+### 2026-12-14 15:52 +07:00 — Keep Current/Next Stacked Top-Bottom & Trim Transport Button Height on M18 Remote
+- **Date & Time:** 2026-12-14 15:52 +07:00
+- **Category:** Edit, Polish
+- **Feature / Function:** `M18` Remote transport height & top-bottom `CURRENT`/`NEXT` stack (`src/remote/remote.css`)
+- **Problem / Request:** Operator noted `Prev`/`Next` buttons were too tall and directed keeping `CURRENT` above `NEXT` (top/bottom, not left/right).
+- **Goal:** Trim transport button height (`54px` phone, `56px` tablet, `58px` desktop) while keeping `Next` wider (`1.8fr`), and keep `CURRENT` stacked cleanly above a large readable `NEXT` card (~2:1 vertical proportion) across all viewports.
+- **Details:**
+  - Removed the `>= 900px` side-by-side grid on `.remote-preview-pair` so `CURRENT` always stacks directly above `NEXT` with a framed `min-height: 114px` `NEXT` card (`18px–22px` stacked lines) and `clamp(190px, 31vh, 340px)` `CURRENT` stage.
+  - Trimmed `.remote-btn--transport` / `.remote-btn--group` height from `78–82px` down to `56px` (tablet) / `58px` (desktop) and `68px` down to `54px` (phone).
+  - **Verification:** `build:remote`, `m18-wireless-remote.spec.ts` (`1/1`), and real screenshots at `1024×768`, `768×1024`, and `390×844`.
+  - **Files touched:** `src/remote/remote.css`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Unchecked `[manual]` `M18-1`..`M18-2` await operator sign-off before committing `M18`.
+- **Why the Gap:** Operator confirms live device feel before saying `"done"`.
+- **Positives / What Went Well:** Everything fits cleanly above the fold on `1024×768`, `768×1024`, and `390×844` with balanced touch proportions and room left for `M19` Service Plan below.
+- **Next Steps:** Operator tests updated layout on phone/tablet and replies `"done"` to commit `M18`.
+
+
+### 2026-12-14 15:56 +07:00 — Sign Off & Commit M18 Wireless Server & PIN-Gated Remote
+- **Date & Time:** 2026-12-14 15:56 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M18` sign-off (`M18-1`..`M18-2` `[x]`) & local commit
+- **Problem / Request:** Operator verified `M18-1`..`M18-2` on real phone/tablet, checked them `[x]` in `TEST_CASES.md`, and confirmed `"done"`.
+- **Goal:** Sync `TEST_CASES.md` and `STATUS.md` for `M18` completion (plus Phase 2 closure / Phase 3 approval recorded in `PHASES.md`) and create the local Conventional Commit on `main`.
+- **Details:**
+  - Updated `docs/tracking/TEST_CASES.md` and `docs/tracking/STATUS.md` recording `M18` complete & signed off and advancing `Next` to `M19 — Remote Library/Playlist Browse, Add & Overlay Control`.
+  - Committed all Phase 2→3 gate docs and `M18` changes locally on `main` (`feat(M18): add LAN wireless remote server, QR pairing, and responsive phone/tablet SPA`).
+  - **Files touched:** `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** None for `M18`; `M19` (Service Plan browse/trigger, `+ Add` Song/Bible, search, countdown control) is next.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** Rapid live-device iteration on tablet & phone nailed top/bottom `CURRENT`/`NEXT` balance, vertical icon-only rail matching `PreviewPanel`, colored `SECTIONS` quick-jump pills, and `ACTIVE LAYERS` parity before commit.
+- **Next Steps:** Run `M19` Gate Check when directed.

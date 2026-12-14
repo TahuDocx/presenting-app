@@ -43,7 +43,8 @@ function isSameBackgroundSpec(a: BackgroundSpec | null, b: BackgroundSpec | null
  */
 export function registerSettingsIpc(
   app_state: AppState,
-  on_error?: (err: AppError) => void
+  on_error?: (err: AppError) => void,
+  on_machine_saved?: (machine: MachineSettings) => Promise<void> | void
 ): void {
   ipcMain.handle(IPC_CHANNELS.SETTINGS_GET, () =>
     handleIpc<Settings>(
@@ -66,6 +67,7 @@ export function registerSettingsIpc(
         );
         app_state.settings.machine = result.machine;
         app_state.paths = result.paths;
+        await on_machine_saved?.(result.machine);
         return result.machine;
       }, on_error)
   );

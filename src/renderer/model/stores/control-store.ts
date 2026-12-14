@@ -30,6 +30,8 @@ import type {
   Presentation,
   PresentationSummary,
   RecoverySessionSnapshot,
+  RemoteCommand,
+  RemoteServerStatus,
   SavePresentationInput,
   Section,
   SectionTypeDef,
@@ -65,6 +67,7 @@ import {
 import {
   DEFAULT_SECTION_TYPES,
   buildFlatDeckSlides,
+  buildOutputDeckSections,
   computeNextSlideAction
 } from '../../render/group-colors';
 import { applySlideOverrideToPresentation } from '../../render/slide-elements';
@@ -124,6 +127,13 @@ import {
   restoreBackupViaIpc,
   saveRecoverySessionViaIpc
 } from '../data/reliability';
+import {
+  fetchRemoteStatus,
+  regenerateRemotePinViaIpc,
+  revokeRemoteSessionsViaIpc,
+  selectRemoteInterfaceViaIpc,
+  setRemoteEnabledViaIpc
+} from '../data/remote';
 import { formatVerseRangeRef, versesToDeckItem } from '../data/scripture';
 import type { LibrarySmartFilter } from '../data/library-filters';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
@@ -549,6 +559,16 @@ export interface ControlStoreState {
   saveRecoverySnapshotNow: () => Promise<void>;
   resumeRecoveredSession: () => Promise<void>;
   dismissRecoverySession: () => Promise<void>;
+  remoteStatus: RemoteServerStatus | null;
+  remotePopoverOpen: boolean;
+  loadRemoteStatus: () => Promise<void>;
+  setRemoteEnabled: (enabled: boolean) => Promise<void>;
+  regenerateRemotePin: () => Promise<void>;
+  revokeRemoteSessions: () => Promise<void>;
+  selectRemoteInterface: (address: string) => Promise<void>;
+  setRemotePopoverOpen: (open: boolean) => void;
+  handleRemoteStatus: (status: RemoteServerStatus) => void;
+  handleRemoteCommand: (command: RemoteCommand) => void;
   setLastShortcut: (shortcut: string) => void;
   triggerForcedIpcError: () => Promise<void>;
   reset: () => void;
@@ -829,6 +849,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   activeStageLayoutId: DEFAULT_STAGE_LAYOUT.id,
   timers: createDefaultTimers(),
   selectedTimerId: 'timer-countdown',
+  remoteStatus: null,
+  remotePopoverOpen: false,
 
   setLibrarySmartFilter: (filter) => {
     set({ librarySmartFilter: filter });
@@ -946,6 +968,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
     if (getPresenterBridge()?.getLibraryLockStatus) {
       await get().loadLibraryLockStatus();
+    }
+    if (getPresenterBridge()?.getRemoteStatus) {
+      await get().loadRemoteStatus();
     }
     if (getPresenterBridge()?.listFonts) {
       void get().loadFontCatalog();
@@ -2372,10 +2397,16 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       selectedSlideIndex: index,
       statusMessage: `Live: Slide ${index + 1}/${slides.length}`
     });
+    const deck_sections = buildOutputDeckSections(
+      get().activeDeck,
+      get().sectionTypes,
+      index
+    );
     useOutputStore.getState().presentSlide(target.content, next_preview, {
       ...options,
       template: resolved_template,
-      nextItemTitle: next_item_title
+      nextItemTitle: next_item_title,
+      deckSections: deck_sections
     });
 
     const live_song_slug = get().activeSongSlug;
@@ -3473,6 +3504,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       if (machine_patch.confidenceMonitor !== undefined) {
         await get().setConfidenceDisplay(machine_patch.confidenceMonitor);
       }
+      if (machine_patch.remote !== undefined || machine_patch.pinLength !== undefined) {
+        await get().loadRemoteStatus();
+      }
     }
 
     if (has_library) {
@@ -3777,6 +3811,116 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     await clearRecoverySessionViaIpc();
   },
 
+  loadRemoteStatus: async () => {
+    const res = await fetchRemoteStatus();
+    if (!res.ok) {
+      return;
+    }
+    set({ remoteStatus: res.data });
+  },
+
+  setRemoteEnabled: async (enabled) => {
+    const res = await setRemoteEnabledViaIpc(enabled);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to toggle Wireless Remote');
+      return;
+    }
+    set({ remoteStatus: res.data });
+    useSettingsStore.setState((state) => ({
+      machine: {
+        ...state.machine,
+        remote: { ...state.machine.remote, enabled: res.data.enabled }
+      }
+    }));
+    if (res.data.error) {
+      useToastsStore.getState().pushToast({
+        tone: 'error',
+        title: 'Wireless Remote failed to start',
+        detail: res.data.error
+      });
+    } else {
+      set({
+        statusMessage: res.data.running
+          ? `Wireless Remote listening on ${res.data.url ?? `port ${res.data.port}`}`
+          : 'Wireless Remote stopped'
+      });
+    }
+  },
+
+  regenerateRemotePin: async () => {
+    const res = await regenerateRemotePinViaIpc();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to regenerate remote PIN');
+      return;
+    }
+    set({ remoteStatus: res.data, statusMessage: 'Wireless Remote PIN regenerated' });
+  },
+
+  revokeRemoteSessions: async () => {
+    const res = await revokeRemoteSessionsViaIpc();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to revoke remote sessions');
+      return;
+    }
+    set({ remoteStatus: res.data, statusMessage: 'Revoked all remote sessions' });
+    useToastsStore.getState().pushToast({
+      tone: 'info',
+      title: 'Revoked all remote sessions'
+    });
+  },
+
+  selectRemoteInterface: async (address) => {
+    const res = await selectRemoteInterfaceViaIpc(address);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to select network interface');
+      return;
+    }
+    set({ remoteStatus: res.data });
+  },
+
+  setRemotePopoverOpen: (open) => {
+    set({ remotePopoverOpen: open });
+  },
+
+  handleRemoteStatus: (status) => {
+    set({ remoteStatus: status });
+  },
+
+  handleRemoteCommand: (command) => {
+    const output_store = useOutputStore.getState();
+    switch (command.type) {
+      case 'nextSlide':
+        get().stepSlide('next');
+        break;
+      case 'prevSlide':
+        get().stepSlide('prev');
+        break;
+      case 'nextGroup':
+        get().stepSlide('next-group');
+        break;
+      case 'jumpToSection':
+        get().presentSlideAt(command.index);
+        break;
+      case 'setShowState':
+        if (command.showState === 'program') {
+          output_store.setOutput({ showState: 'program', clearHeld: false });
+        } else if (command.showState === 'black') {
+          output_store.toggleScreenOverride('black');
+        } else if (command.showState === 'logo') {
+          output_store.toggleScreenOverride('logo');
+        } else {
+          output_store.toggleClearHold();
+        }
+        break;
+      case 'clearLayer':
+        output_store.clearLayer(command.layer);
+        break;
+      case 'clearAll':
+        get().dispatchShortcutAction('clearAll');
+        break;
+    }
+  },
+
   triggerForcedIpcError: async () => {
     const bridge = getPresenterBridge();
     if (!bridge?.forceTestError) {
@@ -3870,7 +4014,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       selectedTimerId: 'timer-countdown',
       backupModalMode: null,
       backups: [],
-      recoverySnapshot: null
+      recoverySnapshot: null,
+      remoteStatus: null,
+      remotePopoverOpen: false
     });
   }
 }));
