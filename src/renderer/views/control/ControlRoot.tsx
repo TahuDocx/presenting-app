@@ -34,6 +34,7 @@ import { QuickSlideBar } from './QuickSlideBar';
 import { ServicePanel } from './ServicePanel';
 import { SettingsModal } from './SettingsModal';
 import { ShortcutsModal } from './ShortcutsModal';
+import { SlideEditor } from './SlideEditor';
 import { SlidesPanel } from './SlidesPanel';
 import { SongsTab, SongsTabHeaderActions } from './SongsTab';
 import { TemplatesTab } from './TemplatesTab';
@@ -165,6 +166,7 @@ function buildStudioPanelRegistry(): PanelRegistry {
  */
 export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRootProps) {
   const mode = useControlStore((s) => s.mode);
+  const edit_mode_target = useControlStore((s) => s.editModeTarget);
   const library_lock = useControlStore((s) => s.libraryLock);
   const overrideLibraryLock = useControlStore((s) => s.overrideLibraryLock);
   const toasts = useToastsStore((s) => s.toasts);
@@ -361,7 +363,7 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       {mode === 'show' && <WorkspaceLayout panelRegistry={panel_registry} />}
       {mode === 'edit' && (
         <main className="studio-mode-shell studio-mode-shell--full" data-testid="mode-view-edit">
-          <EditMode />
+          {edit_mode_target === 'slide' ? <SlideEditor /> : <EditMode />}
         </main>
       )}
       {mode === 'stage' && (

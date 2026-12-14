@@ -5,6 +5,7 @@
  */
 import IconAlertTriangle from '@tabler/icons-react/icons/IconAlertTriangle';
 import IconCopy from '@tabler/icons-react/icons/IconCopy';
+import IconEdit from '@tabler/icons-react/icons/IconEdit';
 import IconFolder from '@tabler/icons-react/icons/IconFolder';
 import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
 import IconPlus from '@tabler/icons-react/icons/IconPlus';
@@ -102,6 +103,7 @@ export function PresentationsTab() {
   const setPresentationCollections = useControlStore((s) => s.setPresentationCollections);
   const revealPresentation = useControlStore((s) => s.revealPresentation);
   const openNewPresentationModal = useControlStore((s) => s.openNewPresentationModal);
+  const openSlideEditor = useControlStore((s) => s.openSlideEditor);
 
   const confirm_on_delete = useSettingsStore((s) => s.library.confirmOnDelete);
 
@@ -197,6 +199,15 @@ export function PresentationsTab() {
       disabled: Boolean(deck.corrupt),
       onSelect: () => {
         void addPresentationToService(deck);
+      }
+    },
+    {
+      id: `pres-open-editor-${deck.slug}`,
+      label: 'Open in Slide Editor',
+      icon: <IconEdit size={14} stroke={2} />,
+      disabled: Boolean(deck.corrupt),
+      onSelect: () => {
+        void openSlideEditor({ presentationSlug: deck.slug });
       }
     },
     {

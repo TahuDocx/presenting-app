@@ -88,9 +88,11 @@ function areLayoutElementsEqual(a: readonly LayoutElement[], b: readonly LayoutE
       el_a.opacity !== el_b.opacity ||
       el_a.fill !== el_b.fill ||
       el_a.stroke !== el_b.stroke ||
+      el_a.shadow !== el_b.shadow ||
       el_a.radius !== el_b.radius ||
       el_a.src !== el_b.src ||
       el_a.isBackground !== el_b.isBackground ||
+      el_a.hidden !== el_b.hidden ||
       el_a.text !== el_b.text ||
       !areTextStylesEqual(el_a.style, el_b.style)
     ) {
@@ -219,7 +221,13 @@ export function getSlideBackgroundSrcs(state: OutputState): string[] {
     return [];
   }
   return getActiveElements(state)
-    .filter((el) => el.isBackground === true && typeof el.src === 'string' && el.src.length > 0)
+    .filter(
+      (el) =>
+        el.isBackground === true &&
+        el.hidden !== true &&
+        typeof el.src === 'string' &&
+        el.src.length > 0
+    )
     .map((el) => el.src as string)
     .sort();
 }

@@ -111,8 +111,8 @@
 }
 
 .studio-template-card[data-live='true'] {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 1px var(--accent-primary);
+  border-color: var(--accent-default);
+  box-shadow: 0 0 0 1px var(--accent-default);
 }
 
 .studio-template-thumb {
@@ -229,6 +229,12 @@
   height: 30px;
 }
 
+.studio-edit-grid-2 .ui-select-trigger > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .studio-edit-grid-2 .ui-number-field,
 .studio-edit-grid-2 .ui-number-group {
   width: 100%;
@@ -328,19 +334,31 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 14px;
+  gap: 6px;
+  padding: 6px 12px;
   border-bottom: 1px solid var(--border-subtle);
   background: var(--bg-base);
   flex-wrap: wrap;
   flex-shrink: 0;
 }
 
+.studio-edit-toolbar .ui-btn {
+  padding: 0 7px;
+  font-size: 11px;
+}
+
 .studio-edit-toolbar-group {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-wrap: wrap;
+}
+
+.studio-edit-counter {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  padding: 0 4px;
 }
 
 .studio-edit-safe-input.ui-number-field {
@@ -417,7 +435,7 @@
   top: 0;
   bottom: 0;
   width: 0;
-  border-left: 2px dashed var(--accent-primary);
+  border-left: 2px dashed var(--accent-default);
   box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
 }
 
@@ -425,7 +443,7 @@
   left: 0;
   right: 0;
   height: 0;
-  border-top: 2px dashed var(--accent-primary);
+  border-top: 2px dashed var(--accent-default);
   box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
 }
 
@@ -438,7 +456,7 @@
   font-family: var(--font-mono);
   letter-spacing: 0.05em;
   color: #0d0b08;
-  background: var(--accent-primary);
+  background: var(--accent-default);
   padding: 1px 5px;
   border-radius: 3px;
   white-space: nowrap;
@@ -456,7 +474,7 @@
 }
 
 .studio-edit-box[data-selected='true'] {
-  border: 2px solid var(--accent-primary);
+  border: 2px solid var(--accent-default);
   z-index: 12;
 }
 
@@ -465,7 +483,7 @@
   width: 10px;
   height: 10px;
   background: #ffffff;
-  border: 2px solid var(--accent-primary);
+  border: 2px solid var(--accent-default);
   border-radius: 2px;
   box-sizing: border-box;
   transform: translate(-50%, -50%);
@@ -496,7 +514,7 @@
   border-radius: var(--radius-md);
   border: 1px solid rgba(245, 158, 11, 0.45);
   background: rgba(245, 158, 11, 0.1);
-  color: var(--accent-primary);
+  color: var(--accent-default);
   font-size: 11px;
   font-weight: 500;
   flex-shrink: 0;
@@ -506,7 +524,7 @@
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: var(--accent-primary);
+  background: var(--accent-default);
   flex-shrink: 0;
 }
 
@@ -532,4 +550,274 @@
   font-size: var(--font-size-12);
   color: var(--text-secondary);
   line-height: 1.3;
+}
+
+/* --- M23 Rich Slide Editor additions (FigCraft #3140) --- */
+.studio-edit-mode-switch {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.studio-edit-mode-switch .ui-tabs-list {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.studio-edit-add-anchor {
+  position: relative;
+}
+
+.studio-edit-add-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  min-width: 168px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.studio-edit-add-popover-item.ui-btn {
+  justify-content: flex-start;
+  width: 100%;
+  gap: 8px;
+}
+
+.studio-edit-layer-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.studio-edit-layer-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.studio-edit-layer-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.studio-edit-layer-copy .studio-edit-layer-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-edit-layer-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.studio-edit-layer-item[data-hidden='true'] {
+  opacity: 0.52;
+}
+
+.studio-edit-layer-item[data-locked='true'] .studio-edit-layer-icon {
+  color: var(--accent-text);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.studio-edit-left-actions--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.studio-edit-override-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  flex-shrink: 0;
+}
+
+.studio-edit-override-copy {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.studio-edit-stage-frame--with-strip {
+  width: min(100%, calc((100vh - 260px) * 16 / 9));
+}
+
+.studio-edit-box[data-locked='true'] {
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.studio-edit-box[data-locked='true'][data-selected='true'] {
+  border-color: var(--border-strong);
+}
+
+.studio-edit-box-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 27, 21, 0.72);
+  border: 1px dashed var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* Bottom Slide Filmstrip (FigCraft #3140) */
+.studio-edit-filmstrip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-base);
+  overflow-x: auto;
+  flex-shrink: 0;
+  min-height: 98px;
+}
+
+.studio-edit-filmstrip-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 124px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.studio-edit-filmstrip-item:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.studio-edit-filmstrip-item[data-selected='true'] {
+  border-color: var(--accent-default);
+  box-shadow: 0 0 0 1px var(--accent-default);
+}
+
+.studio-edit-filmstrip-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: #000000;
+  border: 1px solid var(--border-subtle);
+}
+
+.studio-edit-filmstrip-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  padding: 0 2px;
+}
+
+.studio-edit-filmstrip-ovr {
+  font-size: 9px;
+  padding: 0 4px;
+}
+
+.studio-edit-filmstrip-add.ui-btn {
+  height: 76px;
+  min-width: 72px;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* Non-presentation guard state */
+.studio-edit-guard {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  min-height: 0;
+}
+
+.studio-edit-guard-card {
+  max-width: 480px;
+  width: 100%;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+
+.studio-edit-guard-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.studio-edit-guard-copy {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.studio-edit-guard-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.studio-edit-guard-list {
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.studio-edit-guard-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
 }

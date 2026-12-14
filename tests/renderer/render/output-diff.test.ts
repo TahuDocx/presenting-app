@@ -240,4 +240,58 @@ describe('output-diff', () => {
     expect(getSlideBackgroundSrcs(cleared_bg)).toEqual([]);
     expect(diffOutputState(with_slide_bg, cleared_bg).slideBackgroundChanged).toBe(true);
   });
+
+  it('flags_contentChanged_and_slideBackgroundChanged_on_element_hidden_and_shadow_changes', () => {
+    const base_el: LayoutElement = {
+      id: 'card-bg',
+      type: 'shape',
+      x: 0.1,
+      y: 0.2,
+      w: 0.8,
+      h: 0.5,
+      z: 1,
+      fill: '#111111',
+      shadow: '0 4px 12px rgba(0,0,0,0.4)',
+      style: {}
+    };
+    const prev: OutputState = {
+      ...createInitialOutputState(),
+      content: { id: 'slide-1', lines: ['Hello'], elements: [base_el] }
+    };
+    const shadow_changed: OutputState = {
+      ...prev,
+      content: {
+        ...prev.content,
+        elements: [{ ...base_el, shadow: '0 12px 32px rgba(0,0,0,0.8)' }]
+      }
+    };
+    expect(diffOutputState(prev, shadow_changed).contentChanged).toBe(true);
+
+    const hidden_changed: OutputState = {
+      ...prev,
+      content: {
+        ...prev.content,
+        elements: [{ ...base_el, hidden: true }]
+      }
+    };
+    expect(diffOutputState(prev, hidden_changed).contentChanged).toBe(true);
+
+    const bg_visible: OutputState = {
+      ...createInitialOutputState(),
+      content: {
+        id: 'slide-bg',
+        lines: [],
+        elements: [makeSlideBgElement('bg-1', 'media://dusk.mp4')]
+      }
+    };
+    const bg_hidden: OutputState = {
+      ...bg_visible,
+      content: {
+        ...bg_visible.content,
+        elements: [{ ...makeSlideBgElement('bg-1', 'media://dusk.mp4'), hidden: true }]
+      }
+    };
+    expect(getSlideBackgroundSrcs(bg_hidden)).toEqual([]);
+    expect(diffOutputState(bg_visible, bg_hidden).slideBackgroundChanged).toBe(true);
+  });
 });

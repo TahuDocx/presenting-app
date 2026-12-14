@@ -14,6 +14,7 @@ import type {
   CreateSongInput,
   DeckItem,
   DisplayInfo,
+  EditModeTarget,
   FontCatalog,
   ImportSongInput,
   InspectorTabId,
@@ -27,6 +28,7 @@ import type {
   Presentation,
   PresentationSummary,
   SavePresentationInput,
+  Section,
   SectionTypeDef,
   ServiceItem,
   ServicePlaylist,
@@ -54,6 +56,8 @@ import {
   buildFlatDeckSlides,
   computeNextSlideAction
 } from '../../render/group-colors';
+import { applySlideOverrideToPresentation } from '../../render/slide-elements';
+import type { SlideOverridePatch } from '../../render/slide-elements';
 import { buildCrossItemNextPreview } from '../../render/stage-helpers';
 import {
   cancelMediaTranscodeViaIpc,
@@ -281,8 +285,8 @@ export interface ControlStoreState {
   libraryCollection: string | null;
   /** Song already recorded as presented for the current run; re-marked when another song goes live in between. */
   lastMarkedSongSlug: string | null;
-  /** Song slide currently on air; restores the LIVE marker when that song's deck is opened again. */
-  liveSlide: { songSlug: string; index: number } | null;
+  /** Active deck slide currently on air; restores the LIVE marker on songs and marks live Presentations. */
+  liveSlide: { deckId: string; songSlug?: string; index: number } | null;
   initializeStudio: () => Promise<void>;
   setLibrarySmartFilter: (filter: LibrarySmartFilter) => void;
   setLibraryCollection: (collection: string | null) => void;
@@ -427,10 +431,21 @@ export interface ControlStoreState {
   setConfidenceDisplay: (display_id: string | null) => Promise<void>;
   templates: Template[];
   editingTemplateId: string;
+  editModeTarget: EditModeTarget;
+  editingSlideId: string | null;
   activeTemplateOverrideId: string | null;
   loadTemplates: () => Promise<void>;
   setEditingTemplateId: (template_id: string) => void;
+  setEditModeTarget: (target: EditModeTarget) => void;
+  setEditingSlideId: (slide_id: string | null) => void;
   openTemplateInEditMode: (template_id: string) => void;
+  openSlideEditor: (options?: { presentationSlug?: string; slideId?: string }) => Promise<void>;
+  savePresentationSlideOverride: (
+    slug: string,
+    slide_id: string,
+    patch: SlideOverridePatch
+  ) => Promise<Presentation | null>;
+  savePresentationSections: (slug: string, sections: Section[]) => Promise<Presentation | null>;
   createTemplate: (name?: string) => Promise<Template | null>;
   saveTemplate: (template: Template) => Promise<Template | null>;
   duplicateTemplate: (template_id: string) => Promise<Template | null>;
@@ -562,6 +577,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   displays: [],
   templates: [DEFAULT_TEMPLATE],
   editingTemplateId: DEFAULT_TEMPLATE.id,
+  editModeTarget: 'template',
+  editingSlideId: null,
   activeTemplateOverrideId: null,
 
   setLibrarySmartFilter: (filter) => {
@@ -2139,7 +2156,16 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     });
 
     const live_song_slug = get().activeSongSlug;
-    set({ liveSlide: live_song_slug ? { songSlug: live_song_slug, index } : null });
+    const active_deck_id = get().activeDeck?.id;
+    set({
+      liveSlide: active_deck_id
+        ? {
+            deckId: active_deck_id,
+            ...(live_song_slug ? { songSlug: live_song_slug } : {}),
+            index
+          }
+        : null
+    });
     if (live_song_slug && live_song_slug !== get().lastMarkedSongSlug) {
       set({ lastMarkedSongSlug: live_song_slug });
       void markSongPresentedViaIpc(live_song_slug).then((res) => {
@@ -2376,6 +2402,29 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   },
 
   setMode: (mode) => {
+    if (mode === 'edit') {
+      const state = get();
+      if (state.activeDeck?.kind === 'presentation' && state.activePresentation) {
+        const flat_slides = buildFlatDeckSlides(state.activeDeck);
+        const existing_id = state.editingSlideId;
+        const has_existing =
+          existing_id !== null && flat_slides.some((item) => item.slide.id === existing_id);
+        const selected_slide_id =
+          state.selectedSlideIndex !== null
+            ? (flat_slides[state.selectedSlideIndex]?.slide.id ?? null)
+            : null;
+        set({
+          mode,
+          editModeTarget: 'slide',
+          editingSlideId: has_existing
+            ? existing_id
+            : (selected_slide_id ?? flat_slides[0]?.slide.id ?? null)
+        });
+        return;
+      }
+      set({ mode, editModeTarget: 'template' });
+      return;
+    }
     set({ mode });
   },
 
@@ -2520,8 +2569,105 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({ editingTemplateId: template_id });
   },
 
+  setEditModeTarget: (target) => {
+    if (target === 'slide') {
+      const state = get();
+      const flat_slides =
+        state.activeDeck?.kind === 'presentation' ? buildFlatDeckSlides(state.activeDeck) : [];
+      const has_existing =
+        state.editingSlideId !== null &&
+        flat_slides.some((item) => item.slide.id === state.editingSlideId);
+      const selected_id =
+        state.selectedSlideIndex !== null
+          ? (flat_slides[state.selectedSlideIndex]?.slide.id ?? null)
+          : null;
+      set({
+        editModeTarget: 'slide',
+        editingSlideId: has_existing
+          ? state.editingSlideId
+          : (selected_id ?? flat_slides[0]?.slide.id ?? null)
+      });
+      return;
+    }
+    set({ editModeTarget: target });
+  },
+
+  setEditingSlideId: (slide_id) => {
+    set({ editingSlideId: slide_id });
+  },
+
   openTemplateInEditMode: (template_id) => {
-    set({ editingTemplateId: template_id, mode: 'edit' });
+    set({ editingTemplateId: template_id, editModeTarget: 'template', mode: 'edit' });
+  },
+
+  openSlideEditor: async (options) => {
+    if (
+      options?.presentationSlug &&
+      options.presentationSlug !== get().activePresentationSlug
+    ) {
+      await get().selectPresentation(options.presentationSlug);
+    }
+    const state = get();
+    const flat_slides =
+      state.activeDeck?.kind === 'presentation' ? buildFlatDeckSlides(state.activeDeck) : [];
+    const requested_id = options?.slideId;
+    const resolved_slide_id =
+      requested_id && flat_slides.some((item) => item.slide.id === requested_id)
+        ? requested_id
+        : state.selectedSlideIndex !== null && flat_slides[state.selectedSlideIndex]
+          ? flat_slides[state.selectedSlideIndex].slide.id
+          : (flat_slides[0]?.slide.id ?? null);
+    set({
+      editModeTarget: 'slide',
+      editingSlideId: resolved_slide_id,
+      mode: 'edit'
+    });
+  },
+
+  savePresentationSlideOverride: async (slug, slide_id, patch) => {
+    const current =
+      get().activePresentation?.slug === slug
+        ? get().activePresentation
+        : await fetchPresentation(slug).then((res) => (res.ok ? res.data : null));
+    if (!current) {
+      useToastsStore.getState().reportError(
+        { code: 'NOT_FOUND', message: `Presentation "${slug}" not found.` },
+        'Failed to save slide override'
+      );
+      return null;
+    }
+    const updated = applySlideOverrideToPresentation(current, slide_id, patch);
+    // Live-edit safety: persists presentation.json and refreshes activeDeck without mutating OutputState until re-select.
+    return get().savePresentation({
+      slug: updated.slug,
+      title: updated.title,
+      tags: updated.tags,
+      collections: updated.collections,
+      defaultTemplate: updated.defaultTemplate,
+      sections: updated.sections
+    });
+  },
+
+  savePresentationSections: async (slug, sections) => {
+    const current =
+      get().activePresentation?.slug === slug
+        ? get().activePresentation
+        : await fetchPresentation(slug).then((res) => (res.ok ? res.data : null));
+    if (!current) {
+      useToastsStore.getState().reportError(
+        { code: 'NOT_FOUND', message: `Presentation "${slug}" not found.` },
+        'Failed to update presentation slides'
+      );
+      return null;
+    }
+    return get().savePresentation({
+      slug: current.slug,
+      title: current.title,
+      tags: current.tags,
+      collections: current.collections,
+      defaultTemplate: current.defaultTemplate,
+      sections
+    });
   },
 
   createTemplate: async (name) => {
@@ -2535,6 +2681,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set((state) => ({
       templates: [...state.templates.filter((t) => t.id !== created.id), created],
       editingTemplateId: created.id,
+      editModeTarget: 'template',
       mode: 'edit',
       statusMessage: `Created template: ${created.name}`
     }));
@@ -3097,6 +3244,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       displays: [],
       templates: [DEFAULT_TEMPLATE],
       editingTemplateId: DEFAULT_TEMPLATE.id,
+      editModeTarget: 'template',
+      editingSlideId: null,
       activeTemplateOverrideId: null
     });
   }

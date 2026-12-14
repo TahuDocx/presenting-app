@@ -809,4 +809,84 @@ describe('OutputView', () => {
     expect(content_layer.style.top).toBe('54px');
     expect(bg_layer.style.left).toBe('0px');
   });
+
+  it('skips_hidden_elements_and_renders_shape_and_image_shadow_radius_and_stroke_M23', () => {
+    const base = instant(createInitialOutputState());
+    const state: OutputState = {
+      ...base,
+      content: {
+        id: 'rich-slide',
+        lines: ['Sermon Title'],
+        elements: [
+          {
+            id: 'backdrop-shape',
+            type: 'shape',
+            x: 0.1,
+            y: 0.2,
+            w: 0.8,
+            h: 0.6,
+            z: 1,
+            fill: 'rgba(13, 11, 8, 0.72)',
+            stroke: '#F59E0B',
+            shadow: '0 12px 32px rgba(0, 0, 0, 0.5)',
+            radius: 18,
+            style: {}
+          },
+          {
+            id: 'accent-image',
+            type: 'image',
+            x: 0.15,
+            y: 0.25,
+            w: 0.3,
+            h: 0.4,
+            z: 2,
+            src: 'media:///sermon-art.png',
+            radius: 12,
+            shadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
+            style: {}
+          },
+          {
+            id: 'hidden-badge',
+            type: 'text',
+            x: 0.15,
+            y: 0.08,
+            w: 0.5,
+            h: 0.1,
+            z: 3,
+            hidden: true,
+            text: 'SECRET HIDDEN BADGE',
+            style: { fontSize: 32, color: '#FFFFFF' }
+          },
+          {
+            id: 'visible-text',
+            type: 'text',
+            x: 0.5,
+            y: 0.3,
+            w: 0.35,
+            h: 0.3,
+            z: 4,
+            text: 'Line A\nLine B',
+            style: { fontSize: 40, color: '#FFFFFF' }
+          }
+        ]
+      }
+    };
+
+    const { container } = render(<OutputView state={state} />);
+    expect(screen.queryByText('SECRET HIDDEN BADGE')).toBeNull();
+    expect(container.querySelector('[data-element-id="hidden-badge"]')).toBeNull();
+
+    const shape_wrap = container.querySelector('[data-element-id="backdrop-shape"]') as HTMLElement;
+    expect(shape_wrap).not.toBeNull();
+    const shape_node = shape_wrap.firstElementChild as HTMLElement;
+    expect(shape_node.style.boxShadow).toBe('0 12px 32px rgba(0, 0, 0, 0.5)');
+    expect(shape_node.style.borderRadius).toBe('18px');
+
+    const img_wrap = container.querySelector('[data-element-id="accent-image"]') as HTMLElement;
+    expect(img_wrap).not.toBeNull();
+    const img_node = img_wrap.querySelector('img') as HTMLImageElement;
+    expect(img_node).toHaveAttribute('src', 'media:///sermon-art.png');
+    expect(img_node.style.borderRadius).toBe('12px');
+    expect(img_node.style.boxShadow).toBe('0 8px 24px rgba(0, 0, 0, 0.4)');
+  });
 });

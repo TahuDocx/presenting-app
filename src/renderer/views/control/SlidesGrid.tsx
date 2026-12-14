@@ -9,6 +9,7 @@ import IconLayoutGrid from '@tabler/icons-react/icons/IconLayoutGrid';
 import IconPhoto from '@tabler/icons-react/icons/IconPhoto';
 import IconPhotoOff from '@tabler/icons-react/icons/IconPhotoOff';
 import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
+import IconPresentation from '@tabler/icons-react/icons/IconPresentation';
 import IconTag from '@tabler/icons-react/icons/IconTag';
 import IconTrash from '@tabler/icons-react/icons/IconTrash';
 import { useState } from 'react';
@@ -46,6 +47,8 @@ export interface SlidesGridProps {
   onChangeSectionType: (section_id: string, type_id: string) => void;
   onDeleteSlide: (slide_id: string) => void;
   onQuickEditSong?: () => void;
+  onOpenInSlideEditor?: (slide_id: string) => void;
+  onConvertSongToPresentation?: () => void;
   onAssignSlideBackground?: (slide_key: string, media_item: MediaItem) => void;
   onClearSlideBackground?: (slide_key: string) => void;
 }
@@ -137,6 +140,8 @@ export function SlidesGrid({
   onChangeSectionType,
   onDeleteSlide,
   onQuickEditSong,
+  onOpenInSlideEditor,
+  onConvertSongToPresentation,
   onAssignSlideBackground,
   onClearSlideBackground
 }: SlidesGridProps) {
@@ -260,6 +265,24 @@ export function SlidesGrid({
         label: 'Quick Edit Lyrics…',
         icon: <IconEdit size={14} stroke={2} />,
         onSelect: onQuickEditSong
+      });
+    }
+
+    if (isSongDeck && onConvertSongToPresentation) {
+      items.push({
+        id: `convert-pres-${flat.slide.id}-${flat.flatIndex}`,
+        label: 'Convert to Presentation…',
+        icon: <IconPresentation size={14} stroke={2} />,
+        onSelect: onConvertSongToPresentation
+      });
+    }
+
+    if (!isSongDeck && onOpenInSlideEditor) {
+      items.push({
+        id: `slide-editor-${flat.slide.id}-${flat.flatIndex}`,
+        label: 'Open in Slide Editor',
+        icon: <IconEdit size={14} stroke={2} />,
+        onSelect: () => onOpenInSlideEditor(flat.slide.id)
       });
     }
 

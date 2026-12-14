@@ -33,6 +33,8 @@ export type WindowKind = 'control' | 'output' | 'stage' | 'confidence';
 
 export type StudioMode = 'show' | 'edit' | 'stage';
 
+export type EditModeTarget = 'slide' | 'template';
+
 export type BottomBinTabId =
   | 'songs'
   | 'presentations'
@@ -313,9 +315,12 @@ export interface LayoutElement {
   opacity?: number;
   fill?: string;
   stroke?: string;
+  shadow?: string;
   radius?: number;
   src?: string;
   isBackground?: boolean;
+  locked?: boolean;
+  hidden?: boolean;
   style: TextStyle;
   text?: string;
 }
@@ -953,6 +958,7 @@ export function extractSlideBackground(
     .filter(
       (el) =>
         el.isBackground === true &&
+        el.hidden !== true &&
         (el.type === 'image' || el.type === 'media') &&
         typeof el.src === 'string' &&
         el.src.length > 0

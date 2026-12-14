@@ -25,6 +25,7 @@ const VIEW_MODE_TABS: TabItem[] = [
 export function SlidesPanel() {
   const active_deck = useControlStore((s) => s.activeDeck);
   const active_song = useControlStore((s) => s.activeSong);
+  const active_presentation = useControlStore((s) => s.activePresentation);
   const active_slide_index = useControlStore((s) => s.activeSlideIndex);
   const selected_slide_index = useControlStore((s) => s.selectedSlideIndex);
   const view_mode = useControlStore((s) => s.viewMode);
@@ -39,6 +40,8 @@ export function SlidesPanel() {
   const setViewMode = useControlStore((s) => s.setViewMode);
   const openQuickEditModal = useControlStore((s) => s.openQuickEditModal);
   const openQuickSlideModal = useControlStore((s) => s.openQuickSlideModal);
+  const openSlideEditor = useControlStore((s) => s.openSlideEditor);
+  const convertSongToPresentation = useControlStore((s) => s.convertSongToPresentation);
   const setSongSlideBackground = useControlStore((s) => s.setSongSlideBackground);
 
   const template = useOutputStore((s) => s.outputState.template);
@@ -122,6 +125,25 @@ export function SlidesPanel() {
               Quick Edit
             </Button>
           )}
+          {active_presentation && active_deck?.kind === 'presentation' && (
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="slides-edit-slide-btn"
+              onClick={() => {
+                const target_slide_id =
+                  selected_slide_index !== null
+                    ? flat_slides[selected_slide_index]?.slide.id
+                    : flat_slides[0]?.slide.id;
+                void openSlideEditor({
+                  presentationSlug: active_presentation.slug,
+                  slideId: target_slide_id
+                });
+              }}
+            >
+              Edit Slide
+            </Button>
+          )}
           <Tabs
             className="studio-view-mode-tabs"
             items={VIEW_MODE_TABS}
@@ -156,6 +178,26 @@ export function SlidesPanel() {
           onDeleteSlide={deleteSlide}
           onQuickEditSong={
             active_song ? () => void openQuickEditModal(active_song.slug) : undefined
+          }
+          onOpenInSlideEditor={
+            active_presentation && active_deck?.kind === 'presentation'
+              ? (slide_id) =>
+                  void openSlideEditor({
+                    presentationSlug: active_presentation.slug,
+                    slideId: slide_id
+                  })
+              : undefined
+          }
+          onConvertSongToPresentation={
+            active_song
+              ? () => {
+                  void convertSongToPresentation(active_song.slug).then((created) => {
+                    if (created) {
+                      void openSlideEditor({ presentationSlug: created.slug });
+                    }
+                  });
+                }
+              : undefined
           }
           onAssignSlideBackground={
             active_song

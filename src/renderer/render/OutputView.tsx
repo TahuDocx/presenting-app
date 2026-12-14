@@ -407,6 +407,7 @@ function renderLayoutElement(
                 : el.style.align === 'right'
                   ? 'flex-end'
                   : 'center',
+            whiteSpace: 'pre-wrap',
             ...text_style
           }}
         >
@@ -444,13 +445,31 @@ function renderLayoutElement(
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            display: 'block'
+            display: 'block',
+            borderRadius: el.radius ?? 0,
+            border: el.stroke ? `2px solid ${el.stroke}` : undefined,
+            boxShadow: el.shadow,
+            boxSizing: 'border-box'
           }}
         />
       ) : null;
 
     case 'media':
-      return renderVideoOrPoster(el.src, is_thumbnail, mute_media, true, 'cover');
+      return el.src ? (
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            overflow: 'hidden',
+            borderRadius: el.radius ?? 0,
+            border: el.stroke ? `2px solid ${el.stroke}` : undefined,
+            boxShadow: el.shadow,
+            boxSizing: 'border-box'
+          }}
+        >
+          {renderVideoOrPoster(el.src, is_thumbnail, mute_media, true, 'cover')}
+        </div>
+      ) : null;
 
     case 'shape':
       return (
@@ -460,7 +479,9 @@ function renderLayoutElement(
             height: '100%',
             backgroundColor: el.fill ?? 'transparent',
             border: el.stroke ? `2px solid ${el.stroke}` : undefined,
-            borderRadius: el.radius ?? 0
+            boxShadow: el.shadow,
+            borderRadius: el.radius ?? 0,
+            boxSizing: 'border-box'
           }}
         />
       );
@@ -494,7 +515,7 @@ function renderForegroundElements(
   stage_height: number
 ): ReactNode {
   const elements = (slot_state.content.elements ?? slot_state.template.elements)
-    .filter((el) => el.isBackground !== true)
+    .filter((el) => el.isBackground !== true && el.hidden !== true)
     .sort((a, b) => a.z - b.z);
   return elements.map((el) => {
     const box_w = el.w * stage_width;
@@ -502,6 +523,8 @@ function renderForegroundElements(
     return (
       <div
         key={el.id}
+        data-element-id={is_outgoing ? undefined : el.id}
+        data-element-type={is_outgoing ? undefined : el.type}
         style={{
           position: 'absolute',
           left: el.x * stage_width,
@@ -904,7 +927,9 @@ export function OutputView({
 
   const active_elements = state.content.elements ?? state.template.elements;
   const sorted_elements = [...active_elements].sort((a, b) => a.z - b.z);
-  const foreground_count = sorted_elements.filter((el) => el.isBackground !== true).length;
+  const foreground_count = sorted_elements.filter(
+    (el) => el.isBackground !== true && el.hidden !== true
+  ).length;
 
   const dissolve_options: DissolveOptions = { hold: is_covering, instant: was_covering };
 
@@ -944,7 +969,7 @@ export function OutputView({
   );
 
   const slide_bg_elements = sorted_elements.filter((el) => {
-    if (el.isBackground !== true) {
+    if (el.isBackground !== true || el.hidden === true) {
       return false;
     }
     // D21 (amended) & D22: hide slide-owned isBackground elements when cleared.bg is active,

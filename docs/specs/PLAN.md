@@ -272,7 +272,7 @@ presenting-app/
 > - **`M42`** — Cross-Platform Verification & Packaging (Windows + macOS + Linux)
 >
 > **Recommended MVP Build Order:**
-> `M0` → `M0.1` → `M0.2` → `M1` → `M2` → `M3` → `M3.1` → `M4` → `M5` → `M6` → `M6.1` → `M7` → `M8` → `M8.1` → `M9` → `M23` → `M23.2` → `M10` → `M11` → `M33` → `M12` → `M13` → `M14` → `M15` → `M18` → `M19` → `M42`.
+> `M0` → `M0.1` → `M0.2` → `M1` → `M2` → `M3` → `M3.1` → `M4` → `M5` → `M6` → `M6.1` → `M7` → `M9` → `M9.1` → `M11` → `M8` → `M8.1` → `M23.2` → `M23` → `M10` → `M33` → `M12` → `M13` → `M14` → `M15` → `M18` → `M19` → `M42`.
 
 ### Testing Strategy
 - **TDD, test-first, for all pure logic (`[auto]`)** via **Vitest** (`tests/main/` in Node + `tests/renderer/` in jsdom + `@testing-library/react`).
@@ -363,14 +363,6 @@ presenting-app/
   - `infra/windows.ts`: spawn/close frameless fullscreen `output-1` on secondary display (or movable 16:9 window on single-monitor setups); `settings.outputMonitor` override; shows `settings.initialOutput` (`black` or `logo`) until content is presented.
   - Verify: **[auto-e2e]** toggling Output spawns second Electron window receiving `OutputState`; **[manual]** fullscreen on secondary display, zero titlebar/cursor clutter.
 
-- **M8 — Stage Display Window**
-  - `StageRoot.tsx` rendering `StageLayout` (`current`, `next`, `clock`, `countdown`, `timer`, `message`, `text`), OS-locale clock formatting, `settings.crossItemNext` (`nextItem` preview vs `blank`).
-  - Verify: **[auto]** locale clock formatter + cross-item nextPreview builder; **[manual]** Stage window updates live on assigned display.
-
-- **M8.1 — Confidence Display Window**
-  - `ConfidenceRoot.tsx` dedicated musician display (high-contrast large current lyric + next lyric + color-coded section badge; `confidencelayouts/*.json`).
-  - Verify: **[manual]** toggles independently via `F4` / TopBar and tracks live slides cleanly.
-
 - **M9 — Template Layout Model & Edit Mode**
   - TopBar `Edit` mode: 16:9 interactive template canvas (`EditMode.tsx`) with drag-move, 8-handle resize, snapping guides, element inspector (`ElementProps.tsx`), **text auto-shrink-to-fit** (`autofit.ts` down to `autoShrinkMinPt`), title-safe inset (`safeAreaPct`), and `TemplatesTab` CRUD + per-content-type defaults (`song`, `scripture`, `presentation`, `mediaText`).
   - Verify: **[auto]** fractional geometry math + auto-shrink binary-search fit + template schema migration; **[manual]** edit & save template → inline preview and Audience Output match pixel-for-pixel.
@@ -381,25 +373,33 @@ presenting-app/
   - **FigCraft frames (`04 Screens`):** `Control — Show Mode v2 (Media Full-Width)` (`#4441`), `Control — Show Mode v2 (Songs Tab)` (`#4887`), `Control — Show Mode v2 (Presentations Tab)` (`#5333`).
   - Verify: **[auto]** `WorkspaceLayout` full-width `BottomBin` + Top-Left `ServicePanel` resize/persistence tests, separate `Songs` & `Presentations` tabs + drag-to-service; **[auto-e2e]** bounding-box checks verifying full-width `BottomBin` spans edge-to-edge and `ServicePanel` sits at top-left; **[manual]** visual/ergonomic check at `1440×900` and `1280×720` (incl. Right `Inspector` scroll & drag from `Songs`/`Media` into `Service Plan`).
 
-- **M23 — Rich Slide Editor** *(Pulled into MVP)*
-  - Per-slide visual editing mode (`SlideEditor.tsx`) extending `EditMode` canvas: add/edit/delete per-slide elements (`content | text | shape | image | media | timer | copyright`), z-order layer list + right-click layer menu (`Bring to Front`, `Send to Back`, `Duplicate`, `Lock`, `Delete`), custom fills/strokes/shadows/radii, and per-slide overrides over the active deck template (with "Reset slide to template" action). Overrides apply to **Presentations** (`presentation.json`, keyed by stable `Slide.id`) and **Templates** only; Songs stay template-driven from `lyrics.txt`, and a song's context menu offers **"Convert to Presentation…"** to unlock per-slide editing.
-  - Live-edit safety preserved: edits preview in the editor/inspector and commit to live audience output on **re-select** (with explicit UI badge).
-  - Verify: **[auto]** per-slide override merge + z-order operations; **[manual]** design a custom multi-box slide with shapes, image, and styled text → renders identically on Output.
-
-- **M23.2 — Generic Presentations & Quick Text Slide** *(Pulled into MVP)*
-  - `services/presentations.ts` (`presentations/<slug>/presentation.json`): free slide decks for sermons, announcements, and liturgy in the Bottom Bin `Presentations` tab (`PresentationsTab`, separate from `Songs` since `M9.1`; full Rich Slide Editor & playlist integration).
-  - **Quick Text Slide (`QuickSlideBar.tsx`)**: fast input/popover (`Ctrl/Cmd+Shift+T`) — type title/body, pick template, present live in one keystroke (with optional "Save as Presentation" action).
-  - Verify: **[auto]** presentation CRUD + slug stability + quick-slide `OutputState` builder; **[manual]** build & present a sermon deck with rich slides; fire an ad-hoc Quick Text Slide mid-service.
-
-- **M10 — Stage Layout Editor & Countdown Engine**
-  - TopBar `Stage` mode (`StageMode.tsx` reusing the snapping drag/resize canvas + add-item palette) + `CountdownPanel.tsx` and Bottom Bin `TimersTab.tsx` (Countdown, Countdown-to-Time, Elapsed timer, and System Clock list + live duration/nudge `-1m / +1m / +5m`, overlay placement, and per-display `Output`/`Stage`/`Overrun` show toggles). Timers are `OutputState.timers: TimerState[]` (anchors `startedAtEpochMs`/`targetEpochMs`/`durationMs`/`pausedRemainingMs`; every window computes display time locally, no per-second tick IPC); MVP ships the fixed built-in timer rows, user-created N-timer CRUD is post-MVP.
-  - Verify: **[auto]** countdown/timer state machine & zero-hold math; **[manual]** rearrange Stage layout + run target-time & duration countdowns.
-
 - **M11 — Quick-Edit, Song Arrangements, Settings Modal & Library Lock**
   - `serializeLyrics` round-trip; right-click `QuickEditModal`; visual Song Arrangement chip editor; `copyright` layout element; full offline + system **Font Picker**; tabbed **Settings Modal** (`General · Display/Output · Bible · Media · Audio · Remote · Reliability · Shortcuts`; `Display/Output` holds `backgroundPriority` and `emptyBackground`, `Media` holds `mediaClickBehavior`, `General` holds `maxLinesPerSlide` default `2`, `defaultSongEmptySlide` default `'start'`, and `autoShrinkMinPt`, `Shortcuts` exposes the Prev/Next `Left/Right` vs `Up/Down` arrow quick setting and multi-binding shortcut recorder) writing machine vs portable JSON; advisory `library.lock` (read-only fallback + stale-lock override).
   - **Presenter Clicker Rejection — tier 1** (added 2026-12-11; see Core / MVP feature list): `Settings ▸ Presenter Clicker` toggle + Detect step learning the clicker's keys (`settings.library.clickerRejection`), keys ignored everywhere while enabled, conflict warning against `shortcuts.json`, "Clicker ignored" titlebar indicator; per-device tier 2 is `M35.1`. Verify adds **[auto]** clicker key filter + conflict detection and **[manual]** plug in a real clicker, Detect, enable, press Next during a live song (nothing changes, indicator flashes).
   - **Per-slide song backgrounds** (added 2026-12-11): `song.json` `slideBackgrounds` (`"<section label>#<n>"` → `BackgroundSpec`), set by dragging a Media card onto a slide card or via `Set Slide Background` / `Clear Slide Background` menus; `songToDeckItem` attaches it to the slide as a slide-owned background so D21 promotion and D22 `backgroundPriority` (UI in `Display/Output`) apply unchanged; keys survive lyric edits that add or reorder other sections (entries whose section/slide no longer exists are kept but unused).
   - Verify: **[auto]** `parse → serialize → parse` lyrics round-trip + arrangement deck expansion + lockfile state machine + `slideBackgrounds` key mapping (survives section reorder, repeated sections) and D22 `slide` vs `media` priority with a live Media Bin background; **[manual]** quick-edit, arrangement reorder, relocate `libraryFolder`, read-only prompt when locked, drag a Media card onto a slide then present it with `backgroundPriority` set to `slide` and to `media`.
+
+- **M8 — Stage Display Window**
+  - `StageRoot.tsx` rendering `StageLayout` (`current`, `next`, `clock`, `countdown`, `timer`, `message`, `text`), OS-locale clock formatting, `settings.crossItemNext` (`nextItem` preview vs `blank`).
+  - Verify: **[auto]** locale clock formatter + cross-item nextPreview builder; **[manual]** Stage window updates live on assigned display.
+
+- **M8.1 — Confidence Display Window**
+  - `ConfidenceRoot.tsx` dedicated musician display (high-contrast large current lyric + next lyric + color-coded section badge; `confidencelayouts/*.json`).
+  - Verify: **[manual]** toggles independently via `F4` / TopBar and tracks live slides cleanly.
+
+- **M23.2 — Generic Presentations & Quick Text Slide** *(Pulled into MVP; executed ahead of `M23` so Rich Slide Editor persists to real `presentation.json` decks)*
+  - `services/presentations.ts` (`presentations/<slug>/presentation.json`): free slide decks for sermons, announcements, and liturgy in the Bottom Bin `Presentations` tab (`PresentationsTab`, separate from `Songs` since `M9.1`; full Rich Slide Editor & playlist integration).
+  - **Quick Text Slide (`QuickSlideBar.tsx`)**: fast input/popover (`Ctrl/Cmd+Shift+T`) — type title/body, pick template, present live in one keystroke (with optional "Save as Presentation" action).
+  - Verify: **[auto]** presentation CRUD + slug stability + quick-slide `OutputState` builder; **[manual]** build & present a sermon deck with rich slides; fire an ad-hoc Quick Text Slide mid-service.
+
+- **M23 — Rich Slide Editor** *(Pulled into MVP)*
+  - Per-slide visual editing mode (`SlideEditor.tsx`) extending `EditMode` canvas: add/edit/delete per-slide elements (`content | text | shape | image | media | timer | copyright`), z-order layer list + right-click layer menu (`Bring to Front`, `Send to Back`, `Duplicate`, `Lock`, `Delete`), custom fills/strokes/shadows/radii, and per-slide overrides over the active deck template (with "Reset slide to template" action). Overrides apply to **Presentations** (`presentation.json`, keyed by stable `Slide.id`) and **Templates** only; Songs stay template-driven from `lyrics.txt`, and a song's context menu offers **"Convert to Presentation…"** to unlock per-slide editing.
+  - Live-edit safety preserved: edits preview in the editor/inspector and commit to live audience output on **re-select** (with explicit UI badge).
+  - Verify: **[auto]** per-slide override merge + z-order operations; **[manual]** design a custom multi-box slide with shapes, image, and styled text → renders identically on Output.
+
+- **M10 — Stage Layout Editor & Countdown Engine**
+  - TopBar `Stage` mode (`StageMode.tsx` reusing the snapping drag/resize canvas + add-item palette) + `CountdownPanel.tsx` and Bottom Bin `TimersTab.tsx` (Countdown, Countdown-to-Time, Elapsed timer, and System Clock list + live duration/nudge `-1m / +1m / +5m`, overlay placement, and per-display `Output`/`Stage`/`Overrun` show toggles). Timers are `OutputState.timers: TimerState[]` (anchors `startedAtEpochMs`/`targetEpochMs`/`durationMs`/`pausedRemainingMs`; every window computes display time locally, no per-second tick IPC); MVP ships the fixed built-in timer rows, user-created N-timer CRUD is post-MVP.
+  - Verify: **[auto]** countdown/timer state machine & zero-hold math; **[manual]** rearrange Stage layout + run target-time & duration countdowns.
 
 - **M33 — Reliability: Undo/Redo, Autosave, Backup/Restore & Crash Recovery** *(Pulled into MVP)*
   - `history-store.ts`: bounded command-pattern **Undo/Redo stack** (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` / `Ctrl+Y` + `Edit` menubar) covering Rich Slide Editor, Template Editor, Quick Edit, Song Arrangement, and Service Playlist mutations *(core `history-store.ts`, `ControlRoot` shortcuts, `TitleBar` `Edit ▸ Undo/Redo`, and `EditMode` template mutations pulled forward alongside `M9` on 2026-12-12; `M33` wires remaining editors/playlists plus Autosave, Backup/Restore, and Crash Recovery)*.

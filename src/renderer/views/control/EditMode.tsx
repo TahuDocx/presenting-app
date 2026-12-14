@@ -35,8 +35,8 @@ import type {
   SnapGuide,
   ZOrderDirection
 } from '../../render/geometry';
-import { Badge, Button, ContextMenu, NumberInput, Select, TextInput } from '../ui';
-import type { ContextMenuEntry, SelectOption } from '../ui';
+import { Badge, Button, ContextMenu, NumberInput, Select, Tabs, TextInput } from '../ui';
+import type { ContextMenuEntry, SelectOption, TabItem } from '../ui';
 import { ElementProps } from './ElementProps';
 import './edit-mode.css';
 
@@ -52,6 +52,11 @@ const CONTENT_DEFAULT_ITEMS: Array<{ key: TemplateContentType; label: string }> 
   { key: 'scripture', label: 'Scripture' },
   { key: 'presentation', label: 'Presentation' },
   { key: 'mediaText', label: 'Media' }
+];
+
+const EDIT_TARGET_TABS: TabItem[] = [
+  { value: 'slide', label: 'Slide' },
+  { value: 'template', label: 'Template' }
 ];
 
 const EDIT_HISTORY_SCOPE = 'edit-mode';
@@ -221,6 +226,7 @@ export function EditMode() {
   const templates = useControlStore((s) => s.templates);
   const editing_template_id = useControlStore((s) => s.editingTemplateId);
   const setEditingTemplateId = useControlStore((s) => s.setEditingTemplateId);
+  const setEditModeTarget = useControlStore((s) => s.setEditModeTarget);
   const createTemplate = useControlStore((s) => s.createTemplate);
   const saveTemplate = useControlStore((s) => s.saveTemplate);
   const duplicateTemplate = useControlStore((s) => s.duplicateTemplate);
@@ -608,8 +614,16 @@ export function EditMode() {
 
   return (
     <div className="studio-edit-mode" data-testid="edit-mode-root">
-      {/* Left column: Template Picker + Layers */}
+      {/* Left column: Target Switch + Template Picker + Layers */}
       <aside className="studio-edit-left" aria-label="Template Layers">
+        <div className="studio-edit-mode-switch">
+          <Tabs
+            items={EDIT_TARGET_TABS}
+            value="template"
+            onValueChange={(val) => setEditModeTarget(val as 'slide' | 'template')}
+            ariaLabel="Edit Target"
+          />
+        </div>
         <div className="studio-edit-pane-header">
           <span className="studio-edit-pane-title">Template</span>
           <div className="studio-edit-row">

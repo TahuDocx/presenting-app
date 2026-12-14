@@ -3,24 +3,29 @@
  * Layer: renderer/views/control  Rank: 5  (composes views/ui/* and shared/types; NEVER touches fs/IPC directly)
  * Invariant: Edits mutate the parent's draft state; changes publish to disk and live Output only on explicit Save.
  */
-import type { LayoutElement, Template, TextStyle } from '../../../shared/types';
+import type { LayoutElement, MediaItem, Template, TextStyle } from '../../../shared/types';
 import type { AlignAction } from '../../render/geometry';
-import { Badge, Button, NumberInput, Select, TextInput, Toggle } from '../ui';
+import { Badge, Button, NumberInput, Select, TextInput, Textarea, Toggle } from '../ui';
 import type { SelectOption } from '../ui';
 import { FontPicker } from './FontPicker';
 
 export interface ElementPropsPanelProps {
+  mode?: 'template' | 'slide';
   element: LayoutElement | null;
   template: Template;
-  isLiveTemplate: boolean;
+  isLiveTemplate?: boolean;
   isDirty: boolean;
+  readOnly?: boolean;
   autoShrinkMinPt: number;
+  slideLines?: string[];
+  mediaItems?: readonly MediaItem[];
   onChangeElement: (patch: Partial<LayoutElement>) => void;
   onChangeStyle: (patch: Partial<TextStyle>) => void;
   onAlignElement: (action: AlignAction) => void;
-  onChangeTemplate: (patch: Partial<Template>) => void;
+  onChangeTemplate?: (patch: Partial<Template>) => void;
+  onChangeSlideLines?: (lines: string[]) => void;
   onSave: () => void;
-  onApplyLive: () => void;
+  onApplyLive?: () => void;
 }
 
 const WEIGHT_OPTIONS: SelectOption[] = [
@@ -68,24 +73,46 @@ function formatElementKindLabel(type: LayoutElement['type']): string {
  * `Typography & Auto-Fit`, `Fill · Stroke · Shadow`, `Transition`, and primary Save button).
  */
 export function ElementProps({
+  mode = 'template',
   element,
   template,
-  isLiveTemplate,
+  isLiveTemplate = false,
   isDirty,
+  readOnly = false,
   autoShrinkMinPt,
+  slideLines,
+  mediaItems = [],
   onChangeElement,
   onChangeStyle,
   onAlignElement,
   onChangeTemplate,
+  onChangeSlideLines,
   onSave,
   onApplyLive
 }: ElementPropsPanelProps) {
+  const is_slide_mode = mode === 'slide';
+  const is_locked = Boolean(element?.locked);
   const is_text_element =
     element !== null &&
     (element.type === 'content' ||
       element.type === 'text' ||
       element.type === 'copyright' ||
       element.type === 'timer');
+  const is_media_element =
+    element !== null && (element.type === 'image' || element.type === 'media');
+  const matching_media = is_media_element
+    ? mediaItems.filter((item) =>
+        element.type === 'image' ? item.kind === 'image' : item.kind === 'video'
+      )
+    : [];
+  const media_select_options: SelectOption[] = [
+    { value: '__none__', label: 'Select from Media Bin…' },
+    ...matching_media.map((item) => ({ value: item.mediaUrl, label: item.name }))
+  ];
+  const selected_media_value =
+    element?.src && matching_media.some((item) => item.mediaUrl === element.src)
+      ? element.src
+      : '__none__';
 
   return (
     <aside className="studio-edit-right" aria-label="Element Inspector">
@@ -94,18 +121,35 @@ export function ElementProps({
         {element && <Badge tone="neutral">{formatElementKindLabel(element.type)}</Badge>}
       </div>
 
-      <div className="studio-edit-live-banner">
+      <div className="studio-edit-live-banner" data-testid="edit-live-banner">
         <span className="studio-edit-live-dot" aria-hidden="true" />
         <span>
-          {isLiveTemplate
-            ? 'Live template — updates output on Save'
-            : 'Draft — click Save Template to persist'}
+          {is_slide_mode
+            ? 'Applies to output on re-select'
+            : isLiveTemplate
+              ? 'Live template — updates output on Save'
+              : 'Draft — click Save Template to persist'}
         </span>
       </div>
 
       <div className="studio-edit-inspector-scroll">
         {element ? (
           <>
+            {is_locked && (
+              <section className="studio-edit-section">
+                <div className="studio-edit-toggle-row">
+                  <Badge tone="warning">Locked</Badge>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => onChangeElement({ locked: false })}
+                  >
+                    Unlock Layer
+                  </Button>
+                </div>
+              </section>
+            )}
+
             <section className="studio-edit-section">
               <div className="studio-edit-section-title">Position &amp; Size</div>
               <div className="studio-edit-grid-2">
@@ -115,6 +159,7 @@ export function ElementProps({
                   min={0}
                   max={1}
                   step={0.01}
+                  disabled={is_locked}
                   onChange={(val) => onChangeElement({ x: val })}
                 />
                 <NumberInput
@@ -123,6 +168,7 @@ export function ElementProps({
                   min={0}
                   max={1}
                   step={0.01}
+                  disabled={is_locked}
                   onChange={(val) => onChangeElement({ y: val })}
                 />
                 <NumberInput
@@ -131,6 +177,7 @@ export function ElementProps({
                   min={0.04}
                   max={1}
                   step={0.01}
+                  disabled={is_locked}
                   onChange={(val) => onChangeElement({ w: val })}
                 />
                 <NumberInput
@@ -139,6 +186,7 @@ export function ElementProps({
                   min={0.04}
                   max={1}
                   step={0.01}
+                  disabled={is_locked}
                   onChange={(val) => onChangeElement({ h: val })}
                 />
               </div>
@@ -149,6 +197,7 @@ export function ElementProps({
                     key={btn.action}
                     size="sm"
                     variant="secondary"
+                    disabled={is_locked}
                     onClick={() => onAlignElement(btn.action)}
                   >
                     {btn.label}
@@ -156,6 +205,61 @@ export function ElementProps({
                 ))}
               </div>
             </section>
+
+            {is_slide_mode && element.type === 'content' && onChangeSlideLines && (
+              <section className="studio-edit-section">
+                <div className="studio-edit-section-title">Slide Content</div>
+                <Textarea
+                  label="Slide Lines"
+                  rows={3}
+                  value={(slideLines ?? []).join('\n')}
+                  placeholder="Enter slide lines…"
+                  onChange={(event) => onChangeSlideLines(event.target.value.split(/\r?\n/))}
+                />
+              </section>
+            )}
+
+            {is_media_element && (
+              <section className="studio-edit-section">
+                <div className="studio-edit-section-title">
+                  {element.type === 'image' ? 'Image Source' : 'Video / Media Source'}
+                </div>
+                {matching_media.length > 0 && (
+                  <div className="studio-edit-field">
+                    <span className="studio-edit-field-label">Media Bin</span>
+                    <Select
+                      ariaLabel="Media Bin Source"
+                      options={media_select_options}
+                      value={selected_media_value}
+                      onValueChange={(value) =>
+                        onChangeElement({ src: value === '__none__' ? undefined : value })
+                      }
+                    />
+                  </div>
+                )}
+                <TextInput
+                  label="Source URL"
+                  value={element.src ?? ''}
+                  placeholder="media:///..."
+                  onChange={(event) =>
+                    onChangeElement({ src: event.target.value.trim() || undefined })
+                  }
+                />
+                <div className="studio-edit-toggle-row">
+                  <span className="studio-edit-field-label">Use as Slide Background</span>
+                  <Toggle
+                    ariaLabel="Use as Slide Background"
+                    checked={Boolean(element.isBackground)}
+                    onCheckedChange={(checked) =>
+                      onChangeElement({
+                        isBackground: checked,
+                        ...(checked ? { x: 0, y: 0, w: 1, h: 1, z: 0 } : {})
+                      })
+                    }
+                  />
+                </div>
+              </section>
+            )}
 
             {is_text_element && (
               <section className="studio-edit-section">
@@ -265,19 +369,29 @@ export function ElementProps({
 
             <section className="studio-edit-section">
               <div className="studio-edit-section-title">Fill · Stroke · Shadow</div>
-              {element.type === 'shape' ? (
+              {element.type === 'shape' || is_media_element ? (
                 <>
-                  <TextInput
-                    label="Fill Color"
-                    value={element.fill ?? 'rgba(13, 11, 8, 0.78)'}
-                    onChange={(event) => onChangeElement({ fill: event.target.value })}
-                  />
+                  {element.type === 'shape' && (
+                    <TextInput
+                      label="Fill Color"
+                      value={element.fill ?? 'rgba(13, 11, 8, 0.78)'}
+                      onChange={(event) => onChangeElement({ fill: event.target.value })}
+                    />
+                  )}
                   <TextInput
                     label="Border Stroke"
                     value={element.stroke ?? ''}
                     placeholder="#FFFFFF or rgba(...)"
                     onChange={(event) =>
                       onChangeElement({ stroke: event.target.value || undefined })
+                    }
+                  />
+                  <TextInput
+                    label="Box Shadow"
+                    value={element.shadow ?? ''}
+                    placeholder="0 12px 32px rgba(0, 0, 0, 0.45)"
+                    onChange={(event) =>
+                      onChangeElement({ shadow: event.target.value || undefined })
                     }
                   />
                   <NumberInput
@@ -315,14 +429,25 @@ export function ElementProps({
                 </>
               )}
 
-              <NumberInput
-                label="Opacity"
-                value={element.opacity ?? 1}
-                min={0.05}
-                max={1}
-                step={0.05}
-                onChange={(val) => onChangeElement({ opacity: val })}
-              />
+              <div className="studio-edit-grid-2">
+                <NumberInput
+                  label="Opacity"
+                  value={element.opacity ?? 1}
+                  min={0.05}
+                  max={1}
+                  step={0.05}
+                  onChange={(val) => onChangeElement({ opacity: val })}
+                />
+                <NumberInput
+                  label="Rotation (°)"
+                  value={element.rotation ?? 0}
+                  min={-180}
+                  max={180}
+                  step={1}
+                  disabled={is_locked}
+                  onChange={(val) => onChangeElement({ rotation: val || undefined })}
+                />
+              </div>
             </section>
           </>
         ) : (
@@ -331,51 +456,60 @@ export function ElementProps({
           </section>
         )}
 
-        <section className="studio-edit-section">
-          <div className="studio-edit-section-title">Template Transition</div>
-          <div className="studio-edit-grid-2">
-            <div className="studio-edit-field">
-              <span className="studio-edit-field-label">Type</span>
-              <Select
-                ariaLabel="Transition Type"
-                options={TRANSITION_OPTIONS}
-                value={template.transition.type}
-                onValueChange={(val) =>
+        {!is_slide_mode && onChangeTemplate && (
+          <section className="studio-edit-section">
+            <div className="studio-edit-section-title">Template Transition</div>
+            <div className="studio-edit-grid-2">
+              <div className="studio-edit-field">
+                <span className="studio-edit-field-label">Type</span>
+                <Select
+                  ariaLabel="Transition Type"
+                  options={TRANSITION_OPTIONS}
+                  value={template.transition.type}
+                  onValueChange={(val) =>
+                    onChangeTemplate({
+                      transition: {
+                        ...template.transition,
+                        type: val === 'none' ? 'none' : 'fade'
+                      }
+                    })
+                  }
+                />
+              </div>
+              <NumberInput
+                label="Duration (ms)"
+                value={template.transition.durationMs}
+                min={0}
+                max={3000}
+                step={50}
+                onChange={(val) =>
                   onChangeTemplate({
-                    transition: {
-                      ...template.transition,
-                      type: val === 'none' ? 'none' : 'fade'
-                    }
+                    transition: { ...template.transition, durationMs: val }
                   })
                 }
               />
             </div>
-            <NumberInput
-              label="Duration (ms)"
-              value={template.transition.durationMs}
-              min={0}
-              max={3000}
-              step={50}
-              onChange={(val) =>
-                onChangeTemplate({
-                  transition: { ...template.transition, durationMs: val }
-                })
-              }
-            />
-          </div>
-        </section>
+          </section>
+        )}
       </div>
 
       <div className="studio-edit-inspector-footer">
         <Button
           variant="primary"
           size="md"
-          data-testid="edit-save-template"
+          disabled={readOnly}
+          data-testid={is_slide_mode ? 'slide-editor-save' : 'edit-save-template'}
           onClick={onSave}
         >
-          {isDirty ? 'Save Template *' : 'Save Template'}
+          {is_slide_mode
+            ? isDirty
+              ? 'Save Slide Override *'
+              : 'Save Slide Override'
+            : isDirty
+              ? 'Save Template *'
+              : 'Save Template'}
         </Button>
-        {!isLiveTemplate && (
+        {!is_slide_mode && !isLiveTemplate && onApplyLive && (
           <Button
             variant="secondary"
             size="sm"
