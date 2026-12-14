@@ -130,11 +130,16 @@ import {
 import {
   fetchRemoteStatus,
   regenerateRemotePinViaIpc,
+  resolveRemoteInsertIndex,
   revokeRemoteSessionsViaIpc,
   selectRemoteInterfaceViaIpc,
   setRemoteEnabledViaIpc
 } from '../data/remote';
-import { formatVerseRangeRef, versesToDeckItem } from '../data/scripture';
+import {
+  formatVerseRangeRef,
+  lookupBibleReferenceViaIpc,
+  versesToDeckItem
+} from '../data/scripture';
 import type { LibrarySmartFilter } from '../data/library-filters';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
 import { fetchShortcuts, persistShortcuts, resetShortcutsViaIpc } from '../data/shortcuts';
@@ -568,7 +573,7 @@ export interface ControlStoreState {
   selectRemoteInterface: (address: string) => Promise<void>;
   setRemotePopoverOpen: (open: boolean) => void;
   handleRemoteStatus: (status: RemoteServerStatus) => void;
-  handleRemoteCommand: (command: RemoteCommand) => void;
+  handleRemoteCommand: (command: RemoteCommand) => Promise<void>;
   setLastShortcut: (shortcut: string) => void;
   triggerForcedIpcError: () => Promise<void>;
   reset: () => void;
@@ -3886,9 +3891,62 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({ remoteStatus: status });
   },
 
-  handleRemoteCommand: (command) => {
+  handleRemoteCommand: async (command) => {
     const output_store = useOutputStore.getState();
+    const rejectRemoteAdd = (detail: string): void => {
+      useToastsStore.getState().pushToast({ tone: 'error', title: 'Remote add rejected', detail });
+      set({ statusMessage: `Remote add rejected: ${detail}` });
+    };
+    const remoteInsertIndex = (): number => {
+      const playlist = get().activePlaylist;
+      return playlist ? resolveRemoteInsertIndex(playlist.items, get().activeServiceItemId) : 0;
+    };
     switch (command.type) {
+      case 'triggerServiceItem':
+        if (get().activePlaylist?.items.some((item) => item.id === command.itemId)) {
+          await get().selectServiceItem(command.itemId, { presentFirst: true });
+        }
+        break;
+      case 'addSong': {
+        const findSong = (): SongSummary | undefined =>
+          get().songs.find((song) => song.slug === command.slug && !song.corrupt);
+        // The phone searches disk; refresh once when Control's list is stale.
+        let song = findSong();
+        if (!song && !get().songs.some((entry) => entry.slug === command.slug)) {
+          await get().loadSongs();
+          song = findSong();
+        }
+        if (!song) {
+          rejectRemoteAdd(`Unknown song "${command.slug}"`);
+          break;
+        }
+        await get().addSongToService(song, remoteInsertIndex());
+        break;
+      }
+      case 'addPassage': {
+        const res = await lookupBibleReferenceViaIpc(command.translationId, command.reference);
+        if (!res.ok || res.data.verses.length === 0) {
+          rejectRemoteAdd(res.ok ? `No verses for "${command.reference}"` : res.error.message);
+          break;
+        }
+        await get().queueBibleToService(
+          res.data.verses,
+          res.data.translationAbbreviation,
+          res.data.translationId,
+          remoteInsertIndex()
+        );
+        break;
+      }
+      case 'timerStartPause':
+        if (get().timers.some((timer) => timer.id === command.timerId)) {
+          get().toggleTimerStartPause(command.timerId);
+        }
+        break;
+      case 'timerReset':
+        if (get().timers.some((timer) => timer.id === command.timerId)) {
+          get().resetTimerById(command.timerId);
+        }
+        break;
       case 'nextSlide':
         get().stepSlide('next');
         break;

@@ -47,5 +47,17 @@ Departures from the maintainer's default coding conventions (C-oriented), decide
 - 2026-12-11: Make store actions that await IPC and are fired by both `onClick` and `onDoubleClick` latest-call-wins
   (request counter; drop stale results). Why: a slow plain-select `selectSong` resolving after the double-click
   present reset `activeSlideIndex`, so Next re-presented instead of advancing (M5 E2E failed 5/8).
-- 2026-12-11: Run `date "+%Y-%m-%d %H:%M %z"` right before writing any WORKLOG timestamp; never estimate it. Why: two
-  entries were stamped 12:40 and 12:35 when the clock read 12:15 and 12:24.
+- 2026-12-11: Run `date "+%Y-%m-%d %H:%M %z"` in its own call and copy its output into the WORKLOG timestamp; never
+  estimate it or write the entry in the same command. Why: two entries were stamped 12:40 and 12:35 when the clock read
+  12:15 and 12:24; repeated 12-14 (wrote 17:03 in the same command whose `date` printed 17:01).
+- 2026-12-14: Name `vi.fn()` spies and other function-valued locals in camelCase (`selectSpy`), not snake_case. Why:
+  `@typescript-eslint/naming-convention` failed lint on `select_spy`/`toggle_spy`/`reset_spy`.
+- 2026-12-14: In RTL tests, deliver fake WebSocket replies that resolve promise chains inside `await act(async () => ...)`,
+  not sync `act`. Why: phone Song/Bible results never rendered and 2 remote-app tests failed until the act was async.
+- 2026-12-14: In E2E, a freshly imported song goes live on its empty lead slide (`defaultSongEmptySlide`); assert slide
+  `1 / N` then press Next before checking lyrics. `saveLibrarySettings` via the bridge does not reach the running store.
+  Why: M19 E2E expected lyrics on slide 1 and failed with empty content.
+- 2026-12-14: When enlarging a remote button's font or narrowing its width, add `white-space: nowrap` and screenshot it at
+  `390×844` before reporting. Why: `Next Section` at 16px in Prev's 135px width wrapped onto two lines.
+- 2026-12-14: Grep `src/renderer/tokens.css` for every `var(--x)` before using it; never copy a token name from
+  neighbouring CSS. Why: the remote prompt used `--bg-panel` (undefined, like `--bg-app`) and rendered see-through.

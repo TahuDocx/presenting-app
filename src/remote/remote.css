@@ -350,6 +350,22 @@ body,
   gap: 10px;
 }
 
+/* Prev | Next share the group's columns (subgrid) so Next Section is exactly Prev's width. */
+.remote-transport-group {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+}
+
+.remote-transport-group .remote-transport {
+  grid-column: 1 / 3;
+  grid-template-columns: subgrid;
+}
+
+.remote-transport-group .remote-btn--group {
+  grid-column: 1;
+}
+
 .remote-btn {
   border: 1px solid transparent;
   border-radius: 11px;
@@ -373,9 +389,11 @@ body,
 }
 
 .remote-btn--group {
-  height: 38px;
-  font-size: 13px;
-  border-radius: 9px;
+  height: 54px;
+  padding: 0 8px;
+  font-size: 16px;
+  border-radius: 11px;
+  white-space: nowrap;
 }
 
 .remote-btn--full {
@@ -548,6 +566,286 @@ body,
 }
 
 /* --------------------------------------------------------------------------
+ * M19 tabs: Control | Service | Song | Bible (phone); Service | Song | Bible deck (tablet)
+ * -------------------------------------------------------------------------- */
+.remote-tabbar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.remote-tab {
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.remote-tab--active {
+  background: var(--bg-elevated);
+  border-color: var(--border-default);
+  color: var(--accent-default);
+}
+
+.remote-deck,
+.remote-deck-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.remote-deck-panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.remote-deck-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.remote-deck-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remote-slot-pill {
+  font-family: var(--family-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-default);
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--accent-default);
+}
+
+.remote-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.remote-list-row {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.remote-list-row--static {
+  cursor: default;
+}
+
+.remote-list-row--live {
+  border-color: var(--accent-default);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.remote-list-index {
+  font-family: var(--family-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.remote-list-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.remote-list-title {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remote-list-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remote-kind-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.remote-list-row--live .remote-kind-badge {
+  color: var(--accent-default);
+}
+
+.remote-search-row {
+  display: flex;
+  gap: 6px;
+}
+
+.remote-input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.remote-input:focus {
+  outline: 2px solid var(--accent-default);
+  outline-offset: -1px;
+}
+
+.remote-select {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 0 8px;
+}
+
+.remote-btn--icon {
+  width: 42px;
+  height: 42px;
+}
+
+.remote-search-row .remote-btn--secondary {
+  height: 42px;
+  padding: 0 12px;
+}
+
+.remote-btn--add {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.remote-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.remote-inline-error,
+.remote-inline-ok,
+.remote-empty {
+  margin: 0;
+  font-size: 12px;
+}
+
+.remote-inline-error {
+  color: #fca5a5;
+}
+
+.remote-inline-ok {
+  color: var(--accent-default);
+}
+
+.remote-empty {
+  color: var(--text-muted);
+  padding: 6px 2px;
+}
+
+.remote-verse-preview {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
+}
+
+.remote-verse-ref {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--accent-default);
+  margin-bottom: 6px;
+}
+
+.remote-verse-line {
+  margin: 0 0 4px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.remote-countdown-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.remote-countdown-label {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.remote-countdown-time {
+  font-family: var(--family-mono);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.remote-countdown-time--running {
+  color: var(--accent-default);
+}
+
+.remote-countdown-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.remote-countdown-actions .remote-clear-btn {
+  width: 46px;
+}
+
+.remote-clear-btn--running {
+  border-color: var(--accent-default);
+  color: var(--accent-default);
+}
+
+/* --------------------------------------------------------------------------
  * Tablet & Desktop (>= 700px: iPad Portrait, iPad Landscape, Laptop/Desktop)
  * Left = Live Stage Monitor + Next + Prev/Next (Next wider) + Sections under transport
  * Right = Top-aligned vertical icon-only studio rail (Clear/Black/Logo + Active Layers)
@@ -635,14 +933,15 @@ body,
 
   .remote-transport-group {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 1fr 1.8fr 1fr;
     gap: 10px;
     align-items: stretch;
   }
 
-  .remote-transport {
-    grid-template-columns: 1fr 1.8fr;
-    gap: 10px;
+
+  .remote-transport-group .remote-btn--group {
+    grid-column: 3;
+    grid-row: 1;
   }
 
   .remote-btn--transport {
@@ -654,7 +953,7 @@ body,
   .remote-btn--group {
     height: 56px;
     padding: 0 16px;
-    font-size: 14px;
+    font-size: 17px;
     border-radius: 11px;
     white-space: nowrap;
   }
@@ -749,6 +1048,7 @@ body,
 
   .remote-btn--group {
     height: 58px;
+    font-size: 18px;
   }
 
   .remote-state-btn {
@@ -828,8 +1128,8 @@ body,
   }
 
   .remote-btn--group {
-    height: 32px;
-    font-size: 12px;
+    height: 44px;
+    font-size: 14px;
   }
 
   .remote-state-grid,
@@ -847,5 +1147,177 @@ body,
   .remote-clear-btn {
     min-height: 34px;
     padding: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * M19 wide layouts (tablet portrait / phone landscape): no tabs; the Service plan sits
+ * under the monitor column and the rail on the right spans both rows.
+ * -------------------------------------------------------------------------- */
+@media (min-width: 700px), (min-width: 640px) and (max-height: 500px) {
+  .remote-monitor-col {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .remote-controls-col {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .remote-service-col {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+
+  .remote-countdown-row {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .remote-countdown-time {
+    font-size: 12px;
+  }
+
+  .remote-countdown-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .remote-countdown-actions .remote-clear-btn {
+    width: 100%;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * M19 tablet landscape / desktop (>= 1024px): Service plan | monitor | rail.
+ * -------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .remote-workspace-grid {
+    grid-template-columns: clamp(200px, 20vw, 320px) minmax(0, 1fr) 84px;
+  }
+
+  .remote-service-col {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: 12px;
+  }
+
+  .remote-monitor-col {
+    grid-column: 2;
+  }
+
+  .remote-controls-col {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .remote-service-panel {
+    max-height: calc(100dvh - 110px);
+  }
+
+  /* Narrow column: stack the label over the plan name so neither wraps. */
+  .remote-service-panel .remote-deck-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .remote-service-panel .remote-deck-title {
+    max-width: 100%;
+  }
+
+  .remote-service-panel .remote-list {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  .remote-transport-group .remote-btn--group {
+    padding: 0 8px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+ * M19 Song / Bible add prompts (tablet / desktop)
+ * -------------------------------------------------------------------------- */
+.remote-service-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.remote-prompt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.remote-prompt {
+  width: min(560px, 100%);
+  max-height: min(86dvh, 720px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.remote-prompt-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.remote-prompt-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.remote-prompt-close {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.remote-prompt-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* The dialog title already names the panel; keep only the insert slot pill. */
+.remote-prompt-body .remote-deck-header .remote-section-label {
+  display: none;
+}
+
+.remote-prompt-body .remote-deck-header {
+  justify-content: flex-start;
+}
+
+@media (max-height: 500px) {
+  .remote-prompt {
+    max-height: 94dvh;
   }
 }

@@ -184,3 +184,10 @@
     --motion-slower: 0ms;
   }
 }
+
+/* Code-only aliases (not FigCraft variables): names used by the wireless remote and Settings ▸ Remote.
+ * They follow the active theme because they resolve through the FigCraft tokens above. */
+:root {
+  --bg-app: var(--bg-canvas);
+  --bg-panel: var(--bg-base);
+}

@@ -5,7 +5,7 @@
  */
 import { ipcMain } from 'electron';
 import { IPC_CHANNELS } from '../../shared/ipc';
-import type { AppError, RemoteServerStatus } from '../../shared/types';
+import type { AppError, RemoteServerStatus, RemoteServiceSnapshot } from '../../shared/types';
 import { handleIpc } from '../infra/error';
 import type { AppState } from '../infra/state';
 import type { RemoteServerController } from '../server/index';
@@ -57,5 +57,12 @@ export function registerRemoteIpc(
 
   ipcMain.handle(IPC_CHANNELS.REMOTE_SELECT_INTERFACE, (_event, address: string) =>
     handleIpc<RemoteServerStatus>(() => remote_server.selectInterface(String(address)), on_error)
+  );
+
+  // M19: Control pushes its service plan snapshot; the server caches it and fans it out to phones.
+  ipcMain.handle(IPC_CHANNELS.REMOTE_PUBLISH_SERVICE, (_event, snapshot: RemoteServiceSnapshot) =>
+    handleIpc<void>(() => {
+      remote_server.setServiceSnapshot(snapshot);
+    }, on_error)
   );
 }

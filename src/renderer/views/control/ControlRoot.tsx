@@ -13,7 +13,12 @@ import type { AppInfo } from '../../../shared/types';
 import { isMacPlatform } from '../../lib/platform';
 import { subscribeLibraryLockChanged } from '../../model/data/library';
 import { subscribeMediaTranscodeProgress } from '../../model/data/media';
-import { subscribeRemoteCommand, subscribeRemoteStatus } from '../../model/data/remote';
+import {
+  buildRemoteServiceSnapshot,
+  publishRemoteServiceViaIpc,
+  subscribeRemoteCommand,
+  subscribeRemoteStatus
+} from '../../model/data/remote';
 import { shouldSuppressShortcut } from '../../model/data/shortcuts';
 import { subscribeLibraryChanged } from '../../model/data/songs';
 import { subscribeWindowsState } from '../../model/data/windows';
@@ -257,8 +262,29 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
 
   useEffect(() => {
     return subscribeRemoteCommand((command) => {
-      useControlStore.getState().handleRemoteCommand(command);
+      void useControlStore.getState().handleRemoteCommand(command);
     });
+  }, []);
+
+  // M19: publish the service plan (and live item) to phone remotes whenever either changes.
+  useEffect(() => {
+    let published = false;
+    let last_playlist: unknown = null;
+    let last_item_id: string | null = null;
+    const publish = (): void => {
+      const { activePlaylist, activeServiceItemId } = useControlStore.getState();
+      if (published && activePlaylist === last_playlist && activeServiceItemId === last_item_id) {
+        return;
+      }
+      published = true;
+      last_playlist = activePlaylist;
+      last_item_id = activeServiceItemId;
+      void publishRemoteServiceViaIpc(
+        buildRemoteServiceSnapshot(activePlaylist, activeServiceItemId)
+      );
+    };
+    publish();
+    return useControlStore.subscribe(publish);
   }, []);
 
   useEffect(() => {

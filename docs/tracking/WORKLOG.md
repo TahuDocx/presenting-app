@@ -2208,3 +2208,70 @@ rst.
 - **Why the Gap:** N/A
 - **Positives / What Went Well:** Rapid live-device iteration on tablet & phone nailed top/bottom `CURRENT`/`NEXT` balance, vertical icon-only rail matching `PreviewPanel`, colored `SECTIONS` quick-jump pills, and `ACTIVE LAYERS` parity before commit.
 - **Next Steps:** Run `M19` Gate Check when directed.
+
+### 2026-12-14 17:01 +07:00 — `M19` Gate Check Decisions & Implementation (Remote Service Plan, Add Song/Bible, Countdown)
+
+- **Category:** Decision | Feature | Test | Docs
+- **Feature / Function:** `M19` — phone remote tabs, service snapshot push, read-only queries, add-to-service routing
+- **Problem / Request:** Operator ran the `M19` Gate Check: follow the implemented M18 remote (not FigCraft), make controls a tab on the phone (Prev/Next and Sections excluded), drop presentations. Chose tabs `Control | Service | Song | Bible` and tap = go live on slide 1.
+- **Goal:** Run a whole service from the phone with every write done by Control as one undoable action.
+- **Details:**
+  - Decisions recorded in `docs/specs/PLAN.md` (M19), `docs/specs/PHASES.md`, plan file `docs/tracking/PLAN-M19.md`; `[manual]` `M19-1` added to `docs/tracking/TEST_CASES.md`.
+  - Contract: `src/shared/types.ts` (`RemoteCommand` + `triggerServiceItem`/`addSong`/`addPassage`/`timerStartPause`/`timerReset`; `RemoteServiceSnapshot`, `RemoteSongHit`, `RemoteQuery`, `RemoteQueryData`, `service`/`queryResult`/`query` WS messages), `src/shared/ipc.ts` + `src/preload/index.ts` (`remote:publishService`).
+  - Main: new pure `src/main/server/library-query.ts` (`searchSongHits`); `src/main/server/index.ts` (bounded-string validation, `parseRemoteQuery`, injected `RemoteQueryHandlers`, cached snapshot sent on connect + fan-out via `setServiceSnapshot`); `src/main/ipc/remote.ts` (publish handler); `src/main/index.ts` (query handlers over `listSongs`, `listBibleTranslations`, `lookupBibleReference`).
+  - Renderer: `src/renderer/model/data/remote.ts` (`resolveRemoteInsertIndex`, `buildRemoteServiceSnapshot`, `publishRemoteServiceViaIpc`); `control-store.ts` `handleRemoteCommand` now async with the five new cases (stale song list refreshed once; unknown song/reference -> `Remote add rejected` toast); `ControlRoot.tsx` publishes the snapshot when `activePlaylist`/`activeServiceItemId` change.
+  - Phone: new `src/remote/remote-model.ts`, `src/remote/RemoteTabs.tsx`; `src/remote/App.tsx` (tabs, `matchMedia` wide layout hides `Control` tab and keeps the rail, query promises with 10 s timeout); `src/remote/remote.css` (tab bar, deck panels, wide grid placement, rail countdown).
+  - Tests: `tests/main/server/{server,library-query}.test.ts`, `tests/renderer/lib/remote-service.test.ts`, `tests/renderer/stores/remote-routing.test.ts`, `tests/renderer/remote/{remote-model,remote-app}.test.ts(x)`, `tests/e2e/m19-remote-service.spec.ts` — all written and run red first.
+  - Verified: `typecheck` (node + web) 0, `lint` 0, `check:deps` (166 files, 0 cycles), `282` renderer + `116` main Vitest, `build` (`class AppFailure` count 1), full E2E `32/32`; screenshots at `390×844` (Control, Service, Song, Bible) and `1024×768` (rail + Service deck) checked.
+- **Gaps Still Existing:** `[manual]` `M19-1` unverified on a real phone; uncommitted. Ticker toggle (`M14`) and FTS5 lyric search (`M15`) deferred by plan.
+- **Why the Gap:** Manual checks need the operator's phone; commits wait for `"done"`.
+- **Positives / What Went Well:** Reads answered in main kept the store free of query plumbing; the M18 E2E passed unchanged because the tablet rail was kept.
+- **Next Steps:** Operator runs `M19-1`, reports fixes, says `"done"` to commit `feat(M19): ...`.
+
+### 2026-12-14 17:40 +07:00 — `M19` Remote `Next Section` Button Matches `Prev`
+
+- **Category:** Edit
+- **Feature / Function:** `M19` phone remote transport row (`src/remote/remote.css`)
+- **Problem / Request:** Operator asked for `Next Section` to use the same font size as `Prev`/`Next` and the same width as `Prev`.
+- **Goal:** Identical `Prev` and `Next Section` boxes at every breakpoint.
+- **Details:** `.remote-transport-group` is now a grid whose columns `Prev`/`Next` share through `grid-template-columns: subgrid` (phone `1fr 1.6fr`, Next Section under Prev; tablet `1fr 1.8fr 1fr`, Next Section third). `.remote-btn--group` font size and height now match `.remote-btn--transport` per breakpoint (16/54 phone, 14/44 landscape, 17→18/58 tablet/desktop) with `white-space: nowrap`. Measured Prev vs Next Section width/height: phone 140/54 = 140/54, landscape 190/44 = 190/44, tablet 222.1/58 = 222.1/58. Build + `m18` + `m19` E2E pass.
+- **Gaps Still Existing:** `[manual]` `M19-1` still pending.
+- **Why the Gap:** Needs the operator's phone.
+- **Positives / What Went Well:** Subgrid gives exact equality instead of tuned ratios.
+- **Next Steps:** Operator checks on phone, then `M19-1` and `"done"`.
+
+### 2026-12-14 17:58 +07:00 — `M19` Remote Tablet/Desktop: Service Column + Song/Bible Prompts
+
+- **Category:** Edit | Fix
+- **Feature / Function:** `M19` phone remote wide layout (`src/remote/{App,RemoteTabs}.tsx`, `src/remote/remote.css`)
+- **Problem / Request:** Operator: on tablet/desktop move Service to the left side and make Song and Bible prompts.
+- **Goal:** No tabs on wide screens; Service plan always visible; Song/Bible as modal prompts.
+- **Details:** Wide layout (`matchMedia`, >= 700px or phone landscape) drops the tab bar and renders `ServicePanel` in `.remote-service-col` with `+ Song` / `+ Bible` header buttons (`onOpenPrompt`). New `RemotePrompt` dialog (`role="dialog"`, closes on `Esc`, backdrop, `×`, and after an add via `onAdded`). Grid: >= 1024px `clamp(200px, 20vw, 320px) | monitor | 84px rail` (service column sticky, list scrolls); 700–1023px Service under the monitor (three columns left `Prev`/`Next Section` too narrow). Narrow service header stacks label over plan name; prompt hides the duplicate panel label. Fixed a see-through prompt: `--bg-panel` / `--bg-app` used across `remote.css` are not defined in `tokens.css`, so the prompt now uses `--bg-base`. Phone tabs unchanged. Tests: 3 new wide-layout cases in `tests/renderer/remote/remote-app.test.tsx` (red first), M19 E2E extended to `1024×768`. Verified typecheck, lint, `check:deps` (166 files, 0 cycles), `285` renderer + `116` main Vitest, build, full E2E `32/32`, screenshots at 768, 1024 (+ both prompts), 1440. Docs: `PLAN.md` M19, `TEST_CASES.md` (`M19-1`, C44, E32).
+- **Gaps Still Existing:** `--bg-panel` / `--bg-app` remain undefined for the rest of the remote (panels render transparent on the browser's dark canvas, as since M18); `[manual]` `M19-1` pending.
+- **Why the Gap:** Defining the tokens changes the M18 look the operator signed off; left for the operator to decide.
+- **Positives / What Went Well:** Panels reused as-is in prompts via one `onAdded` prop; phone flow and M18 tests untouched.
+- **Next Steps:** Operator decides on the undefined tokens, runs `M19-1`, says `"done"`.
+
+### 2026-12-14 18:13 +07:00 — Define `--bg-app` / `--bg-panel` Token Aliases
+
+- **Category:** Fix
+- **Feature / Function:** Design tokens (`src/renderer/tokens.css`) for the wireless remote and `Settings ▸ Remote` QR placeholder
+- **Problem / Request:** Operator approved defining the two tokens used since M18 but missing from `tokens.css` (remote panels and page rendered on the browser's default canvas; `.studio-remote-qr-placeholder` had no background).
+- **Goal:** Remote colours match desktop Control.
+- **Details:** Added a code-only alias block at the end of `src/renderer/tokens.css`: `--bg-app: var(--bg-canvas)`, `--bg-panel: var(--bg-base)` (desktop canvas and panel colours; follow light theme too). Measured in the built remote: body `rgb(13, 11, 8)`, panels `rgb(30, 27, 21)`. Build + full E2E `32/32`; screenshots at `390×844` and `1024×768` checked.
+- **Gaps Still Existing:** Aliases are not FigCraft variables (no `design/presenting-app.figcraft` change); `[manual]` `M19-1` pending.
+- **Why the Gap:** Operator chose to follow the implemented remote, not FigCraft.
+- **Positives / What Went Well:** Alias-only fix; no component CSS changed.
+- **Next Steps:** Operator runs `M19-1`, says `"done"`.
+
+### 2026-12-14 18:14 +07:00 — `M19` Signed Off & Committed
+
+- **Category:** Docs | Chore
+- **Feature / Function:** `M19` sign-off and commit
+- **Problem / Request:** Operator confirmed `M19-1` and said `"done"`.
+- **Goal:** Record sign-off and commit `M19`.
+- **Details:** Marked `M19-1` `[x]` and removed `M19` from Not Built (`docs/tracking/TEST_CASES.md`); `docs/tracking/STATUS.md` Done entry + `Next: M12`; `docs/tracking/PLAN-M19.md` status done; committed on `main` as `feat(M19): ...`.
+- **Gaps Still Existing:** None for `M19`. Ticker toggle (`M14`) and FTS5 search (`M15`) hook into the remote later as planned.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** Operator layout feedback (tabs, button sizing, prompts, tokens) landed in small verified steps.
+- **Next Steps:** Run `M12` Gate Check when directed.

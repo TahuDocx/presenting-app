@@ -33,6 +33,7 @@ import type {
   RecoverySessionSnapshot,
   RelocateLibraryResult,
   RemoteCommand,
+  RemoteServiceSnapshot,
   RemoteServerStatus,
   RestoreBackupResult,
   SavePresentationInput,
@@ -149,6 +150,7 @@ export const IPC_CHANNELS = {
   REMOTE_SELECT_INTERFACE: 'remote:selectInterface',
   REMOTE_STATUS: 'remote:status',
   REMOTE_COMMAND: 'remote:command',
+  REMOTE_PUBLISH_SERVICE: 'remote:publishService',
   OUTPUT_BROADCAST: 'output:broadcast',
   OUTPUT_GET: 'output:get',
   OUTPUT_STATE: 'output:state'
@@ -275,6 +277,7 @@ export interface PresenterBridge {
   selectRemoteInterface(address: string): Promise<IpcResult<RemoteServerStatus>>;
   onRemoteStatus(listener: (status: RemoteServerStatus) => void): () => void;
   onRemoteCommand(listener: (command: RemoteCommand) => void): () => void;
+  publishRemoteService(snapshot: RemoteServiceSnapshot): Promise<IpcResult<void>>;
   broadcastOutput(state: OutputState): Promise<IpcResult<OutputState>>;
   getOutputState(): Promise<IpcResult<OutputState>>;
   onOutputState(listener: (state: OutputState) => void): () => void;

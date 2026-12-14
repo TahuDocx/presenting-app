@@ -20,6 +20,7 @@ import type {
   OutputState,
   RecoverySessionSnapshot,
   RemoteCommand,
+  RemoteServiceSnapshot,
   RemoteServerStatus,
   SavePresentationInput,
   SaveSongInput,
@@ -223,6 +224,8 @@ const bridge: PresenterBridge = {
       ipcRenderer.removeListener(IPC_CHANNELS.REMOTE_COMMAND, wrapped);
     };
   },
+  publishRemoteService: (snapshot: RemoteServiceSnapshot) =>
+    ipcRenderer.invoke(IPC_CHANNELS.REMOTE_PUBLISH_SERVICE, snapshot),
   broadcastOutput: (state: OutputState) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_BROADCAST, state),
   getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET),
   onOutputState: (listener: (state: OutputState) => void) => {

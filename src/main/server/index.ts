@@ -11,9 +11,15 @@ import { WebSocketServer } from 'ws';
 import type WebSocket from 'ws';
 import type {
   AppError,
+  BibleLookupResult,
+  BibleTranslationInfo,
   LayerClearedFlags,
   OutputState,
   RemoteCommand,
+  RemoteQuery,
+  RemoteQueryData,
+  RemoteServiceSnapshot,
+  RemoteSongHit,
   RemoteConnectedClient,
   RemoteServerStatus,
   RemoteWsClientMessage,
@@ -45,6 +51,10 @@ const VALID_LAYERS = new Set<keyof LayerClearedFlags>([
   'audio'
 ]);
 
+const MAX_ID_LENGTH = 200;
+const MAX_TEXT_LENGTH = 80;
+const TRANSLATION_ID_PATTERN = /^[a-z0-9_-]{1,32}$/i;
+
 const MIME_BY_EXT: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
@@ -62,8 +72,16 @@ interface ActiveSocketEntry {
   info: RemoteConnectedClient;
 }
 
+/** Read-only data sources the server answers phone `query` messages from (M19). */
+export interface RemoteQueryHandlers {
+  searchSongs: (text: string) => Promise<RemoteSongHit[]>;
+  listTranslations: () => Promise<BibleTranslationInfo[]>;
+  lookupPassage: (translation_id: string, reference: string) => Promise<BibleLookupResult>;
+}
+
 export interface RemoteServerOptions {
   staticDir: string;
+  queries?: RemoteQueryHandlers;
   getOutputsOpen?: () => Partial<WindowsOpenState>;
   onCommand: (command: RemoteCommand) => void;
   onStatusChange?: (status: RemoteServerStatus) => void;
@@ -83,8 +101,38 @@ export interface RemoteServerController {
   revokeAllSessions: () => Promise<RemoteServerStatus>;
   selectInterface: (address: string) => Promise<RemoteServerStatus>;
   notifyOutputsOpenChanged: () => void;
+  setServiceSnapshot: (snapshot: RemoteServiceSnapshot) => void;
   getBoundPort: () => number | null;
   dispose: () => void;
+}
+
+/**
+ * Return `value` when it is a non-empty string of at most `max_length` chars without control characters,
+ * else null. Pure.
+ */
+function readBoundedString(value: unknown, max_length: number): string | null {
+  if (typeof value !== 'string' || value.length === 0 || value.length > max_length) {
+    return null;
+  }
+  // eslint-disable-next-line no-control-regex
+  return /[\u0000-\u001f\u007f]/.test(value) ? null : value;
+}
+
+/**
+ * Return the trimmed reference text (1..80 chars) or null. Pure.
+ */
+function readReference(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  return readBoundedString(value.trim(), MAX_TEXT_LENGTH);
+}
+
+/**
+ * Return `value` when it is a safe translation id (`[a-z0-9_-]{1,32}`), else null. Pure.
+ */
+function readTranslationId(value: unknown): string | null {
+  return typeof value === 'string' && TRANSLATION_ID_PATTERN.test(value) ? value : null;
 }
 
 /**
@@ -130,9 +178,103 @@ export function parseRemoteCommand(raw: unknown): RemoteCommand | null {
         return { type: 'clearLayer', layer: candidate.layer as keyof LayerClearedFlags };
       }
       return null;
+    case 'triggerServiceItem': {
+      const item_id = readBoundedString(candidate.itemId, MAX_ID_LENGTH);
+      return item_id ? { type: 'triggerServiceItem', itemId: item_id } : null;
+    }
+    case 'addSong': {
+      const slug = readBoundedString(candidate.slug, MAX_ID_LENGTH);
+      return slug ? { type: 'addSong', slug } : null;
+    }
+    case 'addPassage': {
+      const translation_id = readTranslationId(candidate.translationId);
+      const reference = readReference(candidate.reference);
+      return translation_id && reference
+        ? { type: 'addPassage', translationId: translation_id, reference }
+        : null;
+    }
+    case 'timerStartPause':
+    case 'timerReset': {
+      const timer_id = readBoundedString(candidate.timerId, MAX_ID_LENGTH);
+      return timer_id ? { type: candidate.type, timerId: timer_id } : null;
+    }
     default:
       return null;
   }
+}
+
+/**
+ * Strictly validate an untrusted read-only phone query (`searchSongs`, `listTranslations`, `lookupPassage`).
+ * Returns null for anything else. Pure.
+ */
+export function parseRemoteQuery(raw: unknown): RemoteQuery | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+  const candidate = raw as Record<string, unknown>;
+  switch (candidate.kind) {
+    case 'searchSongs': {
+      if (typeof candidate.text !== 'string') {
+        return null;
+      }
+      const text = candidate.text.trim();
+      if (text.length === 0) {
+        return { kind: 'searchSongs', text: '' };
+      }
+      const bounded = readBoundedString(text, MAX_TEXT_LENGTH);
+      return bounded === null ? null : { kind: 'searchSongs', text: bounded };
+    }
+    case 'listTranslations':
+      return { kind: 'listTranslations' };
+    case 'lookupPassage': {
+      const translation_id = readTranslationId(candidate.translationId);
+      const reference = readReference(candidate.reference);
+      return translation_id && reference
+        ? { kind: 'lookupPassage', translationId: translation_id, reference }
+        : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * Run a validated query against the injected handlers. Throws when no handlers are configured.
+ */
+async function runRemoteQuery(
+  handlers: RemoteQueryHandlers | undefined,
+  query: RemoteQuery
+): Promise<RemoteQueryData> {
+  if (!handlers) {
+    throw new Error('Remote queries are not available');
+  }
+  switch (query.kind) {
+    case 'searchSongs':
+      return { kind: 'searchSongs', songs: await handlers.searchSongs(query.text) };
+    case 'listTranslations':
+      return { kind: 'listTranslations', translations: await handlers.listTranslations() };
+    case 'lookupPassage':
+      return {
+        kind: 'lookupPassage',
+        result: await handlers.lookupPassage(query.translationId, query.reference)
+      };
+  }
+}
+
+/**
+ * Pull a human-readable message out of a thrown value (AppFailure, Error, or string). Pure.
+ */
+function describeQueryError(err: unknown): string {
+  if (err && typeof err === 'object') {
+    const app_error = (err as { error?: { message?: unknown } }).error;
+    if (app_error && typeof app_error.message === 'string') {
+      return app_error.message;
+    }
+    if (err instanceof Error) {
+      return err.message;
+    }
+  }
+  return typeof err === 'string' ? err : 'Query failed';
 }
 
 /**
@@ -201,6 +343,7 @@ export function createRemoteServer(
   let selected_address: string | null = null;
   let last_error: string | null = null;
   const active_clients = new Map<string, ActiveSocketEntry>();
+  let service_snapshot: RemoteServiceSnapshot | null = null;
 
   const sendWsMessage = (socket: WebSocket, message: RemoteWsServerMessage): void => {
     if (socket.readyState === socket.OPEN) {
@@ -482,6 +625,9 @@ export function createRemoteServer(
           outputState: getOutputState(app_state),
           outputsOpen: options.getOutputsOpen?.()
         });
+        if (service_snapshot) {
+          sendWsMessage(ws, { type: 'service', service: service_snapshot });
+        }
         void emitStatus();
 
         ws.on('message', (raw_data) => {
@@ -506,6 +652,30 @@ export function createRemoteServer(
               return;
             }
             options.onCommand(validated);
+            return;
+          }
+          if (parsed_msg.type === 'query') {
+            const query_id = Number.isSafeInteger(parsed_msg.id) ? parsed_msg.id : -1;
+            const query = parseRemoteQuery(parsed_msg.query);
+            if (!query) {
+              sendWsMessage(ws, {
+                type: 'queryResult',
+                id: query_id,
+                ok: false,
+                error: 'Unsupported remote query'
+              });
+              return;
+            }
+            void runRemoteQuery(options.queries, query).then(
+              (data) => sendWsMessage(ws, { type: 'queryResult', id: query_id, ok: true, data }),
+              (err: unknown) =>
+                sendWsMessage(ws, {
+                  type: 'queryResult',
+                  id: query_id,
+                  ok: false,
+                  error: describeQueryError(err)
+                })
+            );
           }
         });
 
@@ -626,6 +796,18 @@ export function createRemoteServer(
         return;
       }
       broadcastStateToClients(getOutputState(app_state));
+    },
+    setServiceSnapshot: (snapshot: RemoteServiceSnapshot) => {
+      service_snapshot = snapshot;
+      if (!running) {
+        return;
+      }
+      const serialized = JSON.stringify({ type: 'service', service: snapshot });
+      for (const entry of active_clients.values()) {
+        if (entry.socket.readyState === entry.socket.OPEN) {
+          entry.socket.send(serialized);
+        }
+      }
     },
     getBoundPort: () => bound_port,
     dispose: () => {

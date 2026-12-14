@@ -1,7 +1,7 @@
 /**
- * remote/App -- Mobile-first PIN-gated wireless remote SPA (FigCraft #4233) driving Control over WebSocket.
- * Layer: remote  Rank: 0  (imports shared/types and react only; zero desktop renderer or main imports)
- * Invariant: Pure WebSocket mirror of OutputState; every button emits a typed RemoteCommand to Control.
+ * remote/App -- Mobile-first PIN-gated wireless remote SPA (M18 layout + M19 Control | Service | Song | Bible tabs).
+ * Layer: remote  Rank: 2  (imports shared/types, RemoteTabs, remote-model, react; zero desktop renderer or main imports)
+ * Invariant: Pure WebSocket mirror of OutputState + service snapshot; buttons emit typed RemoteCommands, reads use queries.
  */
 import IconAlignLeft from '@tabler/icons-react/icons/IconAlignLeft';
 import IconChevronLeft from '@tabler/icons-react/icons/IconChevronLeft';
@@ -22,12 +22,54 @@ import type {
   LayerClearedFlags,
   OutputState,
   RemoteCommand,
+  RemoteQuery,
+  RemoteQueryData,
+  RemoteServiceSnapshot,
   RemoteWsServerMessage,
   ShowState,
   WindowsOpenState
 } from '../shared/types';
+import type { RemoteTab } from './remote-model';
+import {
+  BiblePanel,
+  CountdownSection,
+  RemotePrompt,
+  RemoteTabBar,
+  ServicePanel,
+  SongPanel
+} from './RemoteTabs';
+import type { RemotePromptKind } from './RemoteTabs';
 
 const TOKEN_STORAGE_KEY = 'presenting_remote_token';
+/** Matches the remote.css breakpoints where the Control content sits in the right icon rail. */
+const WIDE_LAYOUT_QUERY = '(min-width: 700px), (min-width: 640px) and (max-height: 500px)';
+const QUERY_TIMEOUT_MS = 10_000;
+
+interface PendingQuery {
+  resolve: (data: RemoteQueryData) => void;
+  reject: (err: Error) => void;
+  timer: number;
+}
+
+/**
+ * Track whether the viewport uses the wide (rail) layout. Falls back to narrow when matchMedia is absent.
+ */
+function useWideLayout(): boolean {
+  const [is_wide, setIsWide] = useState(() =>
+    typeof window.matchMedia === 'function' ? window.matchMedia(WIDE_LAYOUT_QUERY).matches : false
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const media = window.matchMedia(WIDE_LAYOUT_QUERY);
+    const onChange = (): void => setIsWide(media.matches);
+    onChange();
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  return is_wide;
+}
 
 interface PinAuthResponse {
   token?: string;
@@ -39,7 +81,11 @@ interface PinAuthResponse {
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected';
 
-const SHOW_STATE_OPTIONS: Array<{ id: 'clear' | 'black' | 'logo'; label: string; icon: ReactNode }> = [
+const SHOW_STATE_OPTIONS: Array<{
+  id: 'clear' | 'black' | 'logo';
+  label: string;
+  icon: ReactNode;
+}> = [
   { id: 'clear', label: 'Clear', icon: <IconSquare size={18} stroke={2} /> },
   { id: 'black', label: 'Black', icon: <IconSquareFilled size={18} stroke={2} /> },
   { id: 'logo', label: 'Logo', icon: <IconCircleDot size={18} stroke={2} /> }
@@ -67,9 +113,24 @@ export function RemoteApp() {
   const [output_state, setOutputState] = useState<OutputState | null>(null);
   const [outputs_open, setOutputsOpen] = useState<Partial<WindowsOpenState>>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const [service, setService] = useState<RemoteServiceSnapshot | null>(null);
+  const [tab, setTab] = useState<RemoteTab>('control');
+  const [prompt, setPrompt] = useState<RemotePromptKind | null>(null);
+  const closePrompt = useCallback(() => setPrompt(null), []);
+  const is_wide = useWideLayout();
 
   const ws_ref = useRef<WebSocket | null>(null);
   const reconnect_timer_ref = useRef<number | null>(null);
+  const pending_queries_ref = useRef(new Map<number, PendingQuery>());
+  const next_query_id_ref = useRef(1);
+
+  const rejectPendingQueries = useCallback((reason: string) => {
+    for (const pending of pending_queries_ref.current.values()) {
+      window.clearTimeout(pending.timer);
+      pending.reject(new Error(reason));
+    }
+    pending_queries_ref.current.clear();
+  }, []);
 
   const clearSession = useCallback((reason?: string) => {
     try {
@@ -79,6 +140,7 @@ export function RemoteApp() {
     }
     setToken(null);
     setOutputState(null);
+    setService(null);
     setConnStatus('disconnected');
     if (reason) {
       setAuthError(reason);
@@ -153,6 +215,23 @@ export function RemoteApp() {
           }
           return;
         }
+        if (msg.type === 'service') {
+          setService(msg.service);
+          return;
+        }
+        if (msg.type === 'queryResult') {
+          const pending = pending_queries_ref.current.get(msg.id);
+          if (pending) {
+            pending_queries_ref.current.delete(msg.id);
+            window.clearTimeout(pending.timer);
+            if (msg.ok) {
+              pending.resolve(msg.data);
+            } else {
+              pending.reject(new Error(msg.error));
+            }
+          }
+          return;
+        }
         if (msg.type === 'revoked') {
           revoked_by_server = true;
           clearSession(msg.reason || 'Session revoked. Enter PIN to reconnect.');
@@ -167,6 +246,7 @@ export function RemoteApp() {
         if (ws_ref.current === ws) {
           ws_ref.current = null;
         }
+        rejectPendingQueries('Connection to Control lost');
         if (cancelled || revoked_by_server) {
           return;
         }
@@ -194,8 +274,9 @@ export function RemoteApp() {
       }
       ws_ref.current?.close();
       ws_ref.current = null;
+      rejectPendingQueries('Disconnected');
     };
-  }, [token, clearSession]);
+  }, [token, clearSession, rejectPendingQueries]);
 
   const sendCommand = useCallback((command: RemoteCommand) => {
     const ws = ws_ref.current;
@@ -204,6 +285,23 @@ export function RemoteApp() {
       return;
     }
     ws.send(JSON.stringify({ type: 'command', command }));
+  }, []);
+
+  const sendQuery = useCallback((query: RemoteQuery): Promise<RemoteQueryData> => {
+    const ws = ws_ref.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      return Promise.reject(new Error('Not connected to Control'));
+    }
+    const id = next_query_id_ref.current;
+    next_query_id_ref.current += 1;
+    return new Promise<RemoteQueryData>((resolve, reject) => {
+      const timer = window.setTimeout(() => {
+        pending_queries_ref.current.delete(id);
+        reject(new Error('Control did not answer in time'));
+      }, QUERY_TIMEOUT_MS);
+      pending_queries_ref.current.set(id, { resolve, reject, timer });
+      ws.send(JSON.stringify({ type: 'query', id, query }));
+    });
   }, []);
 
   const handlePinSubmit = async (event: FormEvent): Promise<void> => {
@@ -320,18 +418,17 @@ export function RemoteApp() {
     audio: false
   };
   const content_active =
-    !cleared.content &&
-    (current_lines.length > 0 || (current_content?.elements?.length ?? 0) > 0);
+    !cleared.content && (current_lines.length > 0 || (current_content?.elements?.length ?? 0) > 0);
   const bg_active =
-    Boolean(output_state?.background) ||
-    (!cleared.bg && Boolean(output_state?.emptyBackground));
+    Boolean(output_state?.background) || (!cleared.bg && Boolean(output_state?.emptyBackground));
   const msg_active = !cleared.message && Boolean(output_state?.message?.visible);
   const overlay_active =
     !cleared.overlay &&
     (Boolean(output_state?.alert?.visible) ||
       Boolean(output_state?.timers.some((timer) => timer.showOnOutput)) ||
       Boolean(output_state?.props?.some((prop) => prop.visible)));
-  const audio_active = !cleared.audio && Boolean(output_state && output_state.audio.status !== 'idle');
+  const audio_active =
+    !cleared.audio && Boolean(output_state && output_state.audio.status !== 'idle');
 
   const active_layers: ReadonlyArray<{
     id: keyof LayerClearedFlags;
@@ -382,6 +479,10 @@ export function RemoteApp() {
     ? `NEXT · ${next_preview.sectionLabel.toUpperCase()}`
     : 'NEXT SLIDE';
   const is_output_open = Boolean(outputs_open.output);
+  // Phone: tabs. Tablet / desktop: rail + Service column, Song / Bible open as prompts.
+  const active_tab: RemoteTab | null = is_wide ? null : tab;
+  const show_controls = is_wide || active_tab === 'control';
+  const open_prompt = is_wide ? prompt : null;
   const live_badge_label =
     show_state === 'black'
       ? 'BLACK'
@@ -547,78 +648,136 @@ export function RemoteApp() {
           )}
         </div>
 
-        <div className="remote-controls-col" data-testid="remote-controls-col">
-          <section className="remote-section remote-rail-group">
-            <div className="remote-section-label remote-rail-hide-label">SHOW STATE</div>
-            <div className="remote-state-grid" data-testid="remote-show-states">
-              {SHOW_STATE_OPTIONS.map((item) => {
-                const is_active =
-                  item.id === 'clear'
-                    ? clear_held || show_state === 'clear'
-                    : show_state === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`remote-state-btn ${is_active ? 'remote-state-btn--active' : ''}`}
-                    data-testid={`remote-state-${item.id}`}
-                    aria-label={item.label}
-                    title={item.label}
-                    aria-pressed={is_active}
-                    onClick={() => sendCommand({ type: 'setShowState', showState: item.id })}
-                  >
-                    {item.icon}
-                    <span className="remote-symbol-text">{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+        {active_tab && (
+          <RemoteTabBar
+            tabs={['control', 'service', 'song', 'bible']}
+            active={active_tab}
+            onSelect={setTab}
+          />
+        )}
 
-          <div className="remote-rail-divider" aria-hidden="true" />
+        {show_controls && (
+          <div className="remote-controls-col" data-testid="remote-controls-col">
+            <section className="remote-section remote-rail-group">
+              <div className="remote-section-label remote-rail-hide-label">SHOW STATE</div>
+              <div className="remote-state-grid" data-testid="remote-show-states">
+                {SHOW_STATE_OPTIONS.map((item) => {
+                  const is_active =
+                    item.id === 'clear'
+                      ? clear_held || show_state === 'clear'
+                      : show_state === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`remote-state-btn ${is_active ? 'remote-state-btn--active' : ''}`}
+                      data-testid={`remote-state-${item.id}`}
+                      aria-label={item.label}
+                      title={item.label}
+                      aria-pressed={is_active}
+                      onClick={() => sendCommand({ type: 'setShowState', showState: item.id })}
+                    >
+                      {item.icon}
+                      <span className="remote-symbol-text">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
 
-          <section className="remote-section remote-rail-group" data-testid="remote-active-layers">
-            <div className="remote-section-header">
-              <div className="remote-section-label remote-rail-hide-label">ACTIVE LAYERS</div>
-              <span
-                className="remote-active-count"
-                data-has-active={String(active_layer_count > 0)}
-                data-testid="remote-active-layers-count"
-              >
-                {active_layer_count} active
-              </span>
-            </div>
-            <div className="remote-clear-row">
-              {active_layers.map((layer) => (
-                <button
-                  key={layer.id}
-                  type="button"
-                  className="remote-clear-btn"
-                  data-testid={`remote-clear-${layer.id}`}
-                  data-active={String(layer.active)}
-                  aria-label={`Clear ${layer.label}`}
-                  title={`Clear ${layer.label}`}
-                  onClick={() => sendCommand({ type: 'clearLayer', layer: layer.id })}
+            <div className="remote-rail-divider" aria-hidden="true" />
+
+            <section
+              className="remote-section remote-rail-group"
+              data-testid="remote-active-layers"
+            >
+              <div className="remote-section-header">
+                <div className="remote-section-label remote-rail-hide-label">ACTIVE LAYERS</div>
+                <span
+                  className="remote-active-count"
+                  data-has-active={String(active_layer_count > 0)}
+                  data-testid="remote-active-layers-count"
                 >
-                  {layer.icon}
-                  <span className="remote-clear-label remote-symbol-text">{layer.label}</span>
+                  {active_layer_count} active
+                </span>
+              </div>
+              <div className="remote-clear-row">
+                {active_layers.map((layer) => (
+                  <button
+                    key={layer.id}
+                    type="button"
+                    className="remote-clear-btn"
+                    data-testid={`remote-clear-${layer.id}`}
+                    data-active={String(layer.active)}
+                    aria-label={`Clear ${layer.label}`}
+                    title={`Clear ${layer.label}`}
+                    onClick={() => sendCommand({ type: 'clearLayer', layer: layer.id })}
+                  >
+                    {layer.icon}
+                    <span className="remote-clear-label remote-symbol-text">{layer.label}</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="remote-clear-btn remote-clear-btn--danger"
+                  data-testid="remote-clear-all"
+                  aria-label="Clear All Layers"
+                  title="Clear All Layers"
+                  onClick={() => sendCommand({ type: 'clearAll' })}
+                >
+                  <IconX size={18} stroke={2.25} />
+                  <span className="remote-clear-label remote-symbol-text">All</span>
                 </button>
-              ))}
-              <button
-                type="button"
-                className="remote-clear-btn remote-clear-btn--danger"
-                data-testid="remote-clear-all"
-                aria-label="Clear All Layers"
-                title="Clear All Layers"
-                onClick={() => sendCommand({ type: 'clearAll' })}
-              >
-                <IconX size={18} stroke={2.25} />
-                <span className="remote-clear-label remote-symbol-text">All</span>
-              </button>
-            </div>
-          </section>
-        </div>
+              </div>
+            </section>
+
+            <div className="remote-rail-divider" aria-hidden="true" />
+
+            <CountdownSection timers={output_state?.timers ?? []} sendCommand={sendCommand} />
+          </div>
+        )}
+
+        {is_wide && (
+          <div className="remote-service-col" data-testid="remote-service-col">
+            <ServicePanel service={service} sendCommand={sendCommand} onOpenPrompt={setPrompt} />
+          </div>
+        )}
+
+        {active_tab && active_tab !== 'control' && (
+          <div className="remote-deck" data-testid="remote-deck">
+            {active_tab === 'service' && (
+              <ServicePanel service={service} sendCommand={sendCommand} />
+            )}
+            {active_tab === 'song' && (
+              <SongPanel service={service} sendQuery={sendQuery} sendCommand={sendCommand} />
+            )}
+            {active_tab === 'bible' && (
+              <BiblePanel service={service} sendQuery={sendQuery} sendCommand={sendCommand} />
+            )}
+          </div>
+        )}
       </div>
+
+      {open_prompt === 'song' && (
+        <RemotePrompt title="Add Song" onClose={closePrompt}>
+          <SongPanel
+            service={service}
+            sendQuery={sendQuery}
+            sendCommand={sendCommand}
+            onAdded={closePrompt}
+          />
+        </RemotePrompt>
+      )}
+      {open_prompt === 'bible' && (
+        <RemotePrompt title="Add Bible Passage" onClose={closePrompt}>
+          <BiblePanel
+            service={service}
+            sendQuery={sendQuery}
+            sendCommand={sendCommand}
+            onAdded={closePrompt}
+          />
+        </RemotePrompt>
+      )}
     </main>
   );
 }

@@ -1090,7 +1090,48 @@ export type RemoteCommand =
   | { type: 'jumpToSection'; index: number }
   | { type: 'setShowState'; showState: ShowState }
   | { type: 'clearLayer'; layer: keyof LayerClearedFlags }
-  | { type: 'clearAll' };
+  | { type: 'clearAll' }
+  | { type: 'triggerServiceItem'; itemId: string }
+  | { type: 'addSong'; slug: string }
+  | { type: 'addPassage'; translationId: string; reference: string }
+  | { type: 'timerStartPause'; timerId: string }
+  | { type: 'timerReset'; timerId: string };
+
+/** One service plan row as the phone remote sees it (M19). */
+export interface RemoteServiceItem {
+  id: string;
+  kind: ServiceItemKind;
+  title: string;
+  subtitle?: string;
+}
+
+/** Service plan snapshot Control publishes to phone remotes (M19). */
+export interface RemoteServiceSnapshot {
+  playlistName: string | null;
+  items: RemoteServiceItem[];
+  activeItemId: string | null;
+  /** Index the next phone add lands at (after the live item, else the end). */
+  insertIndex: number;
+}
+
+/** Song search hit returned to the phone remote (M19). */
+export interface RemoteSongHit {
+  slug: string;
+  title: string;
+  author?: string;
+  key?: string;
+}
+
+/** Read-only queries a phone remote may ask the main process (M19). */
+export type RemoteQuery =
+  | { kind: 'searchSongs'; text: string }
+  | { kind: 'listTranslations' }
+  | { kind: 'lookupPassage'; translationId: string; reference: string };
+
+export type RemoteQueryData =
+  | { kind: 'searchSongs'; songs: RemoteSongHit[] }
+  | { kind: 'listTranslations'; translations: BibleTranslationInfo[] }
+  | { kind: 'lookupPassage'; result: BibleLookupResult };
 
 export type RemoteWsServerMessage =
   | {
@@ -1098,11 +1139,15 @@ export type RemoteWsServerMessage =
       outputState: OutputState;
       outputsOpen?: Partial<WindowsOpenState>;
     }
+  | { type: 'service'; service: RemoteServiceSnapshot }
+  | { type: 'queryResult'; id: number; ok: true; data: RemoteQueryData }
+  | { type: 'queryResult'; id: number; ok: false; error: string }
   | { type: 'revoked'; reason: string }
   | { type: 'error'; message: string };
 
 export type RemoteWsClientMessage =
   | { type: 'command'; command: RemoteCommand }
+  | { type: 'query'; id: number; query: RemoteQuery }
   | { type: 'ping' };
 
 /**

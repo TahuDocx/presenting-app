@@ -4,7 +4,66 @@
  * Invariant: Safe no-op/fallback when window.presenter remote bridge is absent in minimal test harnesses.
  */
 import type { PresenterBridge } from '../../../shared/ipc';
-import type { IpcResult, RemoteCommand, RemoteServerStatus } from '../../../shared/types';
+import type {
+  IpcResult,
+  RemoteCommand,
+  RemoteServerStatus,
+  RemoteServiceSnapshot,
+  ServiceItem,
+  ServicePlaylist
+} from '../../../shared/types';
+
+/**
+ * Return the playlist index a phone add lands at: right after the live item, else the end. Pure.
+ */
+export function resolveRemoteInsertIndex(
+  items: readonly ServiceItem[],
+  active_item_id: string | null
+): number {
+  const active_index = active_item_id ? items.findIndex((item) => item.id === active_item_id) : -1;
+  return active_index >= 0 ? active_index + 1 : items.length;
+}
+
+/**
+ * Build the service plan snapshot sent to phone remotes (display fields only; no notes, verses, or media paths). Pure.
+ */
+export function buildRemoteServiceSnapshot(
+  playlist: ServicePlaylist | null,
+  active_item_id: string | null
+): RemoteServiceSnapshot {
+  if (!playlist) {
+    return { playlistName: null, items: [], activeItemId: null, insertIndex: 0 };
+  }
+  const known_active =
+    active_item_id && playlist.items.some((item) => item.id === active_item_id)
+      ? active_item_id
+      : null;
+  return {
+    playlistName: playlist.name,
+    items: playlist.items.map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      title: item.title,
+      ...(item.subtitle ? { subtitle: item.subtitle } : {})
+    })),
+    activeItemId: known_active,
+    insertIndex: resolveRemoteInsertIndex(playlist.items, known_active)
+  };
+}
+
+/**
+ * Push the Control service plan snapshot to the LAN remote server (cached and fanned out to phones).
+ * Side effect: one IPC invoke; resolves to an error result when the bridge is absent.
+ */
+export async function publishRemoteServiceViaIpc(
+  snapshot: RemoteServiceSnapshot
+): Promise<IpcResult<void>> {
+  const bridge = getPresenterBridge();
+  if (!bridge?.publishRemoteService) {
+    return unavailableResult();
+  }
+  return bridge.publishRemoteService(snapshot);
+}
 
 function getPresenterBridge(): PresenterBridge | undefined {
   if (typeof window === 'undefined') {

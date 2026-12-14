@@ -43,8 +43,14 @@ import { registerStageLayoutsIpc } from './ipc/stage-layouts';
 import { registerTemplatesIpc } from './ipc/templates';
 import { createRemoteServer } from './server/index';
 import type { RemoteServerController } from './server/index';
+import { searchSongHits } from './server/library-query';
 import { createAutoCloseBackupSync } from './services/backup';
-import { ensureBundledBibles } from './services/bible';
+import {
+  ensureBundledBibles,
+  listBibleTranslations,
+  lookupBibleReference
+} from './services/bible';
+import { listSongs } from './services/storage';
 import { getRegisteredMediaFilePaths } from './services/media';
 import { clearRecoverySessionSync } from './services/recovery';
 import { updateMachineSettings } from './services/settings';
@@ -389,6 +395,13 @@ if (!has_single_instance_lock) {
     remote_server = createRemoteServer(app_state, {
       staticDir: resolveRemoteStaticDir(),
       getOutputsOpen: () => latest_windows_open,
+      // M19 read-only phone queries; paths are read per call so a library relocate is honoured.
+      queries: {
+        searchSongs: async (text) => searchSongHits((await listSongs(app_state.paths)).songs, text),
+        listTranslations: () => listBibleTranslations(app_state.paths),
+        lookupPassage: async (translation_id, reference) =>
+          lookupBibleReference(app_state.paths, translation_id, reference)
+      },
       onCommand: (command) => {
         if (control_window && !control_window.isDestroyed()) {
           control_window.webContents.send(IPC_CHANNELS.REMOTE_COMMAND, command);
