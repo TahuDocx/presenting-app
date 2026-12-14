@@ -14,6 +14,17 @@ export function ShortcutsModal() {
   const open = useControlStore((s) => s.shortcutsModalOpen);
   const setShortcutsModalOpen = useControlStore((s) => s.setShortcutsModalOpen);
   const resetShortcuts = useControlStore((s) => s.resetShortcuts);
+  const requestDangerConfirm = useControlStore((s) => s.requestDangerConfirm);
+
+  const handleRequestReset = (): void => {
+    requestDangerConfirm({
+      title: 'Reset Keyboard Shortcuts',
+      description: 'Do you really want to reset all keyboard shortcuts to defaults?',
+      detail: 'All custom key bindings you recorded will be replaced.',
+      confirmLabel: 'Reset Defaults',
+      onConfirm: () => resetShortcuts()
+    });
+  };
 
   return (
     <Modal
@@ -24,7 +35,7 @@ export function ShortcutsModal() {
       className="studio-shortcuts-modal"
       footer={
         <>
-          <Button variant="ghost" size="sm" onClick={() => void resetShortcuts()}>
+          <Button variant="ghost" size="sm" onClick={handleRequestReset}>
             Reset Defaults
           </Button>
           <Button variant="secondary" size="sm" onClick={() => setShortcutsModalOpen(false)}>

@@ -204,6 +204,7 @@ describe('M6 shortcuts & show states (views)', () => {
     await waitFor(() => expect(useControlStore.getState().shortcuts.arrowPreset).toBe('upDown'));
 
     await user.click(within(dialog).getByRole('button', { name: 'Reset Defaults' }));
+    await user.click(await screen.findByTestId('confirm-danger-accept'));
     await waitFor(() =>
       expect(useControlStore.getState().shortcuts).toEqual(
         createDefaultShortcutsConfig('leftRight')

@@ -70,6 +70,7 @@ export function ServicePanel() {
   const duplicateServiceItem = useControlStore((s) => s.duplicateServiceItem);
   const updateServiceItemNote = useControlStore((s) => s.updateServiceItemNote);
   const removeServiceItem = useControlStore((s) => s.removeServiceItem);
+  const requestDangerConfirm = useControlStore((s) => s.requestDangerConfirm);
   const addSongToService = useControlStore((s) => s.addSongToService);
   const addPresentationToService = useControlStore((s) => s.addPresentationToService);
   const addMediaToService = useControlStore((s) => s.addMediaToService);
@@ -493,7 +494,14 @@ export function ServicePanel() {
                     className="studio-header-icon-btn"
                     label="Delete Service Plan"
                     onClick={() => {
-                      void deletePlaylist(active_playlist.id);
+                      requestDangerConfirm({
+                        title: 'Delete Service Plan',
+                        description: `Do you really want to permanently delete "${active_playlist.name}"?`,
+                        detail:
+                          'This permanently deletes the playlist file from playlists/. Songs, presentations, and media in your library are kept.',
+                        confirmLabel: 'Delete Service Plan',
+                        onConfirm: () => deletePlaylist(active_playlist.id)
+                      });
                     }}
                     icon={<IconTrash size={14} stroke={2} />}
                   />

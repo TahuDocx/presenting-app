@@ -11,7 +11,7 @@ Legend:
 - 🔲 **Manual — operator runs & checks** (never pre-checked by an agent!)
 - ⬜ **Not built yet**
 
-Last run: *2026-12-14 — `typecheck`, `lint`, `check:deps` (139 files, 0 cycles), `build` green; `248` renderer Vitest + `92` main Vitest + `27` Electron E2E passing (`M0`–`M8.1`, `M9`, `M9.1`, `M23.2`, `M23`, pulled-forward `M33` foundation complete; `M11` automated green & `M11-1`..`M11-2` signed off, `M11-3` pending hardware clicker).*
+Last run: *2026-12-14 — `typecheck`, `lint`, `check:deps` (140 files, 0 cycles), `build` green; `250` renderer Vitest + `92` main Vitest + `27` Electron E2E passing (`M0`–`M8.1`, `M9`, `M9.1`, `M23.2`, `M23`, pulled-forward `M33` foundation complete; `M11` automated green & `M11-1`..`M11-2` signed off, `M11-3` pending hardware clicker).*
 
 ---
 
@@ -96,6 +96,7 @@ Last run: *2026-12-14 — `typecheck`, `lint`, `check:deps` (139 files, 0 cycles
 | C33 | `presentations-quick-slide` (2) | [presentations-quick-slide.test.tsx](../../tests/renderer/views/presentations-quick-slide.test.tsx) | Bottom Bin `PresentationsTab` deck list/select/create/add-to-service, `Ctrl+Shift+T` `QuickSlideBar` live presentation & `"Save as Presentation"` |
 | C34 | `slide-elements` pure helpers (5) | [slide-elements.test.ts](../../tests/renderer/render/slide-elements.test.ts) | Per-slide template clone/override resolution, `Reset Slide to Template`, creating all 7 `LayoutElement` types, element duplicate/lock/visibility toggles, and presentation slide add/duplicate/delete with last-slide guard |
 | C35 | `slide-editor` component (2) | [slide-editor.test.tsx](../../tests/renderer/views/slide-editor.test.tsx) | M23 `SlideEditor` add shape/text/image, Undo/Redo (`Ctrl+Z`/`Ctrl+Shift+Z`), layer Lock guard, Save persisting `presentation.json` without changing live Output until re-select, `Reset Slide to Template`, and Song template-driven guard + `"Convert to Presentation…"` |
+| C36 | `danger-confirm` modal (2) | [danger-confirm.test.tsx](../../tests/renderer/views/danger-confirm.test.tsx) | Studio-wide `ConfirmDangerModal` prompting on Delete Service Plan & Remove Media, aborting on Cancel, executing on Accept, respecting `confirmOnDelete`, and enforcing `alwaysPrompt` |
 | B1 | `ui/atoms` (18) | [atoms.test.tsx](../../tests/renderer/ui/atoms.test.tsx) | All 12 Atom & Control primitives (`Button`, `IconButton`, `Toggle`, `Checkbox`, `Radio`, `Spinner`, `Divider`, `Badge`, `Chip`, `Card`, `NumberInput`, `Slider`) |
 | B2 | `ui/overlays` (11) | [overlays.test.tsx](../../tests/renderer/ui/overlays.test.tsx) | All 10 Overlay, Menu & Input primitives + 7-item dark portaled `<ContextMenu>` on `TextInput` & `Textarea` |
 | E1 | `launches_with_presenter_bridge_sandboxed_and_writes_startup_log` | [m0-lockdown.spec.ts](../../tests/e2e/m0-lockdown.spec.ts) | Control window launches sandboxed (`contextIsolation`), exposes `window.presenter`, writes startup log |

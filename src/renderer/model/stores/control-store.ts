@@ -172,6 +172,17 @@ export interface ActiveBiblePassage {
   verses: BibleVerse[];
 }
 
+export interface DangerConfirmRequest {
+  title: string;
+  description: string;
+  detail?: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  /** When true, always prompt even if `settings.library.confirmOnDelete` is turned off. */
+  alwaysPrompt?: boolean;
+  onConfirm: () => void | Promise<void>;
+}
+
 export const DEFAULT_DEMO_DECK: DeckItem = {
   id: 'demo-amazing-grace',
   kind: 'song',
@@ -276,6 +287,10 @@ export interface ControlStoreState {
   shortcutsModalOpen: boolean;
   settingsModalOpen: boolean;
   settingsActiveTab: SettingsTabId;
+  pendingConfirm: DangerConfirmRequest | null;
+  requestDangerConfirm: (request: DangerConfirmRequest) => void;
+  cancelDangerConfirm: () => void;
+  acceptDangerConfirm: () => Promise<void>;
   libraryLock: LibraryLockStatus;
   fontCatalog: FontCatalog;
   clickerIgnoredVisible: boolean;
@@ -565,6 +580,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   shortcutsModalOpen: false,
   settingsModalOpen: false,
   settingsActiveTab: 'general',
+  pendingConfirm: null,
   libraryLock: { ...DEFAULT_LOCK_STATUS },
   fontCatalog: { bundled: [...DEFAULT_FONT_CATALOG.bundled], system: [] },
   clickerIgnoredVisible: false,
@@ -2996,6 +3012,28 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({ settingsActiveTab: tab });
   },
 
+  requestDangerConfirm: (request) => {
+    const confirm_enabled = useSettingsStore.getState().library.confirmOnDelete;
+    if (!request.alwaysPrompt && !confirm_enabled) {
+      void request.onConfirm();
+      return;
+    }
+    set({ pendingConfirm: request });
+  },
+
+  cancelDangerConfirm: () => {
+    set({ pendingConfirm: null });
+  },
+
+  acceptDangerConfirm: async () => {
+    const current = get().pendingConfirm;
+    if (!current) {
+      return;
+    }
+    set({ pendingConfirm: null });
+    await current.onConfirm();
+  },
+
   applySettingsUpdate: async (machine_patch, library_patch) => {
     const settings_store = useSettingsStore.getState();
     const has_machine = Object.keys(machine_patch).length > 0;
@@ -3232,6 +3270,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       shortcutsModalOpen: false,
       settingsModalOpen: false,
       settingsActiveTab: 'general',
+      pendingConfirm: null,
       libraryLock: { ...DEFAULT_LOCK_STATUS },
       fontCatalog: { bundled: [...DEFAULT_FONT_CATALOG.bundled], system: [] },
       clickerIgnoredVisible: false,

@@ -261,8 +261,9 @@ describe('SlideEditor (M23)', () => {
     useControlStore.getState().presentSlideAt(0);
     expect(useOutputStore.getState().outputState.content.elements?.length).toBe(4);
 
-    // Reset Slide to Template clears slide.elements and persists cleanly.
+    // Reset Slide to Template prompts for danger confirmation, then clears slide.elements and persists cleanly.
     await user.click(screen.getByTestId('slide-editor-reset'));
+    await user.click(await screen.findByTestId('confirm-danger-accept'));
     await waitFor(() => expect(savePresentation).toHaveBeenCalledTimes(2));
     const last_call = savePresentation.mock.calls[1][0];
     expect(last_call.sections[0].slides[0].elements).toBeUndefined();

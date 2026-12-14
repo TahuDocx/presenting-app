@@ -3023,3 +3023,23 @@
   justify-content: space-between;
   gap: var(--spacing-6);
 }
+
+/* --- Studio-wide Danger Confirmation Modal --- */
+.studio-danger-modal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-8);
+}
+
+.studio-danger-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+
+.studio-danger-modal-detail {
+  margin: 0;
+  font-size: var(--font-size-13);
+  color: var(--text-primary);
+  line-height: 1.45;
+}

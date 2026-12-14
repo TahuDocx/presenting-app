@@ -104,10 +104,12 @@ test.describe('M23 Rich Slide Editor', () => {
     await page2.getByTestId('panel-slides').getByText('He Is Risen').first().click();
     await expect(page2.getByTestId('preview-stage')).toContainText('EASTER SUNDAY 2026');
 
-    // Reset Slide to Template clears the override.
+    // Reset Slide to Template prompts danger confirmation then clears the override.
     await page2.getByTestId('slides-edit-slide-btn').click();
     await expect(page2.getByTestId('slide-editor-root')).toBeVisible();
     await page2.getByTestId('slide-editor-reset').click();
+    await expect(page2.getByTestId('confirm-danger-modal')).toBeVisible();
+    await page2.getByTestId('confirm-danger-accept').click();
     await page2.getByRole('tab', { name: 'Show' }).click();
     await page2.getByTestId('panel-slides').getByText('He Is Risen').first().click();
     await expect(page2.getByTestId('preview-stage')).not.toContainText('EASTER SUNDAY 2026');

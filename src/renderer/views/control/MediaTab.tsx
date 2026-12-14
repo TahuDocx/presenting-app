@@ -245,6 +245,7 @@ export function MediaTab() {
   const setMediaItemCollections = useControlStore((s) => s.setMediaItemCollections);
   const revealMedia = useControlStore((s) => s.revealMedia);
   const removeMedia = useControlStore((s) => s.removeMedia);
+  const requestDangerConfirm = useControlStore((s) => s.requestDangerConfirm);
   const setPreviewMediaId = useControlStore((s) => s.setPreviewMediaId);
   const presentMediaBackground = useControlStore((s) => s.presentMediaBackground);
   const setLogoMedia = useControlStore((s) => s.setLogoMedia);
@@ -570,7 +571,14 @@ export function MediaTab() {
         icon: <IconTrash size={14} stroke={2} />,
         danger: true,
         onSelect: () => {
-          void removeMedia(item.id);
+          requestDangerConfirm({
+            title: 'Remove Media',
+            description: `Do you really want to remove "${item.name}" from the Media Library?`,
+            detail:
+              'Only the library reference in media.json is removed; the original file on disk stays untouched.',
+            confirmLabel: 'Remove Media',
+            onConfirm: () => removeMedia(item.id)
+          });
         }
       }
     );

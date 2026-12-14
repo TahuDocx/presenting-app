@@ -1860,3 +1860,28 @@ rst.
 - **Why the Gap:** Commit only after operator confirms `"done"`.
 - **Positives / What Went Well:** Fixing `.ui-number-input` flex behavior once in the Rank 1 `atoms.css` primitive resolved every stretched `NumberInput` across `ElementProps`, `EditMode`, `SlideEditor`, and `SettingsModal` simultaneously.
 - **Next Steps:** Wait for operator confirmation on the `NumberInput` fix, commit it, then run `M10` Gate Check.
+
+
+### 2026-12-14 08:26 +07:00 — Commit NumberInput Fix (`6142116`) & Add Studio-Wide Danger Confirmation Prompts
+- **Date & Time:** 2026-12-14 08:26 +07:00
+- **Category:** Feature, Chore, Test
+- **Feature / Function:** `ConfirmDangerModal` + `control-store.requestDangerConfirm` across all destructive actions
+- **Problem / Request:** Operator confirmed the `NumberInput` fix (`"done"`) and asked to add danger confirmation prompts (`"asking do you really want to delete, etc"`) across destructive actions in the app.
+- **Goal:** Commit the `NumberInput` alignment fix locally (`6142116`), then guard every previously unguarded destructive delete/remove/reset/override action behind a unified red danger confirmation `<Modal variant="danger">` obeying `settings.library.confirmOnDelete`.
+- **Details:**
+  - Committed `6142116` (`fix(ui): stretch NumberInput field to align stepper buttons`) locally on `main`.
+  - Added `DangerConfirmRequest`, `pendingConfirm`, `requestDangerConfirm`, `cancelDangerConfirm`, and `acceptDangerConfirm` to `src/renderer/model/stores/control-store.ts` (respecting `settings.library.confirmOnDelete`, with optional `alwaysPrompt` for high-risk actions like lock override).
+  - Created `src/renderer/views/control/ConfirmDangerModal.tsx` (red danger `<Modal variant="danger">`, `IconAlertTriangle`, explicit verb button, `Cancel`, and `Settings ▸ General` toggle hint), styled `.studio-danger-modal-*` in `src/renderer/views/control/studio.css`, and mounted it in `src/renderer/views/control/ControlRoot.tsx`.
+  - Wired destructive actions (excluding fast reversible `Remove from Service` and `Delete Layer` per operator feedback):
+    - `ServicePanel.tsx`: `Delete Service Plan`
+    - `MediaTab.tsx`: `Remove` (clarifying original disk file stays untouched)
+    - `SlidesPanel.tsx`: `Delete Slide`
+    - `SlideEditor.tsx`: `Delete Slide`, `Reset Slide to Template`
+    - `ShortcutsModal.tsx` & `SettingsModal.tsx`: `Reset Defaults` (shortcuts) and `Override Lock` (`alwaysPrompt: true`)
+  - Added `tests/renderer/views/danger-confirm.test.tsx` (2 tests) and updated `slides-preview.test.tsx`, `shortcuts-show-states.test.tsx`, `slide-editor.test.tsx`, and `m23-slide-editor.spec.ts` to verify the danger prompt.
+  - **Verification:** `typecheck` (node + web, 0), `eslint` (0), `check:deps` (140 files, 0 cycles), `test:renderer` (`250/250`), `build`, affected Electron E2E (`6/6`: `m11`, `m2`, `m23`, `m5`, `m6`), and real `1440×900` Electron screenshot of `ConfirmDangerModal`.
+  - **Files touched:** `src/renderer/model/stores/control-store.ts`, `src/renderer/views/control/{ConfirmDangerModal.tsx,ControlRoot.tsx,ServicePanel.tsx,MediaTab.tsx,SlidesPanel.tsx,SlideEditor.tsx,ShortcutsModal.tsx,SettingsModal.tsx,studio.css}`, `tests/renderer/views/{danger-confirm,slides-preview,shortcuts-show-states,slide-editor}.test.tsx`, `tests/e2e/m23-slide-editor.spec.ts`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** None — committed locally on `main`.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** Centralizing danger prompts in `ConfirmDangerModal` + `requestDangerConfirm` eliminated duplicated modal boilerplate across 7 views while keeping `confirmOnDelete` behavior uniform everywhere.
+- **Next Steps:** Wait for operator confirmation (`"done"`) to commit the danger confirmation prompts, then start `M10` Gate Check.

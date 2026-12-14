@@ -22,6 +22,7 @@ import {
   useSettingsStore
 } from '../../../src/renderer/model/stores/settings-store';
 import { useToastsStore } from '../../../src/renderer/model/stores/toasts-store';
+import { ConfirmDangerModal } from '../../../src/renderer/views/control/ConfirmDangerModal';
 import { InspectorPanel } from '../../../src/renderer/views/control/InspectorPanel';
 import { PreviewPanel } from '../../../src/renderer/views/control/PreviewPanel';
 import { SlidesPanel } from '../../../src/renderer/views/control/SlidesPanel';
@@ -176,7 +177,12 @@ describe('M2 Slides Grid/List, Preview, Transport, Layer Clear & Inspector', () 
 
   it('opens_Slide_Card_ContextMenu_to_present_duplicate_recolor_and_delete', async () => {
     const user = userEvent.setup();
-    render(<SlidesPanel />);
+    render(
+      <>
+        <SlidesPanel />
+        <ConfirmDangerModal />
+      </>
+    );
 
     const card_zero = screen.getByTestId('slide-card-0');
     fireEvent.contextMenu(card_zero);
@@ -205,6 +211,7 @@ describe('M2 Slides Grid/List, Preview, Transport, Layer Clear & Inspector', () 
     fireEvent.contextMenu(screen.getByTestId('slide-card-1'));
     const menu_delete = await screen.findByRole('menu');
     await user.click(within(menu_delete).getByRole('menuitem', { name: /Delete Slide/i }));
+    await user.click(await screen.findByTestId('confirm-danger-accept'));
     expect(screen.queryByTestId('slide-card-6')).not.toBeInTheDocument();
   });
 

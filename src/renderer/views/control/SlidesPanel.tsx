@@ -37,6 +37,7 @@ export function SlidesPanel() {
   const duplicateSlide = useControlStore((s) => s.duplicateSlide);
   const setSectionType = useControlStore((s) => s.setSectionType);
   const deleteSlide = useControlStore((s) => s.deleteSlide);
+  const requestDangerConfirm = useControlStore((s) => s.requestDangerConfirm);
   const setViewMode = useControlStore((s) => s.setViewMode);
   const openQuickEditModal = useControlStore((s) => s.openQuickEditModal);
   const openQuickSlideModal = useControlStore((s) => s.openQuickSlideModal);
@@ -175,7 +176,21 @@ export function SlidesPanel() {
           onDoubleClickSlide={(index) => presentSlideAt(index, { releaseClear: true })}
           onDuplicateSlide={duplicateSlide}
           onChangeSectionType={setSectionType}
-          onDeleteSlide={deleteSlide}
+          onDeleteSlide={(slide_id) => {
+            const target_flat = flat_slides.find((item) => item.slide.id === slide_id);
+            const slide_label = target_flat
+              ? `Slide ${target_flat.flatIndex + 1} (${target_flat.sectionLabel})`
+              : 'this slide';
+            requestDangerConfirm({
+              title: 'Delete Slide',
+              description: `Do you really want to delete ${slide_label}?`,
+              detail: active_deck
+                ? `This removes the slide from "${active_deck.title}".`
+                : undefined,
+              confirmLabel: 'Delete Slide',
+              onConfirm: () => deleteSlide(slide_id)
+            });
+          }}
           onQuickEditSong={
             active_song ? () => void openQuickEditModal(active_song.slug) : undefined
           }

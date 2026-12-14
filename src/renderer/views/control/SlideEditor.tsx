@@ -228,6 +228,7 @@ export function SlideEditor() {
   const openNewPresentationModal = useControlStore((s) => s.openNewPresentationModal);
   const convertSongToPresentation = useControlStore((s) => s.convertSongToPresentation);
   const setSafeAreaPct = useControlStore((s) => s.setSafeAreaPct);
+  const requestDangerConfirm = useControlStore((s) => s.requestDangerConfirm);
 
   const live_output = useOutputStore((s) => s.outputState);
   const safe_area_pct = useSettingsStore((s) => s.machine.safeAreaPct);
@@ -849,6 +850,37 @@ export function SlideEditor() {
     }
   };
 
+  const requestResetSlideToTemplate = (target_slide_id = active_slide.id): void => {
+    if (read_only) {
+      return;
+    }
+    const target_flat = flat_slides.find((item) => item.slide.id === target_slide_id);
+    const slide_num = target_flat ? target_flat.flatIndex + 1 : active_flat.flatIndex + 1;
+    requestDangerConfirm({
+      title: 'Reset Slide to Template',
+      description: `Do you really want to reset Slide ${slide_num} back to "${deck_template.name}"?`,
+      detail:
+        'All custom layers, shapes, images, and geometry overrides on this slide will be cleared.',
+      confirmLabel: 'Reset Slide',
+      onConfirm: () => handleResetSlideToTemplate(target_slide_id)
+    });
+  };
+
+  const requestDeletePresentationSlide = (target_slide_id: string): void => {
+    if (read_only || flat_slides.length <= 1) {
+      return;
+    }
+    const target_flat = flat_slides.find((item) => item.slide.id === target_slide_id);
+    const slide_num = target_flat ? target_flat.flatIndex + 1 : active_flat.flatIndex + 1;
+    requestDangerConfirm({
+      title: 'Delete Slide',
+      description: `Do you really want to permanently delete Slide ${slide_num} from "${active_presentation.title}"?`,
+      detail: 'This saves the updated presentation to disk and removes any custom layout on this slide.',
+      confirmLabel: 'Delete Slide',
+      onConfirm: () => handleDeletePresentationSlide(target_slide_id)
+    });
+  };
+
   const buildLayerMenu = (el: LayoutElement): ContextMenuEntry[] => [
     {
       id: `slide-layer-front-${el.id}`,
@@ -920,7 +952,7 @@ export function SlideEditor() {
       label: 'Reset Slide to Template',
       icon: <IconRefresh size={14} stroke={2} />,
       disabled: read_only || !hasSlideElementOverride(slide),
-      onSelect: () => void handleResetSlideToTemplate(slide.id)
+      onSelect: () => requestResetSlideToTemplate(slide.id)
     },
     { type: 'separator', id: `filmstrip-sep-${slide.id}` },
     {
@@ -929,7 +961,7 @@ export function SlideEditor() {
       icon: <IconTrash size={14} stroke={2} />,
       danger: true,
       disabled: read_only || flat_slides.length <= 1,
-      onSelect: () => void handleDeletePresentationSlide(slide.id)
+      onSelect: () => requestDeletePresentationSlide(slide.id)
     }
   ];
 
@@ -1089,7 +1121,7 @@ export function SlideEditor() {
             variant="secondary"
             disabled={read_only || (!snapshot.hasOverride && !hasSlideElementOverride(active_slide))}
             data-testid="slide-editor-reset"
-            onClick={() => void handleResetSlideToTemplate(active_slide.id)}
+            onClick={() => requestResetSlideToTemplate(active_slide.id)}
           >
             Reset Slide to Template
           </Button>

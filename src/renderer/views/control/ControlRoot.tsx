@@ -23,6 +23,7 @@ import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Button, EmptyState, Modal, ToastHost } from '../ui';
 import { BibleTab } from './BibleTab';
+import { ConfirmDangerModal } from './ConfirmDangerModal';
 import { EditMode } from './EditMode';
 import { InspectorPanel } from './InspectorPanel';
 import { MediaTab, MediaTabHeaderActions } from './MediaTab';
@@ -382,6 +383,7 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       <NewPresentationModal />
       <QuickSlideBar />
       <SettingsModal />
+      <ConfirmDangerModal />
 
       <Modal
         open={error_log_open}

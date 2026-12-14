@@ -131,6 +131,7 @@ export function SettingsModal() {
   const relocateLibraryFolder = useControlStore((s) => s.relocateLibraryFolder);
   const overrideLibraryLock = useControlStore((s) => s.overrideLibraryLock);
   const resetShortcuts = useControlStore((s) => s.resetShortcuts);
+  const requestDangerConfirm = useControlStore((s) => s.requestDangerConfirm);
   const setClickerDetectActive = useControlStore((s) => s.setClickerDetectActive);
   const clicker_detect_active = useControlStore((s) => s.clickerDetectActive);
 
@@ -449,7 +450,19 @@ export function SettingsModal() {
           </span>
           <div className="studio-settings-footer-actions">
             {active_tab === 'shortcuts' && (
-              <Button size="sm" variant="ghost" onClick={() => void resetShortcuts()}>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  requestDangerConfirm({
+                    title: 'Reset Keyboard Shortcuts',
+                    description: 'Do you really want to reset all keyboard shortcuts to defaults?',
+                    detail: 'All custom key bindings you recorded will be replaced.',
+                    confirmLabel: 'Reset Defaults',
+                    onConfirm: () => resetShortcuts()
+                  });
+                }}
+              >
                 Reset Defaults
               </Button>
             )}
@@ -968,7 +981,20 @@ export function SettingsModal() {
                       size="sm"
                       variant="danger"
                       data-testid="settings-override-lock"
-                      onClick={() => void overrideLibraryLock()}
+                      onClick={() => {
+                        requestDangerConfirm({
+                          title: 'Override Library Lock',
+                          description:
+                            'Do you really want to force-override library.lock and enable editing?',
+                          detail:
+                            'Only override if no other computer or app instance is currently writing to this library folder.',
+                          confirmLabel: 'Override Lock',
+                          alwaysPrompt: true,
+                          onConfirm: async () => {
+                            await overrideLibraryLock();
+                          }
+                        });
+                      }}
                     >
                       Override Lock
                     </Button>
