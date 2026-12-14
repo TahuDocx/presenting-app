@@ -176,12 +176,64 @@ function renderMediaPreviewStrip(
 }
 
 /**
+ * Render Media tab right-aligned BinTabBar header actions (click mode toggle + `+ Import`, FigCraft #4441).
+ */
+export function MediaTabHeaderActions() {
+  const active_collection = useControlStore((s) => s.mediaActiveCollection);
+  const pickAndImportMedia = useControlStore((s) => s.pickAndImportMedia);
+  const setMediaClickBehavior = useControlStore((s) => s.setMediaClickBehavior);
+  const click_behavior = useSettingsStore((s) => s.library.mediaClickBehavior);
+
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="secondary"
+        aria-label="Toggle media click mode"
+        title={
+          click_behavior === 'singlePreviewDoubleShow'
+            ? 'Click behavior (saved in Settings): Single-click previews, double-click shows on output'
+            : 'Click behavior (saved in Settings): Single-click shows on output'
+        }
+        data-testid="media-click-mode-toggle"
+        onClick={() => {
+          void setMediaClickBehavior(
+            click_behavior === 'singlePreviewDoubleShow'
+              ? 'singleClickShow'
+              : 'singlePreviewDoubleShow'
+          );
+        }}
+      >
+        {click_behavior === 'singlePreviewDoubleShow' ? '1× Prev · 2× Show' : '1× Show'}
+      </Button>
+      <Button
+        size="sm"
+        variant="primary"
+        data-testid="media-import-button"
+        onClick={() => {
+          const target_collection =
+            active_collection !== COLLECTION_ALL && active_collection !== COLLECTION_OUTSIDE
+              ? active_collection
+              : undefined;
+          void pickAndImportMedia(target_collection);
+        }}
+      >
+        <IconPlus size={14} stroke={2} />
+        Import
+      </Button>
+    </>
+  );
+}
+
+/**
  * Render the Bottom Bin Media tab with collection playlists, 16:9 thumbnail grid, drag/drop import,
  * codec transcode progress, and dismissible scrubbable 1x Preview pane.
  */
 export function MediaTab() {
   const media_items = useControlStore((s) => s.mediaItems);
   const media_collections = useControlStore((s) => s.mediaCollections);
+  const active_collection = useControlStore((s) => s.mediaActiveCollection);
+  const setActiveCollection = useControlStore((s) => s.setMediaActiveCollection);
   const preview_media_id = useControlStore((s) => s.previewMediaId);
   const transcode_jobs = useControlStore((s) => s.transcodeJobs);
   const importMediaPaths = useControlStore((s) => s.importMediaPaths);
@@ -194,7 +246,6 @@ export function MediaTab() {
   const revealMedia = useControlStore((s) => s.revealMedia);
   const removeMedia = useControlStore((s) => s.removeMedia);
   const setPreviewMediaId = useControlStore((s) => s.setPreviewMediaId);
-  const setMediaClickBehavior = useControlStore((s) => s.setMediaClickBehavior);
   const presentMediaBackground = useControlStore((s) => s.presentMediaBackground);
   const setLogoMedia = useControlStore((s) => s.setLogoMedia);
   const playMediaAudio = useControlStore((s) => s.playMediaAudio);
@@ -207,7 +258,6 @@ export function MediaTab() {
   const live_background_src = useOutputStore((s) => s.outputState.background?.src ?? null);
   const live_audio = useOutputStore((s) => s.outputState.audio);
 
-  const [active_collection, setActiveCollection] = useState<string>(COLLECTION_ALL);
   const [drag_over, setDragOver] = useState(false);
   const [new_collection_open, setNewCollectionOpen] = useState(false);
   const [new_collection_name, setNewCollectionName] = useState('');
@@ -621,45 +671,6 @@ export function MediaTab() {
       </aside>
 
       <div className="studio-media-main" data-testid="media-main">
-        <div className="studio-media-toolbar">
-          <Button
-            size="sm"
-            variant="secondary"
-            aria-label="Toggle media click mode"
-            title={
-              click_behavior === 'singlePreviewDoubleShow'
-                ? 'Click behavior (saved in Settings): Single-click previews, double-click shows on output'
-                : 'Click behavior (saved in Settings): Single-click shows on output'
-            }
-            data-testid="media-click-mode-toggle"
-            onClick={() => {
-              void setMediaClickBehavior(
-                click_behavior === 'singlePreviewDoubleShow'
-                  ? 'singleClickShow'
-                  : 'singlePreviewDoubleShow'
-              );
-            }}
-          >
-            {click_behavior === 'singlePreviewDoubleShow' ? '1× Prev · 2× Show' : '1× Show'}
-          </Button>
-
-          <Button
-            size="sm"
-            variant="secondary"
-            data-testid="media-import-button"
-            onClick={() => {
-              const target_collection =
-                active_collection !== COLLECTION_ALL && active_collection !== COLLECTION_OUTSIDE
-                  ? active_collection
-                  : undefined;
-              void pickAndImportMedia(target_collection);
-            }}
-          >
-            <IconPlus size={14} stroke={2} />
-            Import
-          </Button>
-        </div>
-
         <div className="studio-media-grid-wrap" data-testid="media-grid">
           {visible_items.length === 0 ? (
             <div className="studio-media-empty">

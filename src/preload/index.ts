@@ -8,6 +8,7 @@ import { IPC_CHANNELS } from '../shared/ipc';
 import type { PresenterBridge } from '../shared/ipc';
 import type {
   BackgroundSpec,
+  CreatePresentationInput,
   CreateSongInput,
   ImportSongInput,
   LibraryChange,
@@ -16,6 +17,7 @@ import type {
   MachineSettings,
   MediaTranscodeProgress,
   OutputState,
+  SavePresentationInput,
   SaveSongInput,
   SectionTypeDef,
   ServiceItem,
@@ -70,6 +72,22 @@ const bridge: PresenterBridge = {
     background: BackgroundSpec | null
   ) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_SET_SLIDE_BACKGROUND, slug, slide_key, background),
   revealSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_REVEAL, slug),
+  listPresentations: () => ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_LIST),
+  readPresentation: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_READ, slug),
+  createPresentation: (input: CreatePresentationInput) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_CREATE, input),
+  savePresentation: (input: SavePresentationInput) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_SAVE, input),
+  duplicatePresentation: (slug: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_DUPLICATE, slug),
+  deletePresentation: (slug: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_DELETE, slug),
+  setPresentationCollections: (slug: string, collections: string[]) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_SET_COLLECTIONS, slug, collections),
+  convertSongToPresentation: (song_slug: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_CONVERT_SONG, song_slug),
+  revealPresentation: (slug: string) =>
+    ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_REVEAL, slug),
   listFonts: () => ipcRenderer.invoke(IPC_CHANNELS.FONTS_LIST),
   getLibraryLockStatus: () => ipcRenderer.invoke(IPC_CHANNELS.LIBRARY_GET_LOCK_STATUS),
   overrideLibraryLock: () => ipcRenderer.invoke(IPC_CHANNELS.LIBRARY_OVERRIDE_LOCK),

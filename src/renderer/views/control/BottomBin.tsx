@@ -69,21 +69,24 @@ export function BottomBin({
           ariaLabel="Bottom Bin Tabs"
         />
 
-        <IconButton
-          size="sm"
-          label={is_collapsed ? 'Expand Bottom Bin' : 'Collapse Bottom Bin'}
-          data-testid="bottom-bin-toggle"
-          icon={
-            is_collapsed ? (
-              <IconChevronUp size={16} stroke={2} />
-            ) : (
-              <IconChevronDown size={16} stroke={2} />
-            )
-          }
-          onClick={() => {
-            void toggleBottomBin();
-          }}
-        />
+        <div className="studio-bottom-bin-actions" data-testid="bottom-bin-actions">
+          {active_descriptor?.renderHeaderActions?.()}
+          <IconButton
+            size="sm"
+            label={is_collapsed ? 'Expand Bottom Bin' : 'Collapse Bottom Bin'}
+            data-testid="bottom-bin-toggle"
+            icon={
+              is_collapsed ? (
+                <IconChevronUp size={16} stroke={2} />
+              ) : (
+                <IconChevronDown size={16} stroke={2} />
+              )
+            }
+            onClick={() => {
+              void toggleBottomBin();
+            }}
+          />
+        </div>
       </div>
 
       {!is_collapsed && (

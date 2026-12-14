@@ -11,6 +11,7 @@ import type {
   BibleTranslationInfo,
   BibleVerse,
   ConfidenceLayout,
+  CreatePresentationInput,
   CreateSongInput,
   DisplayInfo,
   FontCatalog,
@@ -25,7 +26,10 @@ import type {
   MediaTranscodeProgress,
   OutputState,
   PlaylistListResult,
+  Presentation,
+  PresentationListResult,
   RelocateLibraryResult,
+  SavePresentationInput,
   SaveSongInput,
   SectionTypeDef,
   ServiceItem,
@@ -70,6 +74,15 @@ export const IPC_CHANNELS = {
   SONGS_SET_ARRANGEMENT: 'songs:setArrangement',
   SONGS_SET_SLIDE_BACKGROUND: 'songs:setSlideBackground',
   SONGS_REVEAL: 'songs:reveal',
+  PRESENTATIONS_LIST: 'presentations:list',
+  PRESENTATIONS_READ: 'presentations:read',
+  PRESENTATIONS_CREATE: 'presentations:create',
+  PRESENTATIONS_SAVE: 'presentations:save',
+  PRESENTATIONS_DUPLICATE: 'presentations:duplicate',
+  PRESENTATIONS_DELETE: 'presentations:delete',
+  PRESENTATIONS_SET_COLLECTIONS: 'presentations:setCollections',
+  PRESENTATIONS_CONVERT_SONG: 'presentations:convertSong',
+  PRESENTATIONS_REVEAL: 'presentations:reveal',
   FONTS_LIST: 'fonts:list',
   LIBRARY_GET_LOCK_STATUS: 'library:getLockStatus',
   LIBRARY_OVERRIDE_LOCK: 'library:overrideLock',
@@ -151,6 +164,15 @@ export interface PresenterBridge {
     background: BackgroundSpec | null
   ): Promise<IpcResult<Song>>;
   revealSong(slug: string): Promise<IpcResult<void>>;
+  listPresentations(): Promise<IpcResult<PresentationListResult>>;
+  readPresentation(slug: string): Promise<IpcResult<Presentation>>;
+  createPresentation(input: CreatePresentationInput): Promise<IpcResult<Presentation>>;
+  savePresentation(input: SavePresentationInput): Promise<IpcResult<Presentation>>;
+  duplicatePresentation(slug: string): Promise<IpcResult<Presentation>>;
+  deletePresentation(slug: string): Promise<IpcResult<void>>;
+  setPresentationCollections(slug: string, collections: string[]): Promise<IpcResult<Presentation>>;
+  convertSongToPresentation(song_slug: string): Promise<IpcResult<Presentation>>;
+  revealPresentation(slug: string): Promise<IpcResult<void>>;
   listFonts(): Promise<IpcResult<FontCatalog>>;
   getLibraryLockStatus(): Promise<IpcResult<LibraryLockStatus>>;
   overrideLibraryLock(): Promise<IpcResult<LibraryLockStatus>>;

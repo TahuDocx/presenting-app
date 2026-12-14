@@ -10,6 +10,7 @@ import type {
   BackgroundSpec,
   BibleVerse,
   BottomBinTabId,
+  CreatePresentationInput,
   CreateSongInput,
   DeckItem,
   DisplayInfo,
@@ -23,6 +24,9 @@ import type {
   MediaClickBehavior,
   MediaItem,
   MediaTranscodeProgress,
+  Presentation,
+  PresentationSummary,
+  SavePresentationInput,
   SectionTypeDef,
   ServiceItem,
   ServicePlaylist,
@@ -75,6 +79,19 @@ import {
   reorderList,
   savePlaylistViaIpc
 } from '../data/playlists';
+import {
+  buildQuickSlideContent,
+  convertSongToPresentationViaIpc,
+  createPresentationViaIpc,
+  deletePresentationViaIpc,
+  duplicatePresentationViaIpc,
+  fetchPresentation,
+  fetchPresentations,
+  presentationToDeckItem,
+  revealPresentationInFolder,
+  savePresentationViaIpc,
+  setPresentationCollectionsViaIpc
+} from '../data/presentations';
 import { formatVerseRangeRef, versesToDeckItem } from '../data/scripture';
 import type { LibrarySmartFilter } from '../data/library-filters';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
@@ -231,9 +248,15 @@ export interface ControlStoreState {
   songs: SongSummary[];
   activeSongSlug: string | null;
   activeSong: Song | null;
+  presentations: PresentationSummary[];
+  activePresentationSlug: string | null;
+  activePresentation: Presentation | null;
+  newPresentationModalOpen: boolean;
+  quickSlideOpen: boolean;
   activeBiblePassage: ActiveBiblePassage | null;
   mediaItems: MediaItem[];
   mediaCollections: string[];
+  mediaActiveCollection: string;
   mediaFolder: string;
   previewMediaId: string | null;
   transcodeJobs: Record<string, MediaTranscodeProgress>;
@@ -275,6 +298,29 @@ export interface ControlStoreState {
   loadSectionTypes: () => Promise<void>;
   saveSectionTypes: (types: SectionTypeDef[]) => Promise<void>;
   loadSongs: () => Promise<void>;
+  loadPresentations: () => Promise<void>;
+  selectPresentation: (slug: string, options?: { presentFirst?: boolean }) => Promise<void>;
+  createPresentation: (input: CreatePresentationInput) => Promise<Presentation | null>;
+  savePresentation: (input: SavePresentationInput) => Promise<Presentation | null>;
+  duplicatePresentation: (slug: string) => Promise<void>;
+  deletePresentation: (slug: string) => Promise<void>;
+  setPresentationCollections: (slug: string, collections: string[]) => Promise<void>;
+  revealPresentation: (slug: string) => Promise<void>;
+  convertSongToPresentation: (song_slug: string) => Promise<Presentation | null>;
+  addPresentationToService: (
+    presentation: PresentationSummary,
+    insert_index?: number
+  ) => Promise<void>;
+  openNewPresentationModal: () => void;
+  closeNewPresentationModal: () => void;
+  openQuickSlideModal: () => void;
+  closeQuickSlideModal: () => void;
+  presentQuickSlide: (title: string, body: string, template_id?: string) => void;
+  saveQuickSlideAsPresentation: (
+    title: string,
+    body: string,
+    template_id?: string
+  ) => Promise<Presentation | null>;
   loadMedia: () => Promise<void>;
   importMediaPaths: (file_paths: string[], collection?: string) => Promise<void>;
   pickAndImportMedia: (collection?: string) => Promise<void>;
@@ -285,6 +331,7 @@ export interface ControlStoreState {
   setMediaItemCollections: (media_id: string, collections: string[]) => Promise<void>;
   revealMedia: (media_id: string) => Promise<void>;
   removeMedia: (media_id: string) => Promise<void>;
+  setMediaActiveCollection: (collection: string) => void;
   setPreviewMediaId: (media_id: string | null) => void;
   setMediaClickBehavior: (behavior: MediaClickBehavior) => Promise<void>;
   presentMediaBackground: (item: MediaItem, options?: PresentSlideOptions) => void;
@@ -479,9 +526,15 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   songs: [],
   activeSongSlug: null,
   activeSong: null,
+  presentations: [],
+  activePresentationSlug: null,
+  activePresentation: null,
+  newPresentationModalOpen: false,
+  quickSlideOpen: false,
   activeBiblePassage: null,
   mediaItems: [],
   mediaCollections: ['Backgrounds', 'Foregrounds', 'Stills'],
+  mediaActiveCollection: 'All Media',
   mediaFolder: '',
   previewMediaId: null,
   transcodeJobs: {},
@@ -536,6 +589,23 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     if (change.kinds.includes('templates')) {
       await get().loadTemplates();
     }
+    if (change.kinds.includes('presentations')) {
+      await get().loadPresentations();
+      const active_pres_slug = get().activePresentationSlug;
+      if (
+        active_pres_slug &&
+        change.paths.some((item) => item.startsWith(`presentations/${active_pres_slug}/`))
+      ) {
+        const pres_res = await fetchPresentation(active_pres_slug);
+        if (pres_res.ok && get().activePresentationSlug === active_pres_slug) {
+          set({
+            activePresentation: pres_res.data,
+            activeDeck: presentationToDeckItem(pres_res.data),
+            statusMessage: `Reloaded from disk: ${pres_res.data.title}`
+          });
+        }
+      }
+    }
     if (!change.kinds.includes('songs')) {
       return;
     }
@@ -586,6 +656,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
     if (getPresenterBridge()?.listSongs) {
       await get().loadSongs();
+    }
+    if (getPresenterBridge()?.listPresentations) {
+      await get().loadPresentations();
     }
     if (getPresenterBridge()?.listMedia) {
       await get().loadMedia();
@@ -697,7 +770,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
         set({ statusMessage: 'Countdown timers arrive in M10 (overlay in M13)' });
         return;
       case 'quickTextSlide':
-        set({ statusMessage: 'Quick Text Slide arrives in M23.2' });
+        get().openQuickSlideModal();
         return;
       default: {
         // jumpSection1..9: Nth section start in deck (arrangement) order; missing sections are a no-op.
@@ -758,6 +831,233 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
         detail: 'Corrupt song entries were skipped without blocking the library.'
       });
     }
+  },
+
+  loadPresentations: async () => {
+    const res = await fetchPresentations();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to load presentations');
+      return;
+    }
+    set({ presentations: res.data.presentations });
+    if (res.data.corruptCount > 0) {
+      useToastsStore.getState().pushToast({
+        tone: 'warning',
+        title: `${res.data.corruptCount} presentation file(s) flagged`,
+        detail: 'Corrupt presentation entries were skipped without blocking the library.'
+      });
+    }
+  },
+
+  selectPresentation: async (slug, options) => {
+    const res = await fetchPresentation(slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, `Failed to open presentation "${slug}"`);
+      return;
+    }
+    const deck = presentationToDeckItem(res.data);
+    set({
+      activeSongSlug: null,
+      activeSong: null,
+      activePresentationSlug: res.data.slug,
+      activePresentation: res.data,
+      activeBiblePassage: null,
+      activeDeck: deck,
+      activeTemplateOverrideId: res.data.defaultTemplate ?? null,
+      activeSlideIndex: null,
+      selectedSlideIndex: deck.sections.some((sec) => sec.slides.length > 0) ? 0 : null,
+      statusMessage: `Loaded: ${res.data.title}`
+    });
+    if (options?.presentFirst) {
+      get().presentSlideAt(0);
+    }
+  },
+
+  createPresentation: async (input) => {
+    const res = await createPresentationViaIpc(input);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to create presentation');
+      return null;
+    }
+    await get().loadPresentations();
+    await get().selectPresentation(res.data.slug);
+    set({
+      newPresentationModalOpen: false,
+      statusMessage: `Created presentation: ${res.data.title}`
+    });
+    return res.data;
+  },
+
+  savePresentation: async (input) => {
+    const res = await savePresentationViaIpc(input);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save presentation');
+      return null;
+    }
+    await get().loadPresentations();
+    if (get().activePresentationSlug === res.data.slug) {
+      set({
+        activePresentation: res.data,
+        activeDeck: presentationToDeckItem(res.data),
+        activeTemplateOverrideId: res.data.defaultTemplate ?? null,
+        statusMessage: `Saved presentation: ${res.data.title}`
+      });
+    }
+    return res.data;
+  },
+
+  duplicatePresentation: async (slug) => {
+    const res = await duplicatePresentationViaIpc(slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to duplicate presentation');
+      return;
+    }
+    await get().loadPresentations();
+    set({ statusMessage: `Duplicated: ${res.data.title}` });
+  },
+
+  deletePresentation: async (slug) => {
+    const res = await deletePresentationViaIpc(slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to delete presentation');
+      return;
+    }
+    const was_active = get().activePresentationSlug === slug;
+    await get().loadPresentations();
+    if (was_active) {
+      set({
+        activePresentationSlug: null,
+        activePresentation: null,
+        activeDeck: null,
+        activeSlideIndex: null,
+        selectedSlideIndex: null
+      });
+    }
+    set({ statusMessage: 'Deleted presentation' });
+  },
+
+  setPresentationCollections: async (slug, collections) => {
+    const res = await setPresentationCollectionsViaIpc(slug, collections);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to save presentation collections');
+      return;
+    }
+    set((state) => ({
+      presentations: state.presentations.map((item) =>
+        item.slug === slug ? { ...item, collections: [...res.data.collections] } : item
+      ),
+      activePresentation:
+        state.activePresentationSlug === slug ? res.data : state.activePresentation
+    }));
+  },
+
+  revealPresentation: async (slug) => {
+    const res = await revealPresentationInFolder(slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to reveal presentation folder');
+    }
+  },
+
+  convertSongToPresentation: async (song_slug) => {
+    const res = await convertSongToPresentationViaIpc(song_slug);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to convert song to presentation');
+      return null;
+    }
+    await get().loadPresentations();
+    await get().selectPresentation(res.data.slug);
+    await get().setBottomTab('presentations');
+    set({ statusMessage: `Converted to presentation: ${res.data.title}` });
+    return res.data;
+  },
+
+  addPresentationToService: async (presentation, insert_index) => {
+    if (presentation.corrupt) {
+      return;
+    }
+    const item: ServiceItem = {
+      id: createServiceItemId(),
+      kind: 'presentation',
+      title: presentation.title,
+      subtitle: `${presentation.slideCount} slides`,
+      presentationSlug: presentation.slug
+    };
+    const target = get().activePlaylist;
+    if (!target) {
+      await get().createPlaylist('Sunday Service', [item]);
+      return;
+    }
+    const updated: ServicePlaylist = {
+      ...target,
+      items: insertServiceItemAt(target.items, item, insert_index)
+    };
+    const res = await savePlaylistViaIpc(updated);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to add presentation to service');
+      return;
+    }
+    set({
+      activePlaylist: res.data,
+      playlistSaveStatus: 'Autosaved',
+      statusMessage: `Added to service: ${presentation.title}`
+    });
+    const list_res = await fetchPlaylists();
+    if (list_res.ok) {
+      set({ playlists: list_res.data.playlists });
+    }
+  },
+
+  openNewPresentationModal: () => {
+    set({ newPresentationModalOpen: true });
+  },
+
+  closeNewPresentationModal: () => {
+    set({ newPresentationModalOpen: false });
+  },
+
+  openQuickSlideModal: () => {
+    set({ quickSlideOpen: true });
+  },
+
+  closeQuickSlideModal: () => {
+    set({ quickSlideOpen: false });
+  },
+
+  presentQuickSlide: (title, body, template_id) => {
+    const content = buildQuickSlideContent({ title, body });
+    if (content.lines.length === 0) {
+      return;
+    }
+    const resolved_template = template_id
+      ? get().templates.find((tpl) => tpl.id === template_id)
+      : get().templates.find(
+          (tpl) => tpl.id === useSettingsStore.getState().library.defaultTemplates.presentation
+        );
+    useOutputStore.getState().presentSlide(content, undefined, {
+      releaseClear: true,
+      template: resolved_template
+    });
+    set({
+      quickSlideOpen: false,
+      statusMessage: `Quick Slide live: ${content.title ?? 'Untitled'}`
+    });
+  },
+
+  saveQuickSlideAsPresentation: async (title, body, template_id) => {
+    const content = buildQuickSlideContent({ title, body });
+    if (content.lines.length === 0) {
+      return null;
+    }
+    const created = await get().createPresentation({
+      title: content.title || 'Quick Slide',
+      tags: ['Quick Slide'],
+      defaultTemplate: template_id || undefined,
+      slides: [{ sectionLabel: 'Quick Slide', title: title.trim() || undefined, body: body.trim() || undefined }]
+    });
+    if (created) {
+      set({ quickSlideOpen: false });
+    }
+    return created;
   },
 
   loadMedia: async () => {
@@ -910,6 +1210,10 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       previewMediaId: state.previewMediaId === media_id ? null : state.previewMediaId,
       statusMessage: 'Removed media reference'
     }));
+  },
+
+  setMediaActiveCollection: (collection) => {
+    set({ mediaActiveCollection: collection });
   },
 
   setPreviewMediaId: (media_id) => {
@@ -1221,6 +1525,11 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       return;
     }
 
+    if (item.kind === 'presentation' && item.presentationSlug) {
+      await get().selectPresentation(item.presentationSlug, options);
+      return;
+    }
+
     if (item.kind === 'verse' && item.bibleRef && item.bibleRef.verses.length > 0) {
       get().presentBibleVerses(
         item.bibleRef.verses,
@@ -1427,6 +1736,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({
       activeSongSlug: res.data.slug,
       activeSong: res.data,
+      activePresentationSlug: null,
+      activePresentation: null,
       activeBiblePassage: null,
       activeDeck: deck,
       activeTemplateOverrideId: null,
@@ -1475,6 +1786,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({
       activeSongSlug: null,
       activeSong: null,
+      activePresentationSlug: null,
+      activePresentation: null,
       activeBiblePassage: {
         translationId: translation_id,
         translationAbbreviation: translation_abbr,
@@ -1596,6 +1909,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({
       activeSongSlug: res.data.slug,
       activeSong: res.data,
+      activePresentationSlug: null,
+      activePresentation: null,
       activeBiblePassage: null,
       activeDeck: deck,
       activeSlideIndex: null,
@@ -1635,6 +1950,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({
       activeSongSlug: res.data.slug,
       activeSong: res.data,
+      activePresentationSlug: null,
+      activePresentation: null,
       activeBiblePassage: null,
       activeDeck: deck,
       activeSlideIndex: null,
@@ -1762,6 +2079,8 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({
       activeSongSlug: null,
       activeSong: null,
+      activePresentationSlug: null,
+      activePresentation: null,
       activeBiblePassage: null,
       activeDeck: deck,
       activeTemplateOverrideId: null,
@@ -2742,9 +3061,15 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       songs: [],
       activeSongSlug: null,
       activeSong: null,
+      presentations: [],
+      activePresentationSlug: null,
+      activePresentation: null,
+      newPresentationModalOpen: false,
+      quickSlideOpen: false,
       activeBiblePassage: null,
       mediaItems: [],
       mediaCollections: ['Backgrounds', 'Foregrounds', 'Stills'],
+      mediaActiveCollection: 'All Media',
       mediaFolder: '',
       previewMediaId: null,
       transcodeJobs: {},

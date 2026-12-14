@@ -25,15 +25,17 @@ import { Button, EmptyState, Modal, ToastHost } from '../ui';
 import { BibleTab } from './BibleTab';
 import { EditMode } from './EditMode';
 import { InspectorPanel } from './InspectorPanel';
-import { MediaTab } from './MediaTab';
-import { PresentationsTab } from './PresentationsTab';
+import { MediaTab, MediaTabHeaderActions } from './MediaTab';
+import { NewPresentationModal } from './NewPresentationModal';
+import { PresentationsTab, PresentationsTabHeaderActions } from './PresentationsTab';
 import { PreviewPanel } from './PreviewPanel';
 import { QuickEditModal } from './QuickEditModal';
+import { QuickSlideBar } from './QuickSlideBar';
 import { ServicePanel } from './ServicePanel';
 import { SettingsModal } from './SettingsModal';
 import { ShortcutsModal } from './ShortcutsModal';
 import { SlidesPanel } from './SlidesPanel';
-import { SongsTab } from './SongsTab';
+import { SongsTab, SongsTabHeaderActions } from './SongsTab';
 import { TemplatesTab } from './TemplatesTab';
 import { TitleBar } from './TitleBar';
 import { WorkspaceLayout } from './WorkspaceLayout';
@@ -95,19 +97,22 @@ function buildStudioPanelRegistry(): PanelRegistry {
       id: 'songs',
       title: 'Songs',
       defaultZone: 'bottom-bin',
-      render: () => <SongsTab />
+      render: () => <SongsTab />,
+      renderHeaderActions: () => <SongsTabHeaderActions />
     },
     {
       id: 'presentations',
       title: 'Presentations',
       defaultZone: 'bottom-bin',
-      render: () => <PresentationsTab />
+      render: () => <PresentationsTab />,
+      renderHeaderActions: () => <PresentationsTabHeaderActions />
     },
     {
       id: 'media',
       title: 'Media',
       defaultZone: 'bottom-bin',
-      render: () => <MediaTab />
+      render: () => <MediaTab />,
+      renderHeaderActions: () => <MediaTabHeaderActions />
     },
     {
       id: 'bible',
@@ -261,6 +266,13 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       const primary_mod = is_mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
       const lower_key = event.key.toLowerCase();
 
+      // Open New Presentation modal (Ctrl/Cmd+Shift+N) outside editable inputs.
+      if (primary_mod && !event.altKey && event.shiftKey && lower_key === 'n') {
+        event.preventDefault();
+        useControlStore.getState().openNewPresentationModal();
+        return;
+      }
+
       // Open Settings modal (Ctrl/Cmd+,) outside editable inputs.
       if (primary_mod && !event.altKey && !event.shiftKey && event.key === ',') {
         event.preventDefault();
@@ -365,6 +377,8 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       <audio ref={audio_host_ref} data-testid="control-audio-host" style={{ display: 'none' }} />
       <ShortcutsModal />
       <QuickEditModal />
+      <NewPresentationModal />
+      <QuickSlideBar />
       <SettingsModal />
 
       <Modal

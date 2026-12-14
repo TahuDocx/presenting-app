@@ -60,6 +60,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const setStageDisplay = useControlStore((s) => s.setStageDisplay);
   const setConfidenceDisplay = useControlStore((s) => s.setConfidenceDisplay);
   const openNewSongModal = useControlStore((s) => s.openNewSongModal);
+  const openNewPresentationModal = useControlStore((s) => s.openNewPresentationModal);
   const triggerForcedIpcError = useControlStore((s) => s.triggerForcedIpcError);
   const shortcuts = useControlStore((s) => s.shortcuts);
   const setShortcutsModalOpen = useControlStore((s) => s.setShortcutsModalOpen);
@@ -111,7 +112,9 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
             id: 'file-new-presentation',
             label: 'New Presentation',
             shortcut: `${mod_key}+Shift+N`,
-            disabled: true
+            onSelect: () => {
+              openNewPresentationModal();
+            }
           },
           { type: 'separator', id: 'file-sep-1' },
           {
@@ -375,6 +378,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
     is_mac,
     mod_key,
     onOpenErrorLog,
+    openNewPresentationModal,
     openNewSongModal,
     openSettingsModal,
     output_monitor,

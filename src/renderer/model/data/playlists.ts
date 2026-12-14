@@ -18,6 +18,7 @@ export const SERVICE_DRAG_MIME = 'application/x-presenting-service-drag';
 export type ServiceDragPayload =
   | { source: 'service-item'; index: number; itemId: string }
   | { source: 'song'; slug: string }
+  | { source: 'presentation'; slug: string }
   | { source: 'media'; mediaId: string }
   | {
       source: 'bible';

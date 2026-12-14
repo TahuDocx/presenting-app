@@ -458,6 +458,7 @@ export interface ServiceItem {
   subtitle?: string;
   note?: string;
   songSlug?: string;
+  presentationSlug?: string;
   bibleRef?: ServiceBiblePayload;
   mediaId?: string;
   mediaKind?: MediaKind;
@@ -608,6 +609,59 @@ export interface UpdateSongPropertiesInput {
   copyright?: string;
   tags: string[];
   maxLinesPerSlide?: number;
+}
+
+export interface Presentation extends SchemaVersioned {
+  slug: string;
+  title: string;
+  tags: string[];
+  collections: string[];
+  defaultTemplate?: string;
+  sections: Section[];
+  createdAt: string;
+  updatedAt: string;
+  lastPresentedAt?: string;
+}
+
+export interface PresentationSummary {
+  slug: string;
+  title: string;
+  tags: string[];
+  collections: string[];
+  slideCount: number;
+  previewLines?: string[];
+  updatedAt: string;
+  lastPresentedAt?: string;
+  corrupt?: boolean;
+  errorMessage?: string;
+}
+
+export interface PresentationListResult {
+  presentations: PresentationSummary[];
+  corruptCount: number;
+}
+
+export interface CreatePresentationSlideInput {
+  sectionLabel?: string;
+  title?: string;
+  body?: string;
+}
+
+export interface CreatePresentationInput {
+  title: string;
+  tags?: string[];
+  collections?: string[];
+  defaultTemplate?: string;
+  slides?: CreatePresentationSlideInput[];
+}
+
+export interface SavePresentationInput {
+  slug: string;
+  title: string;
+  tags: string[];
+  collections: string[];
+  defaultTemplate?: string;
+  sections: Section[];
 }
 
 export interface SlideContent {

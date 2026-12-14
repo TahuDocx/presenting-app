@@ -10,6 +10,7 @@ import IconFolder from '@tabler/icons-react/icons/IconFolder';
 import IconMusic from '@tabler/icons-react/icons/IconMusic';
 import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
 import IconPlus from '@tabler/icons-react/icons/IconPlus';
+import IconPresentation from '@tabler/icons-react/icons/IconPresentation';
 import IconSearch from '@tabler/icons-react/icons/IconSearch';
 import IconTrash from '@tabler/icons-react/icons/IconTrash';
 import { useMemo, useState } from 'react';
@@ -56,8 +57,32 @@ function handleSidebarItemKeyDown(event: KeyboardEvent<HTMLButtonElement>): void
 }
 
 /**
+ * Render Songs tab right-aligned BinTabBar header actions (`N songs` + `+ New Song`, FigCraft #4887).
+ */
+export function SongsTabHeaderActions() {
+  const song_count = useControlStore((s) => s.songs.length);
+  const openNewSongModal = useControlStore((s) => s.openNewSongModal);
+
+  return (
+    <>
+      <span className="studio-songs-count">
+        {`${song_count} ${song_count === 1 ? 'song' : 'songs'}`}
+      </span>
+      <Button
+        size="sm"
+        variant="primary"
+        aria-label="New Song"
+        onClick={() => openNewSongModal()}
+      >
+        + New Song
+      </Button>
+    </>
+  );
+}
+
+/**
  * Render the Songs Bottom Bin tab: COLLECTIONS sidebar (All Songs, collections, Recent, Flagged), search + tag pills
- * toolbar with song count and `+ New Song`, and the `TITLE · AUTHOR · KEY · TAGS · SLIDES · LAST USED · ACTION` table
+ * toolbar, and the `TITLE · AUTHOR · KEY · TAGS · SLIDES · LAST USED · ACTION` table
  * with dark ContextMenu rows, OS `.txt` drop, NewSongModal, SongPropertiesModal, and the confirmOnDelete modal.
  * Side effect: row clicks select/present songs and the ACTION cell adds a song to the service via control-store.
  */
@@ -70,6 +95,7 @@ export function SongsTab() {
   const openNewSongModal = useControlStore((s) => s.openNewSongModal);
   const openSongPropertiesModal = useControlStore((s) => s.openSongPropertiesModal);
   const openQuickEditModal = useControlStore((s) => s.openQuickEditModal);
+  const convertSongToPresentation = useControlStore((s) => s.convertSongToPresentation);
   const duplicateSong = useControlStore((s) => s.duplicateSong);
   const deleteSong = useControlStore((s) => s.deleteSong);
   const revealSong = useControlStore((s) => s.revealSong);
@@ -271,6 +297,15 @@ export function SongsTab() {
       disabled: Boolean(song.corrupt),
       onSelect: () => {
         void duplicateSong(song.slug);
+      }
+    },
+    {
+      id: `convert-pres-song-${song.slug}`,
+      label: 'Convert to Presentation…',
+      icon: <IconPresentation size={14} stroke={2} />,
+      disabled: Boolean(song.corrupt),
+      onSelect: () => {
+        void convertSongToPresentation(song.slug);
       }
     },
     {
@@ -516,17 +551,6 @@ export function SongsTab() {
                 </Chip>
               ))}
             </div>
-            <span className="studio-songs-count">
-              {`${songs.length} ${songs.length === 1 ? 'song' : 'songs'}`}
-            </span>
-            <Button
-              size="sm"
-              variant="primary"
-              aria-label="New Song"
-              onClick={() => openNewSongModal()}
-            >
-              + New Song
-            </Button>
           </div>
 
           {filtered_songs.length === 0 ? (

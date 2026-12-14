@@ -10,7 +10,7 @@ import type { SongSummary } from '../../../src/shared/types';
 import { useControlStore } from '../../../src/renderer/model/stores/control-store';
 import { useSettingsStore } from '../../../src/renderer/model/stores/settings-store';
 import { useToastsStore } from '../../../src/renderer/model/stores/toasts-store';
-import { SongsTab } from '../../../src/renderer/views/control/SongsTab';
+import { SongsTab, SongsTabHeaderActions } from '../../../src/renderer/views/control/SongsTab';
 
 const SONGS: SongSummary[] = [
   {
@@ -43,7 +43,12 @@ describe('M9.1 Songs Bottom Bin tab', () => {
 
   it('renders_collections_sidebar_and_song_table_columns_with_row_values', () => {
     useControlStore.setState({ songs: SONGS });
-    render(<SongsTab />);
+    render(
+      <>
+        <SongsTabHeaderActions />
+        <SongsTab />
+      </>
+    );
 
     const panel = screen.getByTestId('bottom-panel-songs');
     const headers = within(panel)
@@ -62,8 +67,8 @@ describe('M9.1 Songs Bottom Bin tab', () => {
     expect(within(row).getByText('Today')).toBeInTheDocument();
     expect(within(screen.getByTestId('library-song-holy-forever')).getByText('—')).toBeInTheDocument();
 
-    expect(within(panel).getByText('2 songs')).toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: 'New Song' })).toBeInTheDocument();
+    expect(screen.getByText('2 songs')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New Song' })).toBeInTheDocument();
   });
 
   it('adds_a_song_to_the_service_from_the_ACTION_cell_without_selecting_it', async () => {
@@ -75,7 +80,12 @@ describe('M9.1 Songs Bottom Bin tab', () => {
       addSongToService: addSongToServiceMock,
       selectSong: selectSongMock
     });
-    render(<SongsTab />);
+    render(
+      <>
+        <SongsTabHeaderActions />
+        <SongsTab />
+      </>
+    );
 
     const row = screen.getByTestId('library-song-holy-forever');
     await user.click(within(row).getByRole('button', { name: 'Add Holy Forever to Service' }));
@@ -87,7 +97,12 @@ describe('M9.1 Songs Bottom Bin tab', () => {
   it('filters_by_sidebar_collection_and_back_to_all_songs', async () => {
     const user = userEvent.setup();
     useControlStore.setState({ songs: SONGS });
-    render(<SongsTab />);
+    render(
+      <>
+        <SongsTabHeaderActions />
+        <SongsTab />
+      </>
+    );
 
     const sidebar = screen.getByRole('navigation', { name: 'Song Collections' });
     await user.click(within(sidebar).getByRole('button', { name: /Sunday Worship/ }));

@@ -26,7 +26,7 @@ import {
 } from '../../../src/renderer/model/stores/settings-store';
 import { useToastsStore } from '../../../src/renderer/model/stores/toasts-store';
 import { InspectorPanel } from '../../../src/renderer/views/control/InspectorPanel';
-import { SongsTab } from '../../../src/renderer/views/control/SongsTab';
+import { SongsTab, SongsTabHeaderActions } from '../../../src/renderer/views/control/SongsTab';
 import { SlidesPanel } from '../../../src/renderer/views/control/SlidesPanel';
 import { ToastHost } from '../../../src/renderer/views/ui';
 
@@ -266,6 +266,7 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
 
     render(
       <>
+        <SongsTabHeaderActions />
         <SongsTab />
         <SlidesPanel />
       </>
@@ -306,6 +307,7 @@ describe('M3 Songs Library, Parser Import, ContextMenu & Section Persistence', (
 
     render(
       <>
+        <SongsTabHeaderActions />
         <SongsTab />
         <SlidesPanel />
       </>

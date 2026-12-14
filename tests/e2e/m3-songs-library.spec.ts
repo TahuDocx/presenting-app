@@ -52,7 +52,7 @@ test.describe('M3 Songs Library & Disk Persistence', () => {
     let { page } = session;
 
     await page
-      .getByTestId('bottom-panel-songs')
+      .getByTestId('bottom-bin')
       .getByRole('button', { name: 'New Song', exact: true })
       .click();
     const dialog = page.getByRole('dialog');

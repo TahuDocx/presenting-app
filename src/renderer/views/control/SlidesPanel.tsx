@@ -38,6 +38,7 @@ export function SlidesPanel() {
   const deleteSlide = useControlStore((s) => s.deleteSlide);
   const setViewMode = useControlStore((s) => s.setViewMode);
   const openQuickEditModal = useControlStore((s) => s.openQuickEditModal);
+  const openQuickSlideModal = useControlStore((s) => s.openQuickSlideModal);
   const setSongSlideBackground = useControlStore((s) => s.setSongSlideBackground);
 
   const template = useOutputStore((s) => s.outputState.template);
@@ -103,6 +104,14 @@ export function SlidesPanel() {
           )}
         </div>
         <div className="studio-slides-header-right">
+          <Button
+            size="sm"
+            variant="secondary"
+            data-testid="slides-quick-slide-btn"
+            onClick={openQuickSlideModal}
+          >
+            + Quick Slide
+          </Button>
           {active_song && (
             <Button
               size="sm"

@@ -34,7 +34,9 @@ import {
 import { useToastsStore } from '../../../src/renderer/model/stores/toasts-store';
 import { BibleTab } from '../../../src/renderer/views/control/BibleTab';
 import { SongsTab } from '../../../src/renderer/views/control/SongsTab';
-import { MediaTab } from '../../../src/renderer/views/control/MediaTab';
+import { MediaTab, MediaTabHeaderActions } from '../../../src/renderer/views/control/MediaTab';
+import { BottomBin } from '../../../src/renderer/views/control/BottomBin';
+import { createPanelRegistry } from '../../../src/renderer/views/control/panel-registry';
 import { PreviewPanel } from '../../../src/renderer/views/control/PreviewPanel';
 import { ServicePanel } from '../../../src/renderer/views/control/ServicePanel';
 import { SlidesPanel } from '../../../src/renderer/views/control/SlidesPanel';
@@ -416,6 +418,7 @@ describe('M5 MediaTab & ServicePanel', () => {
     render(
       <>
         <PreviewPanel />
+        <MediaTabHeaderActions />
         <MediaTab />
       </>
     );
@@ -817,22 +820,34 @@ describe('M5 MediaTab & ServicePanel', () => {
     });
   });
 
-  it('places_media_preview_full_height_next_to_toolbar_and_resizes_via_splitter', async () => {
+  it('places_media_actions_in_bottom_bin_bar_with_full_height_sidebar_and_resizable_preview', async () => {
     installM5Mocks();
     await useSettingsStore.getState().loadSettings();
 
-    render(<MediaTab />);
+    const registry = createPanelRegistry([
+      {
+        id: 'media',
+        title: 'Media',
+        defaultZone: 'bottom-bin',
+        render: () => <MediaTab />,
+        renderHeaderActions: () => <MediaTabHeaderActions />
+      }
+    ]);
+
+    render(<BottomBin panelRegistry={registry} activeTab="media" />);
 
     const root = screen.getByTestId('bottom-panel-media');
     const sidebar = screen.getByTestId('media-sidebar');
     const preview_pane = screen.getByTestId('media-preview-pane');
     const splitter = screen.getByRole('separator', { name: 'Resize Media Preview' });
 
-    // Both Playlists sidebar and Preview pane sit at root level so both touch the top edge.
+    // Playlists sidebar, media grid, and Preview pane all sit flush at top; actions live in BinTabBar.
     expect(sidebar.parentElement).toBe(root);
     expect(preview_pane.parentElement).toBe(root);
     expect(splitter.parentElement).toBe(root);
-    expect(screen.getByTestId('media-import-button').closest('[data-testid="media-main"]')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('media-import-button').closest('[data-testid="bottom-bin-actions"]')
+    ).toBeInTheDocument();
 
     const initial_width = useSettingsStore.getState().machine.workspaceLayout.mediaPreviewWidthPx ?? 220;
     fireEvent.keyDown(splitter, { key: 'ArrowLeft' });

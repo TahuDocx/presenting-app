@@ -28,6 +28,7 @@ import { registerLibraryIpc } from './ipc/library';
 import { registerMediaIpc } from './ipc/media';
 import { registerOutputIpc } from './ipc/output';
 import { registerPlaylistsIpc } from './ipc/playlists';
+import { registerPresentationsIpc } from './ipc/presentations';
 import { registerSectionTypesIpc } from './ipc/section-types';
 import { registerSettingsIpc } from './ipc/settings';
 import { registerShortcutsIpc } from './ipc/shortcuts';
@@ -182,6 +183,7 @@ if (!has_single_instance_lock) {
     registerSectionTypesIpc(app_state, onIpcError);
     registerShortcutsIpc(app_state, onIpcError);
     registerSongsIpc(app_state, onIpcError);
+    registerPresentationsIpc(app_state, onIpcError);
     registerBibleIpc(app_state, onIpcError);
     registerMediaIpc(app_state, onIpcError);
     registerPlaylistsIpc(app_state, onIpcError);

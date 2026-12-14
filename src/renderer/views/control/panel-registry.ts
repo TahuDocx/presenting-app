@@ -44,6 +44,7 @@ export interface PanelDescriptor {
   title: string;
   defaultZone: PanelZone;
   render: () => ReactNode;
+  renderHeaderActions?: () => ReactNode;
 }
 
 export interface PanelRegistry {

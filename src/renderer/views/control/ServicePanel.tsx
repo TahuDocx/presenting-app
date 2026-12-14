@@ -71,6 +71,7 @@ export function ServicePanel() {
   const updateServiceItemNote = useControlStore((s) => s.updateServiceItemNote);
   const removeServiceItem = useControlStore((s) => s.removeServiceItem);
   const addSongToService = useControlStore((s) => s.addSongToService);
+  const addPresentationToService = useControlStore((s) => s.addPresentationToService);
   const addMediaToService = useControlStore((s) => s.addMediaToService);
   const queueBibleToService = useControlStore((s) => s.queueBibleToService);
 
@@ -184,6 +185,17 @@ export function ServicePanel() {
       const song = useControlStore.getState().songs.find((s) => s.slug === active_drag.slug);
       if (song) {
         void addSongToService(song, insert_index);
+      }
+      resetDragState();
+      return;
+    }
+
+    if (active_drag.source === 'presentation') {
+      const pres = useControlStore
+        .getState()
+        .presentations.find((p) => p.slug === active_drag.slug);
+      if (pres) {
+        void addPresentationToService(pres, insert_index);
       }
       resetDragState();
       return;

@@ -30,7 +30,7 @@ import {
 import { useToastsStore } from '../../../src/renderer/model/stores/toasts-store';
 import { ControlRoot } from '../../../src/renderer/views/control/ControlRoot';
 import { InspectorPanel } from '../../../src/renderer/views/control/InspectorPanel';
-import { SongsTab } from '../../../src/renderer/views/control/SongsTab';
+import { SongsTab, SongsTabHeaderActions } from '../../../src/renderer/views/control/SongsTab';
 import { TitleBar } from '../../../src/renderer/views/control/TitleBar';
 
 beforeAll(() => {
@@ -237,6 +237,7 @@ describe('M3.1 New Song & Song Properties Modal', () => {
     render(
       <>
         <TitleBar />
+        <SongsTabHeaderActions />
         <SongsTab />
         <InspectorPanel />
       </>
