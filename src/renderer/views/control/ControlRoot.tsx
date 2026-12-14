@@ -3,6 +3,7 @@
  * Layer: renderer/views/control  Rank: 6  (composes TitleBar, WorkspaceLayout, PanelRegistry, ToastHost, Modal, and stores)
  * Invariant: Initializes studio settings once on mount, registers all 11 core panels, and wires non-blocking error reporting.
  */
+import IconAlertTriangle from '@tabler/icons-react/icons/IconAlertTriangle';
 import IconLock from '@tabler/icons-react/icons/IconLock';
 import IconVolume from '@tabler/icons-react/icons/IconVolume';
 import type { MouseEvent as ReactMouseEvent } from 'react';
@@ -21,6 +22,7 @@ import { useOutputStore } from '../../model/stores/output-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Button, EmptyState, Modal, ToastHost } from '../ui';
+import { BackupRestoreModal } from './BackupRestoreModal';
 import { BibleTab } from './BibleTab';
 import { ConfirmDangerModal } from './ConfirmDangerModal';
 import { EditMode } from './EditMode';
@@ -164,9 +166,16 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   const edit_mode_target = useControlStore((s) => s.editModeTarget);
   const library_lock = useControlStore((s) => s.libraryLock);
   const overrideLibraryLock = useControlStore((s) => s.overrideLibraryLock);
+  const recovery_snapshot = useControlStore((s) => s.recoverySnapshot);
+  const resumeRecoveredSession = useControlStore((s) => s.resumeRecoveredSession);
+  const dismissRecoverySession = useControlStore((s) => s.dismissRecoverySession);
+  const active_playlist_id = useControlStore((s) => s.activePlaylist?.id ?? null);
+  const active_service_item_id = useControlStore((s) => s.activeServiceItemId);
+  const active_slide_index = useControlStore((s) => s.activeSlideIndex);
   const toasts = useToastsStore((s) => s.toasts);
   const error_log = useToastsStore((s) => s.errorLog);
   const dismissToast = useToastsStore((s) => s.dismissToast);
+  const output_rev = useOutputStore((s) => s.outputState.rev);
   const audio_state = useOutputStore((s) => s.outputState.audio);
   const [error_log_open, setErrorLogOpen] = useState(false);
   const audio_host_ref = useRef<HTMLAudioElement | null>(null);
@@ -176,6 +185,33 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
   useEffect(() => {
     void useControlStore.getState().initializeStudio();
   }, []);
+
+  // Flush any pending debounced Service Plan autosave before the window unloads.
+  useEffect(() => {
+    const handleBeforeUnload = (): void => {
+      void useControlStore.getState().flushPendingAutosave();
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, []);
+
+  // Persist lightweight session.recovery.json on live OutputState / playlist transitions (never overwriting a pending recovery).
+  useEffect(() => {
+    if (recovery_snapshot !== null) {
+      return;
+    }
+    if (output_rev === 0 && !active_playlist_id) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void useControlStore.getState().saveRecoverySnapshotNow();
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [recovery_snapshot, output_rev, active_playlist_id, active_service_item_id, active_slide_index]);
 
   useEffect(() => {
     return subscribeMediaTranscodeProgress((progress) => {
@@ -355,6 +391,44 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
         </div>
       )}
 
+      {recovery_snapshot && (
+        <div
+          className="studio-recovery-banner"
+          role="status"
+          data-testid="crash-recovery-banner"
+        >
+          <div className="studio-lock-banner-text">
+            <IconAlertTriangle size={14} stroke={2} />
+            <span>
+              Previous session ended unexpectedly
+              {recovery_snapshot.outputState.content.title
+                ? ` — last live: "${recovery_snapshot.outputState.content.title}"`
+                : recovery_snapshot.outputState.content.lines[0]
+                  ? ` — last live: "${recovery_snapshot.outputState.content.lines[0]}"`
+                  : ''}
+            </span>
+          </div>
+          <div className="studio-recovery-banner-actions">
+            <Button
+              size="sm"
+              variant="primary"
+              data-testid="recovery-resume-btn"
+              onClick={() => void resumeRecoveredSession()}
+            >
+              Resume Last Output
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="recovery-dismiss-btn"
+              onClick={() => void dismissRecoverySession()}
+            >
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      )}
+
       {mode === 'show' && <WorkspaceLayout panelRegistry={panel_registry} />}
       {mode === 'edit' && (
         <main className="studio-mode-shell studio-mode-shell--full" data-testid="mode-view-edit">
@@ -374,6 +448,7 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
       <NewPresentationModal />
       <QuickSlideBar />
       <SettingsModal />
+      <BackupRestoreModal />
       <ConfirmDangerModal />
 
       <Modal

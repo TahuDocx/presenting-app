@@ -62,6 +62,7 @@ export function ServicePanel() {
   const save_status = useControlStore((s) => s.playlistSaveStatus);
   const openPlaylist = useControlStore((s) => s.openPlaylist);
   const createPlaylist = useControlStore((s) => s.createPlaylist);
+  const renamePlaylist = useControlStore((s) => s.renamePlaylist);
   const deletePlaylist = useControlStore((s) => s.deletePlaylist);
   const addNoteToService = useControlStore((s) => s.addNoteToService);
   const selectServiceItem = useControlStore((s) => s.selectServiceItem);
@@ -78,6 +79,8 @@ export function ServicePanel() {
 
   const [new_playlist_open, setNewPlaylistOpen] = useState(false);
   const [new_playlist_name, setNewPlaylistName] = useState('Sunday Morning Service');
+  const [rename_playlist_open, setRenamePlaylistOpen] = useState(false);
+  const [rename_playlist_name, setRenamePlaylistName] = useState('');
   const [add_note_open, setAddNoteOpen] = useState(false);
   const [new_note_title, setNewNoteTitle] = useState('');
   const [new_note_body, setNewNoteBody] = useState('');
@@ -99,6 +102,15 @@ export function ServicePanel() {
     }
     await createPlaylist(new_playlist_name.trim());
     setNewPlaylistOpen(false);
+  };
+
+  const handleRenamePlaylistSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    if (!rename_playlist_name.trim()) {
+      return;
+    }
+    await renamePlaylist(rename_playlist_name.trim());
+    setRenamePlaylistOpen(false);
   };
 
   const handleAddNoteSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
@@ -492,6 +504,19 @@ export function ServicePanel() {
                   <IconButton
                     size="sm"
                     className="studio-header-icon-btn"
+                    label="Rename Service Plan"
+                    data-testid="service-rename-btn"
+                    onClick={() => {
+                      setRenamePlaylistName(active_playlist.name);
+                      setRenamePlaylistOpen(true);
+                    }}
+                    icon={<IconEdit size={14} stroke={2} />}
+                  />
+                )}
+                {active_playlist && (
+                  <IconButton
+                    size="sm"
+                    className="studio-header-icon-btn"
                     label="Delete Service Plan"
                     onClick={() => {
                       requestDangerConfirm({
@@ -551,6 +576,44 @@ export function ServicePanel() {
           </Badge>
         </span>
       </div>
+
+      <Modal
+        open={rename_playlist_open}
+        onOpenChange={setRenamePlaylistOpen}
+        title="Rename Service Plan"
+        description="Rename is saved cleanly and can be undone with Ctrl+Z."
+        footer={
+          <div className="studio-modal-footer-actions">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setRenamePlaylistOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              type="submit"
+              form="rename-service-playlist-form"
+              data-testid="service-rename-submit"
+              disabled={!rename_playlist_name.trim()}
+            >
+              Rename
+            </Button>
+          </div>
+        }
+      >
+        <form id="rename-service-playlist-form" onSubmit={handleRenamePlaylistSubmit}>
+          <TextInput
+            label="Service Name"
+            aria-label="Rename Service Name"
+            value={rename_playlist_name}
+            onChange={(e) => setRenamePlaylistName(e.target.value)}
+            autoFocus
+          />
+        </form>
+      </Modal>
 
       <Modal
         open={new_playlist_open}

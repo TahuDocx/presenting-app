@@ -8,8 +8,10 @@ import type { PresenterBridge } from '../../../shared/ipc';
 import { parseLyricsText, songToDeckItem } from '../../../shared/lyrics';
 import type {
   BackgroundSpec,
+  BackupArchiveInfo,
   BibleVerse,
   BottomBinTabId,
+  CreateBackupOptions,
   CreatePresentationInput,
   CreateSongInput,
   DeckItem,
@@ -27,6 +29,7 @@ import type {
   MediaTranscodeProgress,
   Presentation,
   PresentationSummary,
+  RecoverySessionSnapshot,
   SavePresentationInput,
   Section,
   SectionTypeDef,
@@ -112,6 +115,15 @@ import {
   savePresentationViaIpc,
   setPresentationCollectionsViaIpc
 } from '../data/presentations';
+import {
+  buildRecoverySnapshot,
+  clearRecoverySessionViaIpc,
+  createBackupViaIpc,
+  fetchBackups,
+  fetchRecoverySession,
+  restoreBackupViaIpc,
+  saveRecoverySessionViaIpc
+} from '../data/reliability';
 import { formatVerseRangeRef, versesToDeckItem } from '../data/scripture';
 import type { LibrarySmartFilter } from '../data/library-filters';
 import { fetchSectionTypes, persistSectionTypes } from '../data/section-types';
@@ -525,6 +537,18 @@ export interface ControlStoreState {
   applyTemplateToLive: (template_id: string) => void;
   setDefaultTemplate: (content_type: TemplateContentType, template_id: string) => Promise<void>;
   setSafeAreaPct: (safe_area_pct: number) => Promise<void>;
+  backupModalMode: 'backup' | 'restore' | null;
+  backups: BackupArchiveInfo[];
+  recoverySnapshot: RecoverySessionSnapshot | null;
+  openBackupModal: (mode: 'backup' | 'restore') => void;
+  closeBackupModal: () => void;
+  loadBackups: () => Promise<void>;
+  createBackup: (options?: CreateBackupOptions) => Promise<BackupArchiveInfo | null>;
+  restoreBackup: (zip_path: string) => Promise<boolean>;
+  flushPendingAutosave: () => Promise<void>;
+  saveRecoverySnapshotNow: () => Promise<void>;
+  resumeRecoveredSession: () => Promise<void>;
+  dismissRecoverySession: () => Promise<void>;
   setLastShortcut: (shortcut: string) => void;
   triggerForcedIpcError: () => Promise<void>;
   reset: () => void;
@@ -586,6 +610,154 @@ let select_song_request_seq = 0;
 
 /** Active timer handle clearing the transient `"Clicker ignored"` titlebar flash. */
 let clicker_flash_timer: ReturnType<typeof setTimeout> | null = null;
+
+/** Debounced Service Plan autosave state (leading + trailing coalescing over `autosaveIntervalMs`). */
+const PLAYLIST_HISTORY_SCOPE = 'playlist';
+let playlist_autosave_timer: ReturnType<typeof setTimeout> | null = null;
+let pending_playlist_save: ServicePlaylist | null = null;
+let last_playlist_save_at_ms = 0;
+
+function cloneServiceItemDeep(item: ServiceItem): ServiceItem {
+  return {
+    ...item,
+    ...(item.bibleRef
+      ? {
+          bibleRef: {
+            ...item.bibleRef,
+            verses: item.bibleRef.verses.map((v) => ({ ...v }))
+          }
+        }
+      : {})
+  };
+}
+
+function cloneServicePlaylistDeep(playlist: ServicePlaylist): ServicePlaylist {
+  return {
+    ...playlist,
+    items: playlist.items.map(cloneServiceItemDeep)
+  };
+}
+
+function syncPlaylistSummaryInList(
+  summaries: ServicePlaylistSummary[],
+  playlist: ServicePlaylist
+): ServicePlaylistSummary[] {
+  const exists = summaries.some((s) => s.id === playlist.id);
+  const next_summary: ServicePlaylistSummary = {
+    id: playlist.id,
+    name: playlist.name,
+    itemCount: playlist.items.length,
+    updatedAt: playlist.updatedAt
+  };
+  return exists
+    ? summaries.map((s) => (s.id === playlist.id ? next_summary : s))
+    : [next_summary, ...summaries];
+}
+
+async function persistPlaylistNow(playlist: ServicePlaylist): Promise<boolean> {
+  last_playlist_save_at_ms = Date.now();
+  const res = await savePlaylistViaIpc(playlist);
+  if (!res.ok) {
+    useToastsStore.getState().reportError(res.error, 'Failed to save service playlist');
+    useControlStore.setState({ playlistSaveStatus: 'Save failed' });
+    return false;
+  }
+  const current = useControlStore.getState().activePlaylist;
+  if (current && current.id === res.data.id && !pending_playlist_save) {
+    useControlStore.setState((state) => ({
+      activePlaylist: { ...current, updatedAt: res.data.updatedAt },
+      playlists: syncPlaylistSummaryInList(state.playlists, res.data),
+      playlistSaveStatus: 'Autosaved'
+    }));
+  } else {
+    useControlStore.setState((state) => ({
+      playlists: syncPlaylistSummaryInList(state.playlists, res.data)
+    }));
+  }
+  return true;
+}
+
+async function schedulePlaylistAutosave(playlist: ServicePlaylist): Promise<void> {
+  const copy = cloneServicePlaylistDeep(playlist);
+  const interval_ms = Math.max(
+    100,
+    useSettingsStore.getState().library.autosaveIntervalMs ?? 1500
+  );
+  const elapsed_ms = Date.now() - last_playlist_save_at_ms;
+
+  if (playlist_autosave_timer === null && elapsed_ms >= interval_ms) {
+    pending_playlist_save = null;
+    await persistPlaylistNow(copy);
+    return;
+  }
+
+  pending_playlist_save = copy;
+  useControlStore.setState({ playlistSaveStatus: 'Saving…' });
+  if (playlist_autosave_timer !== null) {
+    clearTimeout(playlist_autosave_timer);
+  }
+  const wait_ms = Math.max(50, interval_ms - elapsed_ms);
+  playlist_autosave_timer = setTimeout(() => {
+    playlist_autosave_timer = null;
+    const to_save = pending_playlist_save;
+    pending_playlist_save = null;
+    if (to_save) {
+      void persistPlaylistNow(to_save);
+    }
+  }, wait_ms);
+}
+
+async function applyPlaylistMutation(
+  label: string,
+  before: ServicePlaylist,
+  after: ServicePlaylist,
+  options?: {
+    beforeActiveItemId?: string | null;
+    afterActiveItemId?: string | null;
+    statusMessage?: string;
+  }
+): Promise<void> {
+  const before_copy = cloneServicePlaylistDeep(before);
+  const after_copy = cloneServicePlaylistDeep({
+    ...after,
+    updatedAt: new Date().toISOString()
+  });
+  const before_item_id =
+    options?.beforeActiveItemId !== undefined
+      ? options.beforeActiveItemId
+      : useControlStore.getState().activeServiceItemId;
+  const after_item_id =
+    options?.afterActiveItemId !== undefined ? options.afterActiveItemId : before_item_id;
+
+  const applySnapshot = async (
+    snap: ServicePlaylist,
+    item_id: string | null,
+    status_msg?: string
+  ): Promise<void> => {
+    const fresh = cloneServicePlaylistDeep(snap);
+    useControlStore.setState((state) => ({
+      activePlaylist: fresh,
+      activeServiceItemId: item_id,
+      playlists: syncPlaylistSummaryInList(state.playlists, fresh),
+      ...(status_msg ? { statusMessage: status_msg } : {})
+    }));
+    await schedulePlaylistAutosave(fresh);
+  };
+
+  await applySnapshot(after_copy, after_item_id, options?.statusMessage);
+
+  useHistoryStore.getState().push({
+    id: `playlist-${after_copy.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    label,
+    scope: PLAYLIST_HISTORY_SCOPE,
+    undo: async () => {
+      await applySnapshot(before_copy, before_item_id, `Undo: ${label}`);
+    },
+    redo: async () => {
+      await applySnapshot(after_copy, after_item_id, `Redo: ${label}`);
+    }
+  });
+}
 
 const INITIAL_OUTPUTS_OPEN: OutputsOpenState = {
   output: false,
@@ -777,6 +949,20 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
     if (getPresenterBridge()?.listFonts) {
       void get().loadFontCatalog();
+    }
+    if (getPresenterBridge()?.getRecoverySession) {
+      const recovery_res = await fetchRecoverySession();
+      if (recovery_res.ok && recovery_res.data) {
+        const snapshot = recovery_res.data;
+        set({ recoverySnapshot: snapshot });
+        if (
+          snapshot.activePlaylistId &&
+          get().playlists.some((pl) => pl.id === snapshot.activePlaylistId && !pl.corrupt) &&
+          get().activePlaylist?.id !== snapshot.activePlaylistId
+        ) {
+          await get().openPlaylist(snapshot.activePlaylistId);
+        }
+      }
     }
   },
 
@@ -1102,20 +1288,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       ...target,
       items: insertServiceItemAt(target.items, item, insert_index)
     };
-    const res = await savePlaylistViaIpc(updated);
-    if (!res.ok) {
-      useToastsStore.getState().reportError(res.error, 'Failed to add presentation to service');
-      return;
-    }
-    set({
-      activePlaylist: res.data,
-      playlistSaveStatus: 'Autosaved',
+    await applyPlaylistMutation(`Add ${presentation.title} to Service`, target, updated, {
       statusMessage: `Added to service: ${presentation.title}`
     });
-    const list_res = await fetchPlaylists();
-    if (list_res.ok) {
-      set({ playlists: list_res.data.playlists });
-    }
   },
 
   openNewPresentationModal: () => {
@@ -1432,10 +1607,14 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   },
 
   openPlaylist: async (id) => {
+    await get().flushPendingAutosave();
     const res = await readPlaylistViaIpc(id);
     if (!res.ok) {
       useToastsStore.getState().reportError(res.error, `Failed to open service playlist "${id}"`);
       return;
+    }
+    if (get().activePlaylist?.id !== res.data.id) {
+      useHistoryStore.getState().clearScope(PLAYLIST_HISTORY_SCOPE);
     }
     set({
       activePlaylist: res.data,
@@ -1448,11 +1627,13 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   },
 
   createPlaylist: async (name, initial_items = []) => {
+    await get().flushPendingAutosave();
     const res = await createPlaylistViaIpc(name, initial_items);
     if (!res.ok) {
       useToastsStore.getState().reportError(res.error, 'Failed to create service playlist');
       return null;
     }
+    useHistoryStore.getState().clearScope(PLAYLIST_HISTORY_SCOPE);
     set({
       activePlaylist: res.data,
       activeServiceItemId: null,
@@ -1471,28 +1652,29 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
 
   renamePlaylist: async (name) => {
     const current = get().activePlaylist;
-    if (!current || !name.trim()) {
+    const trimmed = name.trim();
+    if (!current || !trimmed || trimmed === current.name) {
       return;
     }
-    const saved_res = await savePlaylistViaIpc({ ...current, name: name.trim() });
-    if (!saved_res.ok) {
-      useToastsStore.getState().reportError(saved_res.error, 'Failed to rename service playlist');
-      return;
-    }
-    set({ activePlaylist: saved_res.data, playlistSaveStatus: 'Saved' });
-    const list_res = await fetchPlaylists();
-    if (list_res.ok) {
-      set({ playlists: list_res.data.playlists });
-    }
+    await applyPlaylistMutation(`Rename Service to "${trimmed}"`, current, {
+      ...current,
+      name: trimmed
+    }, {
+      statusMessage: `Renamed service: ${trimmed}`
+    });
   },
 
   deletePlaylist: async (id) => {
+    await get().flushPendingAutosave();
     const res = await deletePlaylistViaIpc(id);
     if (!res.ok) {
       useToastsStore.getState().reportError(res.error, 'Failed to delete service playlist');
       return;
     }
     const was_active = get().activePlaylist?.id === id;
+    if (was_active) {
+      useHistoryStore.getState().clearScope(PLAYLIST_HISTORY_SCOPE);
+    }
     const list_res = await fetchPlaylists();
     const next_playlists = list_res.ok ? list_res.data.playlists : [];
     set({
@@ -1532,20 +1714,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       ...target,
       items: insertServiceItemAt(target.items, item, insert_index)
     };
-    const res = await savePlaylistViaIpc(updated);
-    if (!res.ok) {
-      useToastsStore.getState().reportError(res.error, 'Failed to add song to service');
-      return;
-    }
-    set({
-      activePlaylist: res.data,
-      playlistSaveStatus: 'Autosaved',
+    await applyPlaylistMutation(`Add ${song.title} to Service`, target, updated, {
       statusMessage: `Added to service: ${song.title}`
     });
-    const list_res = await fetchPlaylists();
-    if (list_res.ok) {
-      set({ playlists: list_res.data.playlists });
-    }
   },
 
   addMediaToService: async (media_item, insert_index) => {
@@ -1571,20 +1742,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       ...target,
       items: insertServiceItemAt(target.items, item, insert_index)
     };
-    const res = await savePlaylistViaIpc(updated);
-    if (!res.ok) {
-      useToastsStore.getState().reportError(res.error, 'Failed to add media to service');
-      return;
-    }
-    set({
-      activePlaylist: res.data,
-      playlistSaveStatus: 'Autosaved',
+    await applyPlaylistMutation(`Add ${media_item.name} to Service`, target, updated, {
       statusMessage: `Added to service: ${media_item.name}`
     });
-    const list_res = await fetchPlaylists();
-    if (list_res.ok) {
-      set({ playlists: list_res.data.playlists });
-    }
   },
 
   addNoteToService: async (title, note) => {
@@ -1606,20 +1766,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       ...target,
       items: [...target.items, item]
     };
-    const res = await savePlaylistViaIpc(updated);
-    if (!res.ok) {
-      useToastsStore.getState().reportError(res.error, 'Failed to add note to service');
-      return;
-    }
-    set({
-      activePlaylist: res.data,
-      playlistSaveStatus: 'Autosaved',
+    await applyPlaylistMutation(`Add Note "${trimmed_title}"`, target, updated, {
       statusMessage: `Added note: ${trimmed_title}`
     });
-    const list_res = await fetchPlaylists();
-    if (list_res.ok) {
-      set({ playlists: list_res.data.playlists });
-    }
   },
 
   selectServiceItem: async (item_id, options) => {
@@ -1716,18 +1865,12 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
 
   reorderServiceItem: async (from_index, to_index) => {
     const current = get().activePlaylist;
-    if (!current) {
+    if (!current || from_index === to_index) {
       return;
     }
     const next_items = reorderList(current.items, from_index, to_index);
     const updated: ServicePlaylist = { ...current, items: next_items };
-    set({ activePlaylist: updated, playlistSaveStatus: 'Saving…' });
-    const res = await savePlaylistViaIpc(updated);
-    if (!res.ok) {
-      useToastsStore.getState().reportError(res.error, 'Failed to save service order');
-      return;
-    }
-    set({ activePlaylist: res.data, playlistSaveStatus: 'Autosaved' });
+    await applyPlaylistMutation('Reorder Service Plan', current, updated);
   },
 
   moveServiceItem: async (item_id, direction) => {
@@ -1736,14 +1879,11 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       return;
     }
     const next_items = moveServiceItemInList(current.items, item_id, direction);
-    const updated: ServicePlaylist = { ...current, items: next_items };
-    set({ activePlaylist: updated, playlistSaveStatus: 'Saving…' });
-    const res = await savePlaylistViaIpc(updated);
-    if (!res.ok) {
-      useToastsStore.getState().reportError(res.error, 'Failed to move service item');
+    if (next_items.every((item, idx) => item.id === current.items[idx]?.id)) {
       return;
     }
-    set({ activePlaylist: res.data, playlistSaveStatus: 'Autosaved' });
+    const updated: ServicePlaylist = { ...current, items: next_items };
+    await applyPlaylistMutation(`Move Service Item ${direction === 'up' ? 'Up' : 'Down'}`, current, updated);
   },
 
   duplicateServiceItem: async (item_id) => {
@@ -1757,20 +1897,14 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     }
     const original = current.items[idx];
     const copy: ServiceItem = {
-      ...original,
+      ...cloneServiceItemDeep(original),
       id: createServiceItemId()
     };
     const next_items = [...current.items.slice(0, idx + 1), copy, ...current.items.slice(idx + 1)];
-    const res = await savePlaylistViaIpc({ ...current, items: next_items });
-    if (!res.ok) {
-      useToastsStore.getState().reportError(res.error, 'Failed to duplicate service item');
-      return;
-    }
-    set({ activePlaylist: res.data, playlistSaveStatus: 'Autosaved' });
-    const list_res = await fetchPlaylists();
-    if (list_res.ok) {
-      set({ playlists: list_res.data.playlists });
-    }
+    await applyPlaylistMutation(`Duplicate "${original.title}"`, current, {
+      ...current,
+      items: next_items
+    });
   },
 
   updateServiceItemNote: async (item_id, note) => {
@@ -1778,16 +1912,22 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     if (!current) {
       return;
     }
-    const trimmed = note.trim();
-    const next_items = current.items.map((item) =>
-      item.id === item_id ? { ...item, note: trimmed || undefined } : item
-    );
-    const res = await savePlaylistViaIpc({ ...current, items: next_items });
-    if (!res.ok) {
-      useToastsStore.getState().reportError(res.error, 'Failed to update service item note');
+    const target_item = current.items.find((item) => item.id === item_id);
+    if (!target_item) {
       return;
     }
-    set({ activePlaylist: res.data, playlistSaveStatus: 'Autosaved' });
+    const trimmed = note.trim();
+    const next_note = trimmed || undefined;
+    if (target_item.note === next_note) {
+      return;
+    }
+    const next_items = current.items.map((item) =>
+      item.id === item_id ? { ...item, note: next_note } : item
+    );
+    await applyPlaylistMutation(`Edit Note on "${target_item.title}"`, current, {
+      ...current,
+      items: next_items
+    });
   },
 
   removeServiceItem: async (item_id) => {
@@ -1795,21 +1935,21 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     if (!current) {
       return;
     }
-    const next_items = current.items.filter((item) => item.id !== item_id);
-    const res = await savePlaylistViaIpc({ ...current, items: next_items });
-    if (!res.ok) {
-      useToastsStore.getState().reportError(res.error, 'Failed to remove service item');
+    const removed_item = current.items.find((item) => item.id === item_id);
+    if (!removed_item) {
       return;
     }
-    set((state) => ({
-      activePlaylist: res.data,
-      activeServiceItemId: state.activeServiceItemId === item_id ? null : state.activeServiceItemId,
-      playlistSaveStatus: 'Autosaved'
-    }));
-    const list_res = await fetchPlaylists();
-    if (list_res.ok) {
-      set({ playlists: list_res.data.playlists });
-    }
+    const next_items = current.items.filter((item) => item.id !== item_id);
+    const prev_active_id = get().activeServiceItemId;
+    await applyPlaylistMutation(
+      `Remove "${removed_item.title}" from Service`,
+      current,
+      { ...current, items: next_items },
+      {
+        beforeActiveItemId: prev_active_id,
+        afterActiveItemId: prev_active_id === item_id ? null : prev_active_id
+      }
+    );
   },
 
   selectSong: async (slug, options) => {
@@ -1989,23 +2129,12 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       target = await get().createPlaylist('Sunday Service', [item]);
       return;
     }
-    const res = await savePlaylistViaIpc({
-      ...target,
-      items: insertServiceItemAt(target.items, item, insert_index)
-    });
-    if (!res.ok) {
-      useToastsStore.getState().reportError(res.error, 'Failed to add scripture to service');
-      return;
-    }
-    set({
-      activePlaylist: res.data,
-      playlistSaveStatus: 'Autosaved',
-      statusMessage: `Added to service: ${ref_label}`
-    });
-    const list_res = await fetchPlaylists();
-    if (list_res.ok) {
-      set({ playlists: list_res.data.playlists });
-    }
+    await applyPlaylistMutation(
+      `Add ${ref_label} to Service`,
+      target,
+      { ...target, items: insertServiceItemAt(target.items, item, insert_index) },
+      { statusMessage: `Added to service: ${ref_label}` }
+    );
   },
 
   importSong: async (input) => {
@@ -3492,6 +3621,162 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({ clickerDetectActive: active });
   },
 
+  backupModalMode: null,
+  backups: [],
+  recoverySnapshot: null,
+
+  openBackupModal: (mode) => {
+    void get().flushPendingAutosave();
+    set({ backupModalMode: mode });
+    void get().loadBackups();
+  },
+
+  closeBackupModal: () => {
+    set({ backupModalMode: null });
+  },
+
+  loadBackups: async () => {
+    const res = await fetchBackups();
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to list backups');
+      return;
+    }
+    set({ backups: res.data });
+  },
+
+  createBackup: async (options) => {
+    await get().flushPendingAutosave();
+    const res = await createBackupViaIpc(options);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to create backup');
+      return null;
+    }
+    await get().loadBackups();
+    set({ statusMessage: `Backup created: ${res.data.fileName}` });
+    useToastsStore.getState().pushToast({
+      tone: 'success',
+      title: 'Backup created',
+      detail: `${res.data.fileName} (${res.data.entryCount} files)`
+    });
+    return res.data;
+  },
+
+  restoreBackup: async (zip_path) => {
+    await get().flushPendingAutosave();
+    const res = await restoreBackupViaIpc(zip_path);
+    if (!res.ok) {
+      useToastsStore.getState().reportError(res.error, 'Failed to restore backup');
+      return false;
+    }
+    useHistoryStore.getState().clear();
+    set({
+      backupModalMode: null,
+      activeSong: null,
+      activeSongSlug: null,
+      activePresentation: null,
+      activePresentationSlug: null,
+      activePlaylist: null,
+      activeServiceItemId: null,
+      activeDeck: cloneDefaultDemoDeck(),
+      activeSlideIndex: null,
+      selectedSlideIndex: null
+    });
+
+    await useSettingsStore.getState().loadSettings();
+    await Promise.all([
+      get().loadShortcuts(),
+      get().loadSectionTypes(),
+      get().loadSongs(),
+      get().loadPresentations(),
+      get().loadMedia(),
+      get().loadPlaylists(),
+      get().loadTemplates(),
+      get().loadStageLayouts()
+    ]);
+
+    set({ statusMessage: `Restored backup (${res.data.restoredFiles} files)` });
+    useToastsStore.getState().pushToast({
+      tone: 'success',
+      title: 'Library backup restored',
+      detail: `Restored ${res.data.restoredFiles} file(s). Computer settings preserved.`
+    });
+    return true;
+  },
+
+  flushPendingAutosave: async () => {
+    if (playlist_autosave_timer !== null) {
+      clearTimeout(playlist_autosave_timer);
+      playlist_autosave_timer = null;
+    }
+    const to_save = pending_playlist_save;
+    pending_playlist_save = null;
+    if (to_save) {
+      await persistPlaylistNow(to_save);
+    }
+  },
+
+  saveRecoverySnapshotNow: async () => {
+    const state = get();
+    if (state.recoverySnapshot !== null) {
+      return;
+    }
+    const output_state = useOutputStore.getState().outputState;
+    const deck_kind = state.activeDeck?.kind ?? null;
+    const deck_slug =
+      deck_kind === 'song'
+        ? state.activeSongSlug
+        : deck_kind === 'presentation'
+          ? state.activePresentationSlug
+          : null;
+    const snapshot = buildRecoverySnapshot({
+      activePlaylistId: state.activePlaylist?.id ?? null,
+      activeServiceItemId: state.activeServiceItemId,
+      activeDeckKind: deck_kind,
+      activeDeckSlug: deck_slug,
+      activeSlideIndex: state.activeSlideIndex,
+      outputState: output_state
+    });
+    await saveRecoverySessionViaIpc(snapshot);
+  },
+
+  resumeRecoveredSession: async () => {
+    const snapshot = get().recoverySnapshot;
+    if (!snapshot) {
+      return;
+    }
+    if (snapshot.activeDeckKind === 'song' && snapshot.activeDeckSlug) {
+      await get().selectSong(snapshot.activeDeckSlug);
+    } else if (snapshot.activeDeckKind === 'presentation' && snapshot.activeDeckSlug) {
+      await get().selectPresentation(snapshot.activeDeckSlug);
+    }
+
+    useOutputStore.getState().setOutput({
+      showState: snapshot.outputState.showState,
+      clearHeld: snapshot.outputState.clearHeld,
+      idleOutput: snapshot.outputState.idleOutput,
+      background: snapshot.outputState.background,
+      backgroundSource: snapshot.outputState.backgroundSource,
+      content: snapshot.outputState.content,
+      nextPreview: snapshot.outputState.nextPreview,
+      nextItemTitle: snapshot.outputState.nextItemTitle,
+      template: snapshot.outputState.template,
+      cleared: snapshot.outputState.cleared
+    });
+    set({
+      recoverySnapshot: null,
+      activeServiceItemId: snapshot.activeServiceItemId,
+      activeSlideIndex: snapshot.activeSlideIndex,
+      selectedSlideIndex: snapshot.activeSlideIndex,
+      statusMessage: 'Recovered previous live session'
+    });
+    await clearRecoverySessionViaIpc();
+  },
+
+  dismissRecoverySession: async () => {
+    set({ recoverySnapshot: null, statusMessage: 'Crash recovery dismissed' });
+    await clearRecoverySessionViaIpc();
+  },
+
   triggerForcedIpcError: async () => {
     const bridge = getPresenterBridge();
     if (!bridge?.forceTestError) {
@@ -3517,6 +3802,12 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
   },
 
   reset: () => {
+    if (playlist_autosave_timer !== null) {
+      clearTimeout(playlist_autosave_timer);
+      playlist_autosave_timer = null;
+    }
+    pending_playlist_save = null;
+    last_playlist_save_at_ms = 0;
     set({
       mode: 'show',
       viewMode: 'grid',
@@ -3576,7 +3867,10 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
       stageLayouts: [DEFAULT_STAGE_LAYOUT],
       activeStageLayoutId: DEFAULT_STAGE_LAYOUT.id,
       timers: createDefaultTimers(),
-      selectedTimerId: 'timer-countdown'
+      selectedTimerId: 'timer-countdown',
+      backupModalMode: null,
+      backups: [],
+      recoverySnapshot: null
     });
   }
 }));

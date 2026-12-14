@@ -8,6 +8,7 @@ import { IPC_CHANNELS } from '../shared/ipc';
 import type { PresenterBridge } from '../shared/ipc';
 import type {
   BackgroundSpec,
+  CreateBackupOptions,
   CreatePresentationInput,
   CreateSongInput,
   ImportSongInput,
@@ -17,6 +18,7 @@ import type {
   MachineSettings,
   MediaTranscodeProgress,
   OutputState,
+  RecoverySessionSnapshot,
   SavePresentationInput,
   SaveSongInput,
   SectionTypeDef,
@@ -184,6 +186,16 @@ const bridge: PresenterBridge = {
   saveTemplate: (template: Template) => ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_SAVE, template),
   duplicateTemplate: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_DUPLICATE, id),
   deleteTemplate: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.TEMPLATES_DELETE, id),
+  listBackups: () => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_LIST),
+  createBackup: (options?: CreateBackupOptions) =>
+    ipcRenderer.invoke(IPC_CHANNELS.BACKUP_CREATE, options),
+  pickBackupSavePath: () => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_PICK_SAVE_PATH),
+  pickBackupRestoreFile: () => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_PICK_RESTORE_FILE),
+  restoreBackup: (zip_path: string) => ipcRenderer.invoke(IPC_CHANNELS.BACKUP_RESTORE, zip_path),
+  getRecoverySession: () => ipcRenderer.invoke(IPC_CHANNELS.RECOVERY_GET),
+  saveRecoverySession: (snapshot: RecoverySessionSnapshot) =>
+    ipcRenderer.invoke(IPC_CHANNELS.RECOVERY_SAVE, snapshot),
+  clearRecoverySession: () => ipcRenderer.invoke(IPC_CHANNELS.RECOVERY_CLEAR),
   broadcastOutput: (state: OutputState) => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_BROADCAST, state),
   getOutputState: () => ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET),
   onOutputState: (listener: (state: OutputState) => void) => {

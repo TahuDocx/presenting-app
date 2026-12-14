@@ -6,11 +6,13 @@
 import type {
   AppInfo,
   BackgroundSpec,
+  BackupArchiveInfo,
   BibleBook,
   BibleLookupResult,
   BibleTranslationInfo,
   BibleVerse,
   ConfidenceLayout,
+  CreateBackupOptions,
   CreatePresentationInput,
   CreateSongInput,
   DisplayInfo,
@@ -28,7 +30,9 @@ import type {
   PlaylistListResult,
   Presentation,
   PresentationListResult,
+  RecoverySessionSnapshot,
   RelocateLibraryResult,
+  RestoreBackupResult,
   SavePresentationInput,
   SaveSongInput,
   SectionTypeDef,
@@ -128,6 +132,14 @@ export const IPC_CHANNELS = {
   TEMPLATES_SAVE: 'templates:save',
   TEMPLATES_DUPLICATE: 'templates:duplicate',
   TEMPLATES_DELETE: 'templates:delete',
+  BACKUP_LIST: 'backup:list',
+  BACKUP_CREATE: 'backup:create',
+  BACKUP_PICK_SAVE_PATH: 'backup:pickSavePath',
+  BACKUP_PICK_RESTORE_FILE: 'backup:pickRestoreFile',
+  BACKUP_RESTORE: 'backup:restore',
+  RECOVERY_GET: 'recovery:get',
+  RECOVERY_SAVE: 'recovery:save',
+  RECOVERY_CLEAR: 'recovery:clear',
   OUTPUT_BROADCAST: 'output:broadcast',
   OUTPUT_GET: 'output:get',
   OUTPUT_STATE: 'output:state'
@@ -239,6 +251,14 @@ export interface PresenterBridge {
   saveTemplate(template: Template): Promise<IpcResult<Template>>;
   duplicateTemplate(id: string): Promise<IpcResult<Template>>;
   deleteTemplate(id: string): Promise<IpcResult<void>>;
+  listBackups(): Promise<IpcResult<BackupArchiveInfo[]>>;
+  createBackup(options?: CreateBackupOptions): Promise<IpcResult<BackupArchiveInfo>>;
+  pickBackupSavePath(): Promise<IpcResult<string | null>>;
+  pickBackupRestoreFile(): Promise<IpcResult<string | null>>;
+  restoreBackup(zip_path: string): Promise<IpcResult<RestoreBackupResult>>;
+  getRecoverySession(): Promise<IpcResult<RecoverySessionSnapshot | null>>;
+  saveRecoverySession(snapshot: RecoverySessionSnapshot): Promise<IpcResult<void>>;
+  clearRecoverySession(): Promise<IpcResult<void>>;
   broadcastOutput(state: OutputState): Promise<IpcResult<OutputState>>;
   getOutputState(): Promise<IpcResult<OutputState>>;
   onOutputState(listener: (state: OutputState) => void): () => void;

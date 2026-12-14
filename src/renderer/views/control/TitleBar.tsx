@@ -65,6 +65,7 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
   const shortcuts = useControlStore((s) => s.shortcuts);
   const setShortcutsModalOpen = useControlStore((s) => s.setShortcutsModalOpen);
   const openSettingsModal = useControlStore((s) => s.openSettingsModal);
+  const openBackupModal = useControlStore((s) => s.openBackupModal);
   const clicker_ignored_visible = useControlStore((s) => s.clickerIgnoredVisible);
   const dispatchShortcutAction = useControlStore((s) => s.dispatchShortcutAction);
   const theme = useSettingsStore((s) => s.library.theme);
@@ -114,6 +115,21 @@ export function TitleBar({ platformOverride, appInfo = null, onOpenErrorLog }: T
             shortcut: `${mod_key}+Shift+N`,
             onSelect: () => {
               openNewPresentationModal();
+            }
+          },
+          { type: 'separator', id: 'file-sep-backup' },
+          {
+            id: 'file-backup-now',
+            label: 'Backup Library Now…',
+            onSelect: () => {
+              openBackupModal('backup');
+            }
+          },
+          {
+            id: 'file-restore-backup',
+            label: 'Restore Backup…',
+            onSelect: () => {
+              openBackupModal('restore');
             }
           },
           { type: 'separator', id: 'file-sep-1' },

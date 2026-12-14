@@ -21,6 +21,7 @@ import { createLogger } from './infra/logging';
 import { getAppDataDir, resolveDataPaths } from './infra/paths';
 import { createAppState, setRegisteredMediaPaths } from './infra/state';
 import { createControlWindow, registerMediaProtocol, setupApplicationMenu } from './infra/windows';
+import { registerBackupIpc } from './ipc/backup';
 import { registerBibleIpc } from './ipc/bible';
 import { registerConfidenceLayoutsIpc } from './ipc/confidence-layouts';
 import { registerFontsIpc } from './ipc/fonts';
@@ -29,6 +30,7 @@ import { registerMediaIpc } from './ipc/media';
 import { registerOutputIpc } from './ipc/output';
 import { registerPlaylistsIpc } from './ipc/playlists';
 import { registerPresentationsIpc } from './ipc/presentations';
+import { registerRecoveryIpc } from './ipc/recovery';
 import { registerSectionTypesIpc } from './ipc/section-types';
 import { registerSettingsIpc } from './ipc/settings';
 import { registerShortcutsIpc } from './ipc/shortcuts';
@@ -38,8 +40,10 @@ import { registerWindowsIpc } from './ipc/windows';
 import { registerSongsIpc } from './ipc/songs';
 import { registerStageLayoutsIpc } from './ipc/stage-layouts';
 import { registerTemplatesIpc } from './ipc/templates';
+import { createAutoCloseBackupSync } from './services/backup';
 import { ensureBundledBibles } from './services/bible';
 import { getRegisteredMediaFilePaths } from './services/media';
+import { clearRecoverySessionSync } from './services/recovery';
 import { updateMachineSettings } from './services/settings';
 
 function resolveBundledBiblesDir(): string {
@@ -191,6 +195,8 @@ if (!has_single_instance_lock) {
     registerTemplatesIpc(app_state, onIpcError);
     registerStageLayoutsIpc(app_state, onIpcError);
     registerConfidenceLayoutsIpc(app_state, onIpcError);
+    registerBackupIpc(app_state, onIpcError);
+    registerRecoveryIpc(app_state, onIpcError);
     registerFontsIpc(onIpcError);
 
     let stopLibraryWatch: (() => void) | null = null;
@@ -365,10 +371,23 @@ if (!has_single_instance_lock) {
       }
     }, LOCK_HEARTBEAT_INTERVAL_MS);
 
+    let did_clean_exit = false;
     const cleanupOnExit = (): void => {
+      if (did_clean_exit) {
+        return;
+      }
+      did_clean_exit = true;
       clearInterval(lock_heartbeat_timer);
       stopLibraryWatch?.();
+      clearRecoverySessionSync(app_state.paths);
       if (!app_state.lockStatus.readOnly) {
+        try {
+          createAutoCloseBackupSync(app_state.paths, app_state.settings.library.backupKeepN);
+        } catch (err) {
+          logger.warn('Auto close-backup failed on exit', {
+            detail: err instanceof Error ? err.message : String(err)
+          });
+        }
         releaseLibraryLockSync(app_state.paths.libraryLock);
       }
     };

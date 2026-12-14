@@ -1992,3 +1992,38 @@ rst.
 - **Why the Gap:** N/A
 - **Positives / What Went Well:** Checking dependencies before reordering caught the `M14` ticker & `M15` FTS5 touchpoints up front so `M19` won't hit missing hooks.
 - **Next Steps:** Start `M33` (final Phase 2 milestone) when directed.
+
+
+### 2026-12-14 13:16 +07:00 — Implement & Verify M33 Reliability (Service Plan Undo/Redo, Autosave, Backup/Restore & Crash Recovery)
+- **Date & Time:** 2026-12-14 13:16 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M33` (`zip.ts`, `backup.ts`, `recovery.ts`, `control-store.ts` Service Plan Undo/Redo & Autosave, `ServicePanel.tsx` Rename, `BackupRestoreModal.tsx`, `ControlRoot.tsx` Crash Recovery banner)
+- **Problem / Request:** Operator approved `M33` Gate Check (`"go"`).
+- **Goal:** Complete Phase 2 by adding full Service Plan Undo/Redo, `autosaveIntervalMs` debounced autosave, zero-dependency `.zip` rotating close-backups & manual Backup/Restore, and unclean-exit Crash Recovery.
+- **Details:**
+  - Shared/IPC/Preload: added `BackupArchiveInfo`, `CreateBackupOptions`, `RestoreBackupResult`, `RecoverySessionSnapshot` (`src/shared/types.ts`), `BACKUP_*` & `RECOVERY_*` channels (`src/shared/ipc.ts`, `src/preload/index.ts`).
+  - Main-process (TDD): built `src/main/infra/zip.ts` (zero-dep PKZIP 2.0 via `node:zlib`, CRC32 verification, zip-slip guard; `zip.test.ts` 2/2), `src/main/services/backup.ts` + `src/main/ipc/backup.ts` (canonical text/JSON close-backups excluding `media/`/`bibles/`/`library.sqlite`/`library.lock`, `backupKeepN` rotation, optional `includeMedia`, atomic restore preserving `settings.machine.json`, `assertLibraryWritable` guard; `backup.test.ts` 3/3), and `src/main/services/recovery.ts` + `src/main/ipc/recovery.ts` (`session.recovery.json` atomic write/read + synchronous clean-exit unlink; `recovery.test.ts` 2/2). Wired synchronous close-backup + recovery unlink once inside `will-quit` (`src/main/index.ts`).
+  - Renderer store & UI: built `src/renderer/model/data/reliability.ts`; wired all 11 Service Plan mutations (`rename`, `addSong`, `addPresentation`, `addMedia`, `addNote`, `queueBible`, `reorder`, `move`, `duplicate`, `editNote`, `remove`) into `useHistoryStore` (`scope: 'playlist'`) with leading+trailing `autosaveIntervalMs` coalescing + `flushPendingAutosave()` on switch/backup/unload; added `Rename Service Plan` button + modal in `ServicePanel.tsx`; built `BackupRestoreModal.tsx` (`File ▸ Backup Library Now…` / `Restore Backup…` in `TitleBar.tsx`, always-prompt danger confirmation on Restore) and non-blocking amber Crash Recovery banner in `ControlRoot.tsx`.
+  - Tests & visual inspection: added `tests/renderer/views/reliability.test.tsx` (3/3) and `tests/e2e/m33-reliability.spec.ts` (2/2), and inspected real `1440×900` Electron screenshots of Crash Recovery banner, Backup tab, and Restore tab.
+  - **Verification:** `typecheck` (node + web, 0), `eslint` (0), `madge --circular` (154 files, 0 cycles), Vitest (`261/261` renderer + `102/102` main), `electron-vite build`, full Playwright Electron E2E (`30/30`).
+  - **Files touched:** `src/shared/{types,ipc}.ts`, `src/preload/index.ts`, `src/main/index.ts`, `src/main/infra/zip.ts`, `src/main/services/{backup,recovery}.ts`, `src/main/ipc/{backup,recovery}.ts`, `src/renderer/model/data/reliability.ts`, `src/renderer/model/stores/control-store.ts`, `src/renderer/views/control/{ServicePanel,BackupRestoreModal,TitleBar,ControlRoot}.tsx`, `src/renderer/views/control/studio.css`, `tests/main/infra/zip.test.ts`, `tests/main/services/{backup,recovery}.test.ts`, `tests/renderer/views/reliability.test.tsx`, `tests/e2e/m33-reliability.spec.ts`, `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Unchecked `[manual]` `M33-2`..`M33-3` in `docs/tracking/TEST_CASES.md` await operator verification in `npm run dev`; `M33` remains uncommitted until operator says `"done"`. (`M11-3` physical clicker check remains for Phase 3 Gate.)
+- **Why the Gap:** Operator runs manual checks before committing per workflow rules.
+- **Positives / What Went Well:** Leading+trailing debounced autosave preserved 100% compatibility with M5 tests while coalescing rapid Service Plan edits cleanly; zero-dep PKZIP 2.0 passed round-trip, zip-slip, CRC32, and Electron E2E cleanly with zero native dependencies.
+- **Next Steps:** Operator verifies `M33-2`..`M33-3` in `npm run dev` and confirms `"done"` to commit `M33`, then run Phase 3 Gate Review (`M18`–`M19` first).
+
+
+### 2026-12-14 13:26 +07:00 — Sign Off & Commit M33 Reliability (Completing Phase 2 Code)
+- **Date & Time:** 2026-12-14 13:26 +07:00
+- **Category:** Chore, Docs
+- **Feature / Function:** `M33` sign-off (`M33-1`..`M33-3` `[x]`) & local commit
+- **Problem / Request:** Operator checked `[x]` on `M33-2`..`M33-3` in `TEST_CASES.md` and confirmed `"done"`.
+- **Goal:** Sync `STATUS.md`/`TEST_CASES.md` for `M33` completion and create the local Conventional Commit on `main`.
+- **Details:**
+  - Updated `docs/tracking/STATUS.md` and `docs/tracking/TEST_CASES.md` marking `M33` complete & signed off and advancing `Next` to Phase 3 Gate Review (`M18`–`M19` first).
+  - Committed all `M33` changes locally on `main` (`feat(M33): add service plan undo/redo, autosave, backup/restore, and crash recovery`).
+  - **Files touched:** `docs/tracking/{STATUS,TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** `M11-3` (physical wireless presenter clicker check) remains `[ ]` in `docs/tracking/TEST_CASES.md` — triggers Phase Gate Rule step 0 before opening Phase 3.
+- **Why the Gap:** Requires physical clicker hardware or explicit operator waiver/deferral at Phase 3 Gate Review.
+- **Positives / What Went Well:** Entire Phase 2 (`M7`, `M9`, `M9.1`, `M11`, `M8`, `M8.1`, `M23.2`, `M23`, `M10`, `M33`) landed cleanly with `261` renderer + `102` main Vitest + `30/30` Electron E2E green.
+- **Next Steps:** Run Phase 3 Gate Review (resolving `M11-3` first per Phase Gate Rule step 0) before starting `M18`.

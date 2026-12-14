@@ -3043,3 +3043,115 @@
   color: var(--text-primary);
   line-height: 1.45;
 }
+
+
+/* --- M33 Crash Recovery Banner & Backup/Restore Modal --- */
+.studio-recovery-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-12);
+  padding: var(--spacing-6) var(--spacing-12);
+  background: var(--warning-bg);
+  border-bottom: 1px solid var(--accent-default);
+  color: var(--warning-fg);
+  font-size: var(--font-size-12);
+  flex-shrink: 0;
+}
+
+.studio-recovery-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-6);
+  flex-shrink: 0;
+}
+
+.studio-backup-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  min-width: 440px;
+}
+
+.studio-backup-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-10);
+}
+
+.studio-backup-summary {
+  margin: 0;
+  font-size: var(--font-size-13);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.studio-backup-option-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  padding: var(--spacing-10);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+
+.studio-backup-recent-note {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-6);
+  font-size: var(--font-size-12);
+  color: var(--text-secondary);
+}
+
+.studio-backup-readonly-note {
+  margin: 0;
+  padding: var(--spacing-8);
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+  color: var(--warning-fg);
+  font-size: var(--font-size-12);
+}
+
+.studio-backup-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.studio-backup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-10);
+  padding: var(--spacing-8) var(--spacing-10);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  flex-shrink: 0;
+}
+
+.studio-backup-row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.studio-backup-row-name {
+  font-size: var(--font-size-12);
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-backup-row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-6);
+  flex-shrink: 0;
+}

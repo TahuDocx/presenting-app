@@ -1014,6 +1014,36 @@ export function extractSlideBackground(
   };
 }
 
+export interface BackupArchiveInfo {
+  fileName: string;
+  filePath: string;
+  sizeBytes: number;
+  createdAt: string;
+  includeMedia: boolean;
+  entryCount: number;
+}
+
+export interface CreateBackupOptions {
+  includeMedia?: boolean;
+  destinationPath?: string;
+}
+
+export interface RestoreBackupResult {
+  restoredFiles: number;
+  sourcePath: string;
+  includeMedia: boolean;
+}
+
+export interface RecoverySessionSnapshot extends SchemaVersioned {
+  savedAt: string;
+  activePlaylistId: string | null;
+  activeServiceItemId: string | null;
+  activeDeckKind: 'song' | 'presentation' | 'bible' | null;
+  activeDeckSlug: string | null;
+  activeSlideIndex: number | null;
+  outputState: OutputState;
+}
+
 /**
  * Create the initial OutputState for Control startup.
  * D21 invariant: background starts null (no background played), not showState 'clear'.
