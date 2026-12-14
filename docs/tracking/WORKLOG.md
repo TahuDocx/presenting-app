@@ -1959,3 +1959,36 @@ rst.
 - **Why the Gap:** N/A
 - **Positives / What Went Well:** Fast iterative feedback during manual check added elapsed timer red/blinking threshold and System Clock `Auto/12h/24h` cleanly before commit.
 - **Next Steps:** Start `M33` (Full Undo/Redo incl. Service Plan, Autosave, Backup/Restore & Crash Recovery) when directed.
+
+
+### 2026-12-14 10:28 +07:00 — Add New Milestone M33.4 (Portable Machine Transfer & Service Bundles) to Spec
+- **Date & Time:** 2026-12-14 10:28 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** `M33.4` Portable Machine Transfer, Cloud-Sync Relative Paths & Service Bundle Export/Import (`PLAN.md`, `PHASES.md`, `TEST_CASES.md`)
+- **Problem / Request:** Operator asked how computer-to-computer data transfer works and directed adding a dedicated transferability milestone if none existed.
+- **Goal:** Establish `M33.4` in Phase 3 (MVP, right ahead of `M42` cross-platform packaging) covering cross-OS relative media paths, Full Library Transfer `.zip` with automatic path/`media://` URL remapping and merge/overwrite/replace preview, and Single Service Bundle export/import.
+- **Details:**
+  - Added `M33.4` full specification and `[auto]` / `[auto-e2e]` / `[manual]` verification gates to `docs/specs/PLAN.md` and `docs/specs/PHASES.md`.
+  - Added `M33.4` to Phase 3 `Not Built Yet` in `docs/tracking/TEST_CASES.md`.
+  - **Files touched:** `docs/specs/{PLAN,PHASES}.md`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** Uncommitted doc edits (will include with `M33` or commit separately when operator says).
+- **Why the Gap:** Only commit when operator says `"done"`.
+- **Positives / What Went Well:** Separating `M33.4` (cross-PC transfer, relative paths, single-service bundles, merge conflict resolution) keeps `M33` focused on local reliability (Undo/Redo, Autosave, Rotating Close-Backups, Crash Recovery) without scope bloat.
+- **Next Steps:** Wait for operator confirmation to proceed with `M33` implementation.
+
+
+### 2026-12-14 11:08 +07:00 — Reorder Phase 3 (`M18`–`M19` First) & Commit `M33.4` + Phase 3 Plan Updates
+- **Date & Time:** 2026-12-14 11:08 +07:00
+- **Category:** Decision, Docs, Chore
+- **Feature / Function:** Phase 3 milestone ordering (`M18 → M19 → M12 → M13 → M14 → M15 → M33.4 → M42`) & commit
+- **Problem / Request:** Operator requested pulling `M18`–`M19` (Wireless Remote) to be first in Phase 3 and committing together with the `M33.4` transferability plan.
+- **Goal:** Reorder Phase 3 cleanly across `PLAN.md`, `PHASES.md`, and `TEST_CASES.md`, documenting the two minor `M19` integration points (ticker toggle hooks in when `M14` lands; remote search upgrades to FTS5 when `M15` lands), then commit locally.
+- **Details:**
+  - Verified `M18` has zero dependencies on `M12`–`M15`, and `M19` works immediately over existing `M3`/`M4`/`M5`/`M8`/`M10`/`M23.2` services (with `M14` wiring the remote ticker toggle and `M15` upgrading remote search to FTS5).
+  - Updated `docs/specs/PLAN.md`, `docs/specs/PHASES.md`, and `docs/tracking/TEST_CASES.md` to Phase 3 order `M18 → M19 → M12 → M13 → M14 → M15 → M33.4 → M42`.
+  - Committed locally on `main` (`docs(plan): add M33.4 transfer milestone and move M18-M19 first in phase 3`).
+  - **Files touched:** `docs/specs/{PLAN,PHASES}.md`, `docs/tracking/{TEST_CASES,WORKLOG}.md`
+- **Gaps Still Existing:** None.
+- **Why the Gap:** N/A
+- **Positives / What Went Well:** Checking dependencies before reordering caught the `M14` ticker & `M15` FTS5 touchpoints up front so `M19` won't hit missing hooks.
+- **Next Steps:** Start `M33` (final Phase 2 milestone) when directed.

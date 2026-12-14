@@ -234,5 +234,5 @@ Last run: *2026-12-14 — `typecheck` (node + web), `lint`, `check:deps` (147 fi
 
 - **Phase 1**: none (complete; all automated and manual checks confirmed).
 - **Phase 2 (MVP)**: `M33` (full Undo/Redo incl. Service Plan + Autosave + Backup/Restore + Crash Recovery). *(`M10` complete & signed off; `M11` `M11-3` hardware clicker check pending.)*
-- **Phase 3 (MVP)**: `M12` (Multi-screen output), `M13` (Countdown overlay), `M14` (Running-message ticker), `M15` (SQLite FTS5 Search), `M18–M19` (LAN Wireless Phone Remote), `M42` (Windows + macOS + Linux packaging & verification).
+- **Phase 3 (MVP)**: `M18–M19` (LAN Wireless Phone Remote), `M12` (Multi-screen output), `M13` (Countdown overlay), `M14` (Running-message ticker), `M15` (SQLite FTS5 Search), `M33.4` (Portable Machine Transfer, Cloud-Sync Relative Paths & Service Bundles), `M42` (Windows + macOS + Linux packaging & verification).
 - **Post-MVP (Phases 4–10)**: `M16–M17.2`, `M20–M22`, `M23.1`, `M24–M32.1`, `M33.1–M41`, `M43–M44` (including `M38.2` OBS/Adobe-style dockable & floating workspace panels).
