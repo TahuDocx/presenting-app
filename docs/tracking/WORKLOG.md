@@ -2399,3 +2399,36 @@ rst.
 - **Why the Gap:** N/A
 - **Positives / What Went Well:** Clean sign-off and tidy tracker organization ahead of `M12`.
 - **Next Steps:** Proceed to `M12` (Multi-Screen Audience Outputs) when directed.
+
+
+### 2026-12-15 07:32 +07:00 — Redesign README.md with Studio Hero SVG, Live Screenshots & Structured Showcase
+- **Date & Time:** 2026-12-15 07:32 +07:00
+- **Category:** Docs, Add, Edit
+- **Feature / Function:** Repository `README.md` and `docs/media/` visual showcase assets
+- **Problem / Request:** User asked to make `README.md` more attractive, citing `Prithvi-Web/TreeMap-Disk-Visualizer/blob/main/README.md` as visual/structural inspiration; the existing `README.md` was also outdated (still showing pre-implementation `M0` status).
+- **Goal:** Upgrade `README.md` to a high-craft studio landing page matching `presenting-app`'s warm-dark/amber design system, accurate Phase 3 progress (`23/29` MVP milestones), real dark/light app screenshots, and scannable feature/safety/roadmap sections.
+- **Details:**
+  - Created custom vector assets in `docs/media/` using exact `src/renderer/tokens.css` palette (`#0D0B08`, `#1E1B15`, `#EC9C14`, section colors): `docs/media/hero.svg` (brand wordmark + miniature Control Studio console) and `docs/media/divider.svg` (precision amber studio divider), validated with `xml.dom.minidom` and visually inspected via rendered Chromium PNGs.
+  - Captured 6 real screenshots from the built Electron app (`out/main/index.js`) and standalone LAN Remote SPA into `docs/media/`: `studio-dark.png`, `studio-light.png` (paired via `<picture media="(prefers-color-scheme: dark)">`), `bible-bin.png`, `slide-editor.png`, `stage-mode.png`, and `remote-console.png`.
+  - Rewrote `README.md` with hero banner, `shields.io` CTA/platform/stack badges, `<kbd>` jump navigation, 3-column value proposition strip, theme-aware hero screenshot, 2×2 showcase grid, 10-row Studio Capabilities table, Quick Start with collapsible Build/Test/FigCraft blocks, Wireless LAN Remote guide, Architecture Invariants, Live-Service Safety list, accurate Phase 0–3 + collapsible Post-MVP roadmap, Documentation map, and footer CTAs.
+  - **Files touched:** `README.md`, `docs/media/hero.svg`, `docs/media/divider.svg`, `docs/media/studio-dark.png`, `docs/media/studio-light.png`, `docs/media/bible-bin.png`, `docs/media/slide-editor.png`, `docs/media/stage-mode.png`, `docs/media/remote-console.png`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Changes are uncommitted pending user review and `"done"` confirmation.
+- **Why the Gap:** Commits happen only after user review/approval per repository workflow.
+- **Positives / What Went Well:** Driving the built Electron app with Playwright captured authentic, pixel-accurate dark/light Control Studio, Bible Bin, Rich Slide Editor, Stage Layout, and LAN Remote screenshots in 12 seconds with consistent 16:10 proportions.
+- **Next Steps:** User reviews `README.md` and `docs/media/` visuals and requests tweaks or says `"done"` to commit.
+
+
+### 2026-12-15 07:35 +07:00 — Remove Miniature Console Preview from README Hero SVG
+- **Date & Time:** 2026-12-15 07:35 +07:00
+- **Category:** Docs, Edit
+- **Feature / Function:** `docs/media/hero.svg` README top banner
+- **Problem / Request:** User asked to remove the miniature UI preview from the top hero thumbnail (`docs/media/hero.svg`).
+- **Goal:** Keep the top banner clean and typographic so the real dark/light studio screenshot directly below takes visual focus without duplication.
+- **Details:**
+  - Removed the right-hand miniature Control Studio illustration from `docs/media/hero.svg` and refactored it into a compact `1280×310` centered studio banner (eyebrow dots + label, wordmark, tagline, capabilities line, and `Quick Start` / `npm run dev` pills).
+  - Validated with `xml.dom.minidom`, rendered in Chromium, caught and fixed tight eyebrow dot-to-text spacing, and re-verified the render.
+  - **Files touched:** `docs/media/hero.svg`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** Changes remain uncommitted pending user `"done"` sign-off.
+- **Why the Gap:** Commits wait for explicit user approval.
+- **Positives / What Went Well:** Rendering the SVG after edit caught the tight dot-to-text spacing immediately.
+- **Next Steps:** User reviews updated banner and requests tweaks or says `"done"` to commit.

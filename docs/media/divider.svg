@@ -1,0 +1,15 @@
+<svg width="1280" height="14" viewBox="0 0 1280 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="studioDivider" x1="0" y1="0" x2="1280" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#474339" stop-opacity="0"/>
+      <stop offset="0.2" stop-color="#474339" stop-opacity="0.85"/>
+      <stop offset="0.5" stop-color="#EC9C14" stop-opacity="1"/>
+      <stop offset="0.8" stop-color="#474339" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#474339" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect y="6" width="1280" height="2" fill="url(#studioDivider)"/>
+  <circle cx="256" cy="7" r="3" fill="#474339"/>
+  <circle cx="640" cy="7" r="4" fill="#EC9C14"/>
+  <circle cx="1024" cy="7" r="3" fill="#474339"/>
+</svg>
