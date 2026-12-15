@@ -305,13 +305,8 @@ describe('M10 TimersTab & StageMode', () => {
       expect(screen.getByTestId('stage-layout-canvas')).toHaveTextContent('WELCOME BAND');
     });
 
-    // Quick preset 10:00 + Start button in Countdown bar updates OutputState.timers.
-    await user.click(screen.getByTestId('stage-preset-10m'));
-    expect(screen.getByTestId('stage-countdown-remaining')).toHaveTextContent('10:00');
-    await user.click(screen.getByTestId('stage-countdown-toggle'));
-    expect(
-      useOutputStore.getState().outputState.timers.find((t) => t.id === 'timer-countdown')?.status
-    ).toBe('running');
+    // Stage mode no longer renders the bottom Countdown bar (moved to TimersTab).
+    expect(screen.queryByTestId('stage-countdown-bar')).not.toBeInTheDocument();
 
     // Save Layout persists through IPC and pushes OutputState.stageLayout immediately.
     await user.click(screen.getByTestId('stage-save-layout'));

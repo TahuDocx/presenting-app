@@ -248,16 +248,31 @@
   min-width: 0;
 }
 
+.studio-edit-font-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 6px;
+  align-items: center;
+}
+
+.studio-edit-font-row .ui-select-trigger {
+  min-width: 0;
+  width: 100%;
+  height: 28px;
+}
+
 .studio-edit-align-bar {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
 }
 
-.studio-edit-align-bar .ui-btn {
+.studio-edit-align-bar .ui-btn,
+.studio-edit-align-bar .ui-icon-btn {
   padding: 0 4px;
   font-size: 11px;
   min-width: 0;
+  width: 100%;
 }
 
 .studio-edit-align-3 {
@@ -269,8 +284,8 @@
 .studio-edit-layer-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 4px;
+  padding: 8px;
   overflow-y: auto;
   flex: 1;
   min-height: 0;
@@ -281,13 +296,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 6px 10px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   cursor: pointer;
   flex-shrink: 0;
-  min-height: 44px;
+  min-height: 40px;
 }
 
 .studio-edit-layer-item:hover {
@@ -306,9 +321,9 @@
 }
 
 .studio-edit-layer-sub {
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--family-ui);
 }
 
 .studio-edit-left-actions {

@@ -667,23 +667,22 @@ export function EditMode() {
             }
           />
           <div className="studio-edit-section-title">Default For</div>
-          <div className="studio-template-badges">
-            {CONTENT_DEFAULT_ITEMS.map((item) => {
-              const is_default = default_templates[item.key] === draft.id;
-              return (
-                <Button
-                  key={item.key}
-                  size="sm"
-                  variant={is_default ? 'primary' : 'secondary'}
-                  onClick={() => {
-                    void setDefaultTemplate(item.key, draft.id);
-                  }}
-                >
-                  {item.label}
-                </Button>
-              );
-            })}
-          </div>
+          <Select
+            ariaLabel="Default For"
+            options={[
+              { value: 'none', label: 'None' },
+              ...CONTENT_DEFAULT_ITEMS.map((item) => ({ value: item.key, label: item.label }))
+            ]}
+            value={
+              CONTENT_DEFAULT_ITEMS.find((item) => default_templates[item.key] === draft.id)?.key ??
+              'none'
+            }
+            onValueChange={(val) => {
+              if (val !== 'none') {
+                void setDefaultTemplate(val as TemplateContentType, draft.id);
+              }
+            }}
+          />
         </div>
 
         <div className="studio-edit-pane-header">

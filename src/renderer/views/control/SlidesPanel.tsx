@@ -79,81 +79,83 @@ export function SlidesPanel() {
   return (
     <section className="studio-panel" data-testid="panel-slides" aria-label="Slides">
       <div className="studio-panel-header studio-slides-panel-header">
-        <div className="studio-slides-header-left">
-          <h2 className="studio-deck-title">{active_deck?.title ?? 'No item selected'}</h2>
-          {flat_slides.length > 0 && (
-            <Badge tone="neutral" className="studio-mono">
-              {`${flat_slides.length} ${flat_slides.length === 1 ? 'slide' : 'slides'}`}
-            </Badge>
-          )}
-          {ordered_sections.length > 0 ? (
-            <div className="studio-arrangement-pills" role="group" aria-label="Arrangement Jump">
-              {ordered_sections.map((section, occ_idx) => (
-                <Chip
-                  key={`${section.id}-${occ_idx}`}
-                  className="studio-arrangement-pill"
-                  selected={active_occurrence_index === occ_idx}
-                  onClick={() => presentSlideAt(section_start_indices[occ_idx])}
-                >
-                  <span
-                    className="studio-section-swatch"
-                    style={{ backgroundColor: getSectionColorVar(section.type, section_types) }}
-                    aria-hidden="true"
-                  />
-                  <span className="studio-arrangement-pill-label">{section.label}</span>
-                </Chip>
-              ))}
-            </div>
-          ) : (
-            <Badge tone="neutral">Arrangement: --</Badge>
-          )}
-        </div>
-        <div className="studio-slides-header-right">
-          <Button
-            size="sm"
-            variant="secondary"
-            data-testid="slides-quick-slide-btn"
-            onClick={openQuickSlideModal}
-          >
-            + Quick Slide
-          </Button>
-          {active_song && (
+        <div className="studio-slides-title-row">
+          <div className="studio-slides-header-left">
+            <h2 className="studio-deck-title">{active_deck?.title ?? 'No item selected'}</h2>
+            {flat_slides.length > 0 && (
+              <Badge tone="neutral" className="studio-mono">
+                {`${flat_slides.length} ${flat_slides.length === 1 ? 'slide' : 'slides'}`}
+              </Badge>
+            )}
+          </div>
+          <div className="studio-slides-header-right">
             <Button
               size="sm"
               variant="secondary"
-              data-testid="slides-quick-edit-btn"
-              onClick={() => void openQuickEditModal(active_song.slug)}
+              data-testid="slides-quick-slide-btn"
+              onClick={openQuickSlideModal}
             >
-              Quick Edit
+              + Quick Slide
             </Button>
-          )}
-          {active_presentation && active_deck?.kind === 'presentation' && (
-            <Button
-              size="sm"
-              variant="secondary"
-              data-testid="slides-edit-slide-btn"
-              onClick={() => {
-                const target_slide_id =
-                  selected_slide_index !== null
-                    ? flat_slides[selected_slide_index]?.slide.id
-                    : flat_slides[0]?.slide.id;
-                void openSlideEditor({
-                  presentationSlug: active_presentation.slug,
-                  slideId: target_slide_id
-                });
-              }}
-            >
-              Edit Slide
-            </Button>
-          )}
-          <Tabs
-            className="studio-view-mode-tabs"
-            items={VIEW_MODE_TABS}
-            value={view_mode}
-            onValueChange={(next_value) => setViewMode(next_value as 'grid' | 'list')}
-            ariaLabel="Slides View Mode"
-          />
+            {active_song && (
+              <Button
+                size="sm"
+                variant="secondary"
+                data-testid="slides-quick-edit-btn"
+                onClick={() => void openQuickEditModal(active_song.slug)}
+              >
+                Quick Edit
+              </Button>
+            )}
+            {active_presentation && active_deck?.kind === 'presentation' && (
+              <Button
+                size="sm"
+                variant="secondary"
+                data-testid="slides-edit-slide-btn"
+                onClick={() => {
+                  const target_slide_id =
+                    selected_slide_index !== null
+                      ? flat_slides[selected_slide_index]?.slide.id
+                      : flat_slides[0]?.slide.id;
+                  void openSlideEditor({
+                    presentationSlug: active_presentation.slug,
+                    slideId: target_slide_id
+                  });
+                }}
+              >
+                Edit Slide
+              </Button>
+            )}
+            <Tabs
+              className="studio-view-mode-tabs"
+              items={VIEW_MODE_TABS}
+              value={view_mode}
+              onValueChange={(next_value) => setViewMode(next_value as 'grid' | 'list')}
+              ariaLabel="Slides View Mode"
+            />
+          </div>
         </div>
+        {ordered_sections.length > 0 ? (
+          <div className="studio-arrangement-pills" role="group" aria-label="Arrangement Jump">
+            {ordered_sections.map((section, occ_idx) => (
+              <Chip
+                key={`${section.id}-${occ_idx}`}
+                className="studio-arrangement-pill"
+                selected={active_occurrence_index === occ_idx}
+                onClick={() => presentSlideAt(section_start_indices[occ_idx])}
+              >
+                <span
+                  className="studio-section-swatch"
+                  style={{ backgroundColor: getSectionColorVar(section.type, section_types) }}
+                  aria-hidden="true"
+                />
+                <span className="studio-arrangement-pill-label">{section.label}</span>
+              </Chip>
+            ))}
+          </div>
+        ) : (
+          <Badge tone="neutral">Arrangement: --</Badge>
+        )}
       </div>
 
       <div

@@ -175,6 +175,7 @@ export function InspectorPanel() {
                 <Button
                   size="sm"
                   variant="secondary"
+                  className="studio-meta-edit-btn"
                   onClick={() => void openSongPropertiesModal(active_song.slug)}
                 >
                   Edit Properties…

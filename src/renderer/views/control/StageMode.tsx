@@ -4,10 +4,14 @@
  * Invariant: Reuses geometry.ts drag/resize/snap math; Save Layout persists stagelayouts/<id>.json and syncs live Stage window one-way.
  */
 import IconCopy from '@tabler/icons-react/icons/IconCopy';
-import IconPlayerPause from '@tabler/icons-react/icons/IconPlayerPause';
-import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
+import IconLayoutAlignBottom from '@tabler/icons-react/icons/IconLayoutAlignBottom';
+import IconLayoutAlignCenter from '@tabler/icons-react/icons/IconLayoutAlignCenter';
+import IconLayoutAlignLeft from '@tabler/icons-react/icons/IconLayoutAlignLeft';
+import IconLayoutAlignMiddle from '@tabler/icons-react/icons/IconLayoutAlignMiddle';
+import IconLayoutAlignRight from '@tabler/icons-react/icons/IconLayoutAlignRight';
+import IconLayoutAlignTop from '@tabler/icons-react/icons/IconLayoutAlignTop';
 import IconTrash from '@tabler/icons-react/icons/IconTrash';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { StageItem, StageItemKind, StageLayout } from '../../../shared/types';
 import { useControlStore } from '../../model/stores/control-store';
@@ -23,7 +27,7 @@ import {
 } from '../../render/geometry';
 import type { AlignAction, NormalizedRect, ResizeHandle, SnapGuide } from '../../render/geometry';
 import { detectLocaleUses12Hour, formatLocaleClock } from '../../render/stage-helpers';
-import { formatDurationMs, formatTimerClock } from '../../render/timers';
+import { formatTimerClock } from '../../render/timers';
 import { Badge, Button, ContextMenu, NumberInput, Select, TextInput } from '../ui';
 import type { ContextMenuEntry, SelectOption } from '../ui';
 import './stage-mode.css';
@@ -82,16 +86,14 @@ const PALETTE_ITEMS: Array<{
   }
 ];
 
-const ALIGN_BUTTONS: Array<{ action: AlignAction; label: string }> = [
-  { action: 'left', label: 'Left' },
-  { action: 'centerH', label: 'Ctr H' },
-  { action: 'right', label: 'Right' },
-  { action: 'top', label: 'Top' },
-  { action: 'centerV', label: 'Ctr V' },
-  { action: 'bottom', label: 'Bot' }
+const ALIGN_BUTTONS: Array<{ action: AlignAction; label: string; icon: ReactNode }> = [
+  { action: 'left', label: 'Align Left', icon: <IconLayoutAlignLeft size={14} stroke={2} /> },
+  { action: 'centerH', label: 'Center Horizontally', icon: <IconLayoutAlignCenter size={14} stroke={2} /> },
+  { action: 'right', label: 'Align Right', icon: <IconLayoutAlignRight size={14} stroke={2} /> },
+  { action: 'top', label: 'Align Top', icon: <IconLayoutAlignTop size={14} stroke={2} /> },
+  { action: 'centerV', label: 'Center Vertically', icon: <IconLayoutAlignMiddle size={14} stroke={2} /> },
+  { action: 'bottom', label: 'Align Bottom', icon: <IconLayoutAlignBottom size={14} stroke={2} /> }
 ];
-
-const QUICK_PRESET_MINUTES = [5, 10, 15] as const;
 
 interface StageDragInteraction {
   mode: 'move' | 'resize';
@@ -141,8 +143,8 @@ function accentColorForKind(kind: StageItemKind): string {
 
 /**
  * Render TopBar `Stage` Layout Mode (`StageMode.tsx`, FigCraft #3368):
- * Left Stage Item Palette + layout selector, Center snapping drag/resize 16:9 Stage Layout Canvas +
- * live Countdown bar (`05:00` / `10:00` / `15:00` / `Target 10:30 AM` + Start/Reset), and Right Style Inspector.
+ * Left Stage Item Palette + layout selector, Center snapping drag/resize 16:9 Stage Layout Canvas,
+ * and Right Style Inspector.
  */
 export function StageMode() {
   const stage_layouts = useControlStore((s) => s.stageLayouts);
@@ -155,10 +157,6 @@ export function StageMode() {
   const saveStageLayout = useControlStore((s) => s.saveStageLayout);
   const duplicateStageLayout = useControlStore((s) => s.duplicateStageLayout);
   const deleteStageLayout = useControlStore((s) => s.deleteStageLayout);
-  const toggleTimerStartPause = useControlStore((s) => s.toggleTimerStartPause);
-  const resetTimerById = useControlStore((s) => s.resetTimerById);
-  const setTimerDuration = useControlStore((s) => s.setTimerDuration);
-  const setTimerTarget = useControlStore((s) => s.setTimerTarget);
   const requestDangerConfirm = useControlStore((s) => s.requestDangerConfirm);
 
   const live_output = useOutputStore((s) => s.outputState);
@@ -483,7 +481,6 @@ export function StageMode() {
 
   const countdown_timer =
     timers.find((t) => t.kind === 'countdown') ?? timers[0];
-  const countdown_to_timer = timers.find((t) => t.kind === 'countdownTo');
   const elapsed_timer = timers.find((t) => t.kind === 'elapsed');
   const clock_timer = timers.find((t) => t.kind === 'clock');
 
@@ -731,87 +728,6 @@ export function StageMode() {
             })}
           </div>
         </div>
-
-        {/* Bottom Countdown Engine Bar (FigCraft #3368) */}
-        <div className="studio-stage-countdown-bar" data-testid="stage-countdown-bar">
-          <div className="studio-edit-section-title">Countdown</div>
-          <div className="studio-stage-countdown-row">
-            <div className="studio-stage-countdown-metrics studio-mono">
-              <span>{`Duration: ${formatDurationMs(countdown_timer?.durationMs ?? 300_000)}`}</span>
-              <span>·</span>
-              <span data-testid="stage-countdown-remaining">{`Remaining: ${cd_formatted.text}`}</span>
-              <span>·</span>
-              <span>
-                {countdown_timer?.allowOverrun ? 'End Action: Overrun' : 'End Action: Hold 00:00'}
-              </span>
-            </div>
-            <div className="studio-edit-row">
-              <Button
-                size="sm"
-                variant="primary"
-                data-testid="stage-countdown-toggle"
-                onClick={() => countdown_timer && toggleTimerStartPause(countdown_timer.id)}
-              >
-                {countdown_timer?.status === 'running' ? (
-                  <IconPlayerPause size={13} stroke={2} />
-                ) : (
-                  <IconPlayerPlay size={13} stroke={2} />
-                )}
-                {countdown_timer?.status === 'running' ? 'Pause (Ctrl+F5)' : 'Start (Ctrl+F5)'}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                data-testid="stage-countdown-reset"
-                onClick={() => countdown_timer && resetTimerById(countdown_timer.id)}
-              >
-                Reset
-              </Button>
-            </div>
-          </div>
-
-          <div className="studio-stage-countdown-row studio-stage-countdown-row--presets">
-            <div className="studio-edit-row">
-              <span className="studio-meta-label">Quick Presets:</span>
-              {QUICK_PRESET_MINUTES.map((mins) => (
-                <Button
-                  key={mins}
-                  size="sm"
-                  variant="secondary"
-                  data-testid={`stage-preset-${mins}m`}
-                  onClick={() =>
-                    countdown_timer && setTimerDuration(countdown_timer.id, mins * 60_000)
-                  }
-                >
-                  {`${String(mins).padStart(2, '0')}:00`}
-                </Button>
-              ))}
-              {countdown_to_timer && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  data-testid="stage-preset-target"
-                  onClick={() => {
-                    setTimerTarget(countdown_to_timer.id, '10:30');
-                    toggleTimerStartPause(countdown_to_timer.id);
-                  }}
-                >
-                  Target 10:30 AM
-                </Button>
-              )}
-            </div>
-            <span
-              className={
-                elapsed_formatted.isBlinking
-                  ? 'studio-stage-elapsed-readout studio-mono timer-alert-blinking'
-                  : 'studio-stage-elapsed-readout studio-mono'
-              }
-              data-overrun={String(elapsed_formatted.isOverrun)}
-            >
-              {`Elapsed Timer: ${elapsed_formatted.text} (${elapsed_timer?.status === 'running' ? 'Running' : 'Idle'})`}
-            </span>
-          </div>
-        </div>
       </div>
 
       {/* Right column: Style Inspector (FigCraft #3368) */}
@@ -870,10 +786,12 @@ export function StageMode() {
                       key={btn.action}
                       size="sm"
                       variant="secondary"
+                      aria-label={btn.label}
+                      title={btn.label}
                       disabled={read_only}
                       onClick={() => handleAlignItem(btn.action)}
                     >
-                      {btn.label}
+                      {btn.icon}
                     </Button>
                   ))}
                 </div>

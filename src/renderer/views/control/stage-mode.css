@@ -285,50 +285,6 @@
   color: var(--danger-fg);
 }
 
-.studio-stage-countdown-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--border-subtle);
-  background: var(--bg-base);
-  flex-shrink: 0;
-}
-
-.studio-stage-countdown-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 10px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  flex-wrap: wrap;
-}
-
-.studio-stage-countdown-row--presets {
-  background: var(--bg-canvas);
-}
-
-.studio-stage-countdown-metrics {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--text-primary);
-  flex-wrap: wrap;
-}
-
-.studio-stage-elapsed-readout {
-  font-size: 12px;
-  color: var(--success-fg);
-}
-
-.studio-stage-elapsed-readout[data-overrun='true'] {
-  color: var(--danger-fg);
-}
-
 .studio-stage-behavior-row {
   display: flex;
   align-items: center;

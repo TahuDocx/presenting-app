@@ -172,7 +172,7 @@ export const UiGalleryRoot = () => {
         </div>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 'var(--spacing-16)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
         <Card variant="default">
           <div style={{ display: 'grid', gap: 'var(--spacing-12)' }}>
             <strong>Buttons, Badges & Chips</strong>

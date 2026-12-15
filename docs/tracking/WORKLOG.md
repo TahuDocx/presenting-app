@@ -2448,3 +2448,19 @@ rst.
 - **Positives / What Went Well:** Tests written first and seen failing; 302 and 122 tests,
   typecheck, lint and check:deps pass.
 - **Next Steps:** None for the rename.
+
+### 2026-12-15 12:30 +07:00 — Side-by-side UI parity marks (Marks 4–9, 11–12, 15, 17, 20–21, 23, 25–26, 31)
+- **Date & Time:** 2026-12-15 12:30 +07:00
+- **Category:** UI/UX, Refactor, Test
+- **Feature / Function:** Control Studio UI parity with `presenting-app-rs` (`PLAN-marks.md` Steps 3, 5, 6)
+- **Problem / Request:** Align React UI with `MARKS.md` across Timers, Stage Mode, Service Plan badges, Inspector, Songs table, Edit Mode, and UI Gallery.
+- **Goal:** Visual and structural parity with `presenting-app-rs` across all marked screens.
+- **Details:**
+  - Moved Quick Presets (`05:00`, `10:00`, `15:00`, `Target 10:30 AM`) into `TimersTab.tsx` and removed the bottom Countdown bar from `StageMode.tsx` & `stage-mode.css`; updated `tests/renderer/views/stage-timers.test.tsx`.
+  - Updated `studio.css`, `InspectorPanel.tsx`, `edit-mode.css`, `ElementProps.tsx`, `UiGalleryRoot.tsx` for Service Plan badges (Mark 4), borderless Groups rows (Mark 5), borderless selected collection row (Mark 6), `26px` `bg-surface` search input (Mark 7), flat `32px` Songs table rows (Mark 8), `30px` Arrangement rows (Mark 11), full-width `Edit Properties…` (Mark 12), compact Font/Weight row (Mark 20), `40px` Stage item rows (Mark 23), and stacked UI Gallery sections (Mark 25).
+  - Updated `SlidesPanel.tsx` & `studio.css` to a two-row Slides header (Mark 9), `EditMode.tsx` `Default For` to a `Select` dropdown (Mark 15), `ElementProps.tsx` & `StageMode.tsx` align buttons to Tabler icons (Mark 17), and always-visible `Apply to Live Output` in template mode (Mark 21).
+  - **Files touched:** `src/renderer/views/control/{StageMode.tsx,stage-mode.css,TimersTab.tsx,studio.css,InspectorPanel.tsx,edit-mode.css,ElementProps.tsx,SlidesPanel.tsx,EditMode.tsx}`, `src/renderer/views/gallery/UiGalleryRoot.tsx`, `tests/renderer/views/stage-timers.test.tsx`, `docs/tracking/WORKLOG.md`
+- **Gaps Still Existing:** `test:e2e` not run; changes remain uncommitted pending user `"done"`.
+- **Why the Gap:** Commits wait for explicit user `"done"` sign-off.
+- **Positives / What Went Well:** `typecheck`, `lint`, `check:deps`, `test:renderer` (46 files, 302 tests), `test:main` (29 files, 122 tests), and `build` + 21 Electron screenshots all passed cleanly.
+- **Next Steps:** Review side-by-side screenshots and say `"done"` to commit.

@@ -17,6 +17,8 @@ import { Badge, Button, ContextMenu, IconButton, Select, Tabs, TextInput } from 
 import type { ContextMenuEntry, SelectOption, TabItem } from '../ui';
 import './stage-mode.css';
 
+const QUICK_PRESET_MINUTES = [5, 10, 15] as const;
+
 const MODE_TABS: TabItem[] = [
   { value: 'countdown', label: 'CD' },
   { value: 'countdownTo', label: 'To Time' },
@@ -152,6 +154,13 @@ export function TimersTab() {
   ]);
 
   const uses_12h = detectLocaleUses12Hour();
+  const countdown_timer =
+    (selected_timer?.kind === 'countdown' ? selected_timer : undefined) ??
+    timers.find((t) => t.kind === 'countdown') ??
+    timers[0];
+  const countdown_to_timer =
+    (selected_timer?.kind === 'countdownTo' ? selected_timer : undefined) ??
+    timers.find((t) => t.kind === 'countdownTo');
 
   const commitTimeDraft = (): void => {
     if (!selected_timer) {
@@ -471,6 +480,37 @@ export function TimersTab() {
           >
             +5m
           </Button>
+          {QUICK_PRESET_MINUTES.map((mins) => (
+            <Button
+              key={mins}
+              size="sm"
+              variant="secondary"
+              data-testid={`timers-preset-${mins}m`}
+              onClick={() => {
+                if (!countdown_timer) {
+                  return;
+                }
+                selectTimer(countdown_timer.id);
+                setTimerDuration(countdown_timer.id, mins * 60_000);
+              }}
+            >
+              {`${String(mins).padStart(2, '0')}:00`}
+            </Button>
+          ))}
+          {countdown_to_timer && (
+            <Button
+              size="sm"
+              variant="secondary"
+              data-testid="timers-preset-target"
+              onClick={() => {
+                selectTimer(countdown_to_timer.id);
+                setTimerTarget(countdown_to_timer.id, '10:30');
+                toggleTimerStartPause(countdown_to_timer.id);
+              }}
+            >
+              Target 10:30 AM
+            </Button>
+          )}
 
           <div className="studio-timers-pos-select">
             <Select

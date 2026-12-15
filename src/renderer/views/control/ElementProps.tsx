@@ -3,6 +3,13 @@
  * Layer: renderer/views/control  Rank: 5  (composes views/ui/* and shared/types; NEVER touches fs/IPC directly)
  * Invariant: Edits mutate the parent's draft state; changes publish to disk and live Output only on explicit Save.
  */
+import IconLayoutAlignBottom from '@tabler/icons-react/icons/IconLayoutAlignBottom';
+import IconLayoutAlignCenter from '@tabler/icons-react/icons/IconLayoutAlignCenter';
+import IconLayoutAlignLeft from '@tabler/icons-react/icons/IconLayoutAlignLeft';
+import IconLayoutAlignMiddle from '@tabler/icons-react/icons/IconLayoutAlignMiddle';
+import IconLayoutAlignRight from '@tabler/icons-react/icons/IconLayoutAlignRight';
+import IconLayoutAlignTop from '@tabler/icons-react/icons/IconLayoutAlignTop';
+import type { ReactNode } from 'react';
 import type { LayoutElement, MediaItem, Template, TextStyle } from '../../../shared/types';
 import type { AlignAction } from '../../render/geometry';
 import { Badge, Button, NumberInput, Select, TextInput, Textarea, Toggle } from '../ui';
@@ -40,13 +47,13 @@ const TRANSITION_OPTIONS: SelectOption[] = [
   { value: 'none', label: 'Cut (None)' }
 ];
 
-const ALIGN_BUTTONS: Array<{ action: AlignAction; label: string }> = [
-  { action: 'left', label: 'Left' },
-  { action: 'centerH', label: 'Ctr H' },
-  { action: 'right', label: 'Right' },
-  { action: 'top', label: 'Top' },
-  { action: 'centerV', label: 'Ctr V' },
-  { action: 'bottom', label: 'Bot' }
+const ALIGN_BUTTONS: Array<{ action: AlignAction; label: string; icon: ReactNode }> = [
+  { action: 'left', label: 'Align Left', icon: <IconLayoutAlignLeft size={14} stroke={2} /> },
+  { action: 'centerH', label: 'Center Horizontally', icon: <IconLayoutAlignCenter size={14} stroke={2} /> },
+  { action: 'right', label: 'Align Right', icon: <IconLayoutAlignRight size={14} stroke={2} /> },
+  { action: 'top', label: 'Align Top', icon: <IconLayoutAlignTop size={14} stroke={2} /> },
+  { action: 'centerV', label: 'Center Vertically', icon: <IconLayoutAlignMiddle size={14} stroke={2} /> },
+  { action: 'bottom', label: 'Align Bottom', icon: <IconLayoutAlignBottom size={14} stroke={2} /> }
 ];
 
 function formatElementKindLabel(type: LayoutElement['type']): string {
@@ -197,10 +204,12 @@ export function ElementProps({
                     key={btn.action}
                     size="sm"
                     variant="secondary"
+                    aria-label={btn.label}
+                    title={btn.label}
                     disabled={is_locked}
                     onClick={() => onAlignElement(btn.action)}
                   >
-                    {btn.label}
+                    {btn.icon}
                   </Button>
                 ))}
               </div>
@@ -273,26 +282,20 @@ export function ElementProps({
                   />
                 )}
 
-                <div className="studio-edit-grid-2">
-                  <div className="studio-edit-field">
-                    <span className="studio-edit-field-label">Font</span>
-                    <FontPicker
-                      ariaLabel="Font Family"
-                      value={element.style.fontFamily ?? 'Inter, sans-serif'}
-                      onChange={(font_family_css) =>
-                        onChangeStyle({ fontFamily: font_family_css })
-                      }
-                    />
-                  </div>
-                  <div className="studio-edit-field">
-                    <span className="studio-edit-field-label">Weight</span>
-                    <Select
-                      ariaLabel="Font Weight"
-                      options={WEIGHT_OPTIONS}
-                      value={String(element.style.fontWeight ?? 600)}
-                      onValueChange={(weight) => onChangeStyle({ fontWeight: Number(weight) })}
-                    />
-                  </div>
+                <div className="studio-edit-font-row">
+                  <FontPicker
+                    ariaLabel="Font Family"
+                    value={element.style.fontFamily ?? 'Inter, sans-serif'}
+                    onChange={(font_family_css) =>
+                      onChangeStyle({ fontFamily: font_family_css })
+                    }
+                  />
+                  <Select
+                    ariaLabel="Font Weight"
+                    options={WEIGHT_OPTIONS}
+                    value={String(element.style.fontWeight ?? 600)}
+                    onValueChange={(weight) => onChangeStyle({ fontWeight: Number(weight) })}
+                  />
                 </div>
 
                 <div className="studio-edit-grid-2">
@@ -509,7 +512,7 @@ export function ElementProps({
               ? 'Save Template *'
               : 'Save Template'}
         </Button>
-        {!is_slide_mode && !isLiveTemplate && onApplyLive && (
+        {!is_slide_mode && onApplyLive && (
           <Button
             variant="secondary"
             size="sm"
