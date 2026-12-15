@@ -6,6 +6,7 @@
 import { create } from 'zustand';
 import type { PresenterBridge } from '../../../shared/ipc';
 import { parseLyricsText, songToDeckItem } from '../../../shared/lyrics';
+import { applyTimerNames, withTimerName } from '../../../shared/timer-names';
 import type {
   BackgroundSpec,
   BackupArchiveInfo,
@@ -522,6 +523,7 @@ export interface ControlStoreState {
   nudgeTimerById: (timer_id: string, delta_ms: number) => void;
   setTimerDuration: (timer_id: string, duration_ms: number) => void;
   setTimerTarget: (timer_id: string, time_text: string) => void;
+  renameTimer: (timer_id: string, name: string) => void;
   updateTimerConfig: (
     timer_id: string,
     patch: Partial<
@@ -969,6 +971,7 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     if (getPresenterBridge()?.listDisplays) {
       await get().loadDisplays();
     }
+    set({ timers: applyTimerNames(get().timers, createDefaultTimers(), library.timerNames ?? {}) });
     if (output_store.outputState.timers.length === 0) {
       output_store.setTimers(get().timers);
     }
@@ -3076,6 +3079,19 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     useOutputStore.getState().setTimers(next_timers);
   },
 
+  renameTimer: (timer_id, name) => {
+    const settings = useSettingsStore.getState();
+    const timer_names = withTimerName(settings.library.timerNames ?? {}, timer_id, name);
+    const next_timers = applyTimerNames(get().timers, createDefaultTimers(), timer_names);
+    set({ timers: next_timers });
+    useOutputStore.getState().setTimers(next_timers);
+    void settings.updateLibrarySettings({ timerNames: timer_names }).then((res) => {
+      if (!res.ok) {
+        useToastsStore.getState().reportError(res.error, 'Failed to save the timer name');
+      }
+    });
+  },
+
   hideTimerById: (timer_id) => {
     const next_timers = get().timers.map((timer) =>
       timer.id === timer_id ? { ...timer, showOnOutput: false, showOnStage: false } : timer
@@ -3808,6 +3824,13 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     });
 
     await useSettingsStore.getState().loadSettings();
+    const reloaded_timers = applyTimerNames(
+      get().timers,
+      createDefaultTimers(),
+      useSettingsStore.getState().library.timerNames ?? {}
+    );
+    set({ timers: reloaded_timers });
+    useOutputStore.getState().setTimers(reloaded_timers);
     await Promise.all([
       get().loadShortcuts(),
       get().loadSectionTypes(),

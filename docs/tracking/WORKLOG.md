@@ -2432,3 +2432,19 @@ rst.
 - **Why the Gap:** Commits wait for explicit user approval.
 - **Positives / What Went Well:** Rendering the SVG after edit caught the tight dot-to-text spacing immediately.
 - **Next Steps:** User reviews updated banner and requests tweaks or says `"done"` to commit.
+
+### 2026-12-15 11:31 +07:00 — Rename the four timers, names saved
+- **Date & Time:** 2026-12-15 11:31 +07:00
+- **Category:** Feature, Test
+- **Feature / Function:** Bottom Bin Timers tab (M10), side-by-side mark 32
+- **Problem / Request:** Timers could not be renamed from the UI and names were lost on restart.
+- **Goal:** Double-click or right-click a timer to rename it; keep the name across restarts.
+- **Details:** Optional `timerNames` map in `settings.library.json`; name trimmed, 1 to 40 characters,
+  empty restores the default. Files: `src/shared/timer-names.ts` (new), `src/shared/types.ts`,
+  `control-store.ts`, `TimersTab.tsx`, `stage-mode.css`, `src/main/services/settings.ts`, tests in
+  `tests/renderer/lib/timer-names.test.ts` (new), `stage-timers.test.tsx`, `settings.test.ts`.
+- **Gaps Still Existing:** `test:e2e` not run.
+- **Why the Gap:** The operator checked the rename by hand (`M10-3`) and waived e2e.
+- **Positives / What Went Well:** Tests written first and seen failing; 302 and 122 tests,
+  typecheck, lint and check:deps pass.
+- **Next Steps:** None for the rename.

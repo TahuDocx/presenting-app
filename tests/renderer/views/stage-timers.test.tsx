@@ -230,6 +230,52 @@ describe('M10 TimersTab & StageMode', () => {
     expect(screen.getByTestId('timer-value-timer-clock').textContent).toMatch(/(am|pm)/i);
   });
 
+  it('renames_a_timer_by_double_click_and_context_menu_and_saves_the_name', async () => {
+    const user = userEvent.setup();
+    render(<ControlRoot />);
+    await waitFor(() => {
+      expect(mocks.listStageLayouts).toHaveBeenCalled();
+    });
+    await user.click(within(screen.getByTestId('bottom-bin')).getByRole('tab', { name: 'Timers' }));
+    await screen.findByTestId('bottom-panel-timers');
+    const labelOf = (id: string) =>
+      useOutputStore.getState().outputState.timers.find((t) => t.id === id)?.label;
+
+    // Double-click the name, type, Enter.
+    await user.dblClick(within(screen.getByTestId('timer-row-timer-elapsed')).getByText('Sermon'));
+    const input = screen.getByTestId('timer-rename-timer-elapsed');
+    await user.clear(input);
+    await user.type(input, 'Message{Enter}');
+    expect(labelOf('timer-elapsed')).toBe('Message');
+    await waitFor(() => {
+      expect(useSettingsStore.getState().library.timerNames).toEqual({
+        'timer-elapsed': 'Message'
+      });
+    });
+
+    // Right-click -> Rename..., Escape keeps the old name.
+    fireEvent.contextMenu(screen.getByTestId('timer-row-timer-clock'));
+    await user.click(await screen.findByRole('menuitem', { name: /Rename/ }));
+    await user.type(screen.getByTestId('timer-rename-timer-clock'), 'zzz{Escape}');
+    expect(labelOf('timer-clock')).toBe('System Clock');
+
+    // An empty name restores the default.
+    await user.dblClick(within(screen.getByTestId('timer-row-timer-elapsed')).getByText('Message'));
+    await user.clear(screen.getByTestId('timer-rename-timer-elapsed'));
+    await user.keyboard('{Enter}');
+    expect(labelOf('timer-elapsed')).toBe('Sermon');
+    await waitFor(() => {
+      expect(useSettingsStore.getState().library.timerNames).toEqual({});
+    });
+  });
+
+  it('applies_saved_timer_names_at_startup', async () => {
+    await window.presenter.saveLibrarySettings({ timerNames: { 'timer-countdown': 'Doors Open' } });
+    await useControlStore.getState().initializeStudio();
+    expect(useControlStore.getState().timers[0].label).toBe('Doors Open');
+    expect(useOutputStore.getState().outputState.timers[0].label).toBe('Doors Open');
+  });
+
   it('edits_stage_layout_items_supports_undo_redo_saves_to_OutputState_and_confirms_layout_delete', async () => {
     const user = userEvent.setup();
     render(<ControlRoot />);

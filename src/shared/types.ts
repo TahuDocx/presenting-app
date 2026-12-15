@@ -185,6 +185,8 @@ export interface LibrarySettings extends SchemaVersioned {
   backgroundPriority: BackgroundPriority;
   emptyBackground: EmptyBackgroundSpec;
   clickerRejection: ClickerRejectionSettings;
+  /** User names for the built-in timers, keyed by timer id; missing means the default label. */
+  timerNames?: Record<string, string>;
 }
 
 export interface Settings {

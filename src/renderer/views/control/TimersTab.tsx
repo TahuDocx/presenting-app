@@ -8,6 +8,7 @@ import IconPlayerPause from '@tabler/icons-react/icons/IconPlayerPause';
 import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
 import IconRefresh from '@tabler/icons-react/icons/IconRefresh';
 import { useEffect, useState } from 'react';
+import { TIMER_NAME_MAX_LENGTH } from '../../../shared/timer-names';
 import type { ClockFormat, TimerKind, TimerOverlayPosition, TimerState } from '../../../shared/types';
 import { useControlStore } from '../../model/stores/control-store';
 import { detectLocaleUses12Hour } from '../../render/stage-helpers';
@@ -99,6 +100,9 @@ export function TimersTab() {
   const setTimerTarget = useControlStore((s) => s.setTimerTarget);
   const updateTimerConfig = useControlStore((s) => s.updateTimerConfig);
   const hideTimerById = useControlStore((s) => s.hideTimerById);
+  const renameTimer = useControlStore((s) => s.renameTimer);
+  const [renaming_id, setRenamingId] = useState<string | null>(null);
+  const [name_draft, setNameDraft] = useState<string>('');
 
   const [now_epoch_ms, setNowEpochMs] = useState<number>(() => Date.now());
   const selected_timer = timers.find((t) => t.id === selected_id) ?? timers[0];
@@ -184,7 +188,26 @@ export function TimersTab() {
     }
   };
 
+  const startRename = (timer: TimerState): void => {
+    setNameDraft(timer.label ?? timer.id);
+    setRenamingId(timer.id);
+  };
+
+  const commitRename = (): void => {
+    if (renaming_id) {
+      renameTimer(renaming_id, name_draft);
+      setRenamingId(null);
+    }
+  };
+
   const buildRowContextMenu = (timer: TimerState): ContextMenuEntry[] => [
+    {
+      id: `timer-rename-item-${timer.id}`,
+      label: 'Rename…',
+      // Deferred so the closing menu cannot pull focus back off the new input.
+      onSelect: () => setTimeout(() => startRename(timer), 0)
+    },
+    { type: 'separator' as const, id: `timer-rename-sep-${timer.id}` },
     ...(timer.kind !== 'clock'
       ? [
           {
@@ -265,7 +288,32 @@ export function TimersTab() {
                 >
                   {kindBadgeLabel(timer.kind)}
                 </span>
-                <span className="studio-timer-name">{timer.label ?? timer.id}</span>
+                {renaming_id === timer.id ? (
+                  <input
+                    autoFocus
+                    className="studio-timer-name studio-timer-name-input"
+                    aria-label="Timer name"
+                    data-testid={`timer-rename-${timer.id}`}
+                    maxLength={TIMER_NAME_MAX_LENGTH}
+                    value={name_draft}
+                    onFocus={(event) => event.target.select()}
+                    onChange={(event) => setNameDraft(event.target.value)}
+                    onClick={(event) => event.stopPropagation()}
+                    onBlur={commitRename}
+                    onKeyDown={(event) => {
+                      event.stopPropagation();
+                      if (event.key === 'Enter') {
+                        commitRename();
+                      } else if (event.key === 'Escape') {
+                        setRenamingId(null);
+                      }
+                    }}
+                  />
+                ) : (
+                  <span className="studio-timer-name" onDoubleClick={() => startRename(timer)}>
+                    {timer.label ?? timer.id}
+                  </span>
+                )}
                 <span
                   className={
                     formatted.isBlinking

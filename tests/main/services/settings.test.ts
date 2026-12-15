@@ -252,4 +252,26 @@ describe('main/services/settings', () => {
       (err: unknown) => err instanceof AppFailure && err.appError.code === 'INVALID_INPUT'
     );
   });
+
+  it('rejects_a_timer_name_that_is_blank_or_over_40_characters', async () => {
+    const data_paths = resolveDataPaths(temp_dir, path.join(temp_dir, 'lib'));
+    const initial = await loadLibrarySettings(data_paths);
+
+    for (const invalid_name of ['', '   ', 'x'.repeat(41)]) {
+      await expect(
+        updateLibrarySettings(data_paths, initial, {
+          timerNames: { 'timer-elapsed': invalid_name }
+        })
+      ).rejects.toSatisfy(
+        (err: unknown) => err instanceof AppFailure && err.appError.code === 'INVALID_INPUT'
+      );
+    }
+    const saved = await updateLibrarySettings(data_paths, initial, {
+      timerNames: { 'timer-elapsed': 'Message' }
+    });
+    expect(saved.timerNames).toEqual({ 'timer-elapsed': 'Message' });
+    expect((await loadLibrarySettings(data_paths)).timerNames).toEqual({
+      'timer-elapsed': 'Message'
+    });
+  });
 });

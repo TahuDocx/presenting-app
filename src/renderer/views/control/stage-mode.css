@@ -337,3 +337,13 @@
   font-size: 12px;
   color: var(--text-primary);
 }
+
+.studio-timer-name-input {
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--accent-default);
+  border-radius: var(--radius-sm);
+  background: var(--bg-base);
+  font-family: inherit;
+  user-select: text;
+}

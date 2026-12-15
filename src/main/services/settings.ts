@@ -4,6 +4,7 @@
  * Invariant: Invalid setting patches fail with AppFailure('INVALID_INPUT') before any disk write occurs.
  */
 import { normalizeClickerKeys } from '../../shared/shortcuts';
+import { TIMER_NAME_MAX_LENGTH, normalizeTimerName } from '../../shared/timer-names';
 import type {
   BackgroundPriority,
   EndOfDeckAction,
@@ -186,6 +187,19 @@ export async function updateLibrarySettings(
       if (typeof template_id !== 'string' || template_id.trim().length === 0) {
         throw new AppFailure(
           createAppError('INVALID_INPUT', `Default template for ${key} must be a non-empty id.`)
+        );
+      }
+    }
+  }
+
+  if (patch.timerNames !== undefined) {
+    for (const [timer_id, name] of Object.entries(patch.timerNames)) {
+      if (typeof name !== 'string' || !name || normalizeTimerName(name) !== name) {
+        throw new AppFailure(
+          createAppError(
+            'INVALID_INPUT',
+            `Name for ${timer_id} must be 1 to ${TIMER_NAME_MAX_LENGTH} characters.`
+          )
         );
       }
     }
