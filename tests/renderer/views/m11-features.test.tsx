@@ -5,7 +5,7 @@
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PresenterBridge } from '../../../src/shared/ipc';
 import { parseLyricsText } from '../../../src/shared/lyrics';
 import { createDefaultShortcutsConfig } from '../../../src/shared/shortcuts';
@@ -253,6 +253,23 @@ function installM11MockBridge(options?: { lockStatus?: LibraryLockStatus }) {
   };
 }
 
+beforeAll(() => {
+  if (typeof Element !== 'undefined') {
+    if (!Element.prototype.hasPointerCapture) {
+      Element.prototype.hasPointerCapture = () => false;
+    }
+    if (!Element.prototype.setPointerCapture) {
+      Element.prototype.setPointerCapture = () => {};
+    }
+    if (!Element.prototype.releasePointerCapture) {
+      Element.prototype.releasePointerCapture = () => {};
+    }
+    if (!Element.prototype.scrollIntoView) {
+      Element.prototype.scrollIntoView = () => {};
+    }
+  }
+});
+
 describe('M11 features (QuickEdit, Arrangements, FontPicker, SettingsModal, Lock, Clicker, Slide BG)', () => {
   beforeEach(() => {
     useSettingsStore.getState().reset();
@@ -433,5 +450,31 @@ describe('M11 features (QuickEdit, Arrangements, FontPicker, SettingsModal, Lock
     const onChange = vi.fn();
     render(<FontPicker value='"Segoe UI", sans-serif' onChange={onChange} />);
     expect(screen.getByRole('combobox', { name: 'Font Family' })).toHaveTextContent('Segoe UI');
+  });
+
+  it('pins_bundled_fonts_on_top_and_also_includes_them_in_the_full_alphabetical_list', async () => {
+    useControlStore.setState({
+      fontCatalog: { bundled: ['Playfair Display', 'Inter'], system: ['Arial', 'Segoe UI'] }
+    });
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    render(<FontPicker value="Inter, sans-serif" onChange={onChange} />);
+
+    await user.click(screen.getByRole('combobox', { name: 'Font Family' }));
+    const items = screen.getAllByRole('option');
+    const labels = items.map((item) => item.textContent);
+
+    // Pinned built-in fonts appear first, followed by full alphabetical list (including built-ins)
+    expect(labels).toEqual([
+      'Playfair Display (Bundled)',
+      'Inter (Bundled)',
+      'Arial',
+      'Inter',
+      'Playfair Display',
+      'Segoe UI'
+    ]);
+
+    await user.click(items[0]);
+    expect(onChange).toHaveBeenCalledWith('"Playfair Display", sans-serif');
   });
 });

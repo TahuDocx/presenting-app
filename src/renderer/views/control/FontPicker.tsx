@@ -25,14 +25,20 @@ export function extractPrimaryFontName(font_family?: string): string {
   return first && first.length > 0 ? first : 'Inter';
 }
 
+const PINNED_FONT_PREFIX = 'pinned:';
+
 function formatCssFontFamily(family_name: string): string {
-  const needs_quotes = /\s/.test(family_name);
-  const quoted = needs_quotes ? `"${family_name}"` : family_name;
+  const clean_name = family_name.startsWith(PINNED_FONT_PREFIX)
+    ? family_name.slice(PINNED_FONT_PREFIX.length)
+    : family_name;
+  const needs_quotes = /\s/.test(clean_name);
+  const quoted = needs_quotes ? `"${clean_name}"` : clean_name;
   return `${quoted}, sans-serif`;
 }
 
 /**
- * Render a font-family `<Select>` combining bundled offline presentation fonts with discovered OS system fonts.
+ * Render a font-family `<Select>` pinning built-in offline fonts at the top and also including
+ * them in the full alphabetical list alongside discovered OS system fonts.
  */
 export function FontPicker({ value, onChange, ariaLabel = 'Font Family' }: FontPickerProps) {
   const catalog = useControlStore((s) => s.fontCatalog);
@@ -40,22 +46,35 @@ export function FontPicker({ value, onChange, ariaLabel = 'Font Family' }: FontP
 
   const options = useMemo<SelectOption[]>(() => {
     const items: SelectOption[] = [];
-    const seen = new Set<string>();
+    const seen_full = new Set<string>();
+    const full_families: string[] = [];
 
+    // Pin built-in app fonts at the top (prefixed value keeps Radix Select keys unique).
     for (const family of catalog.bundled) {
-      seen.add(family.toLowerCase());
-      items.push({ value: family, label: family });
+      items.push({ value: `${PINNED_FONT_PREFIX}${family}`, label: `${family} (Bundled)` });
+      const key = family.toLowerCase();
+      if (!seen_full.has(key)) {
+        seen_full.add(key);
+        full_families.push(family);
+      }
     }
 
+    // Build full alphabetical list combining built-in and installed device fonts.
     for (const family of catalog.system) {
-      if (seen.has(family.toLowerCase())) {
+      const key = family.toLowerCase();
+      if (seen_full.has(key)) {
         continue;
       }
-      seen.add(family.toLowerCase());
+      seen_full.add(key);
+      full_families.push(family);
+    }
+
+    full_families.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+    for (const family of full_families) {
       items.push({ value: family, label: family });
     }
 
-    if (!seen.has(current_family.toLowerCase())) {
+    if (!seen_full.has(current_family.toLowerCase())) {
       items.push({ value: current_family, label: `${current_family} (Custom)` });
     }
 

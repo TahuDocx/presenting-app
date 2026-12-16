@@ -4,8 +4,10 @@
  * Invariant: Footer always renders [data-testid="last-shortcut"] for M0/M1 keyboard diagnostic verification.
  */
 import { resolveMediaLoop } from '../../../shared/types';
+import type { TemplateContentType } from '../../../shared/types';
 import { useControlStore } from '../../model/stores/control-store';
 import { useOutputStore } from '../../model/stores/output-store';
+import { useSettingsStore } from '../../model/stores/settings-store';
 import {
   buildFlatDeckSlides,
   getSectionColorVar,
@@ -46,8 +48,20 @@ export function SlidesPanel() {
   const convertSongToPresentation = useControlStore((s) => s.convertSongToPresentation);
   const setSongSlideBackground = useControlStore((s) => s.setSongSlideBackground);
 
-  const template = useOutputStore((s) => s.outputState.template);
+  const live_template = useOutputStore((s) => s.outputState.template);
   const empty_background = useOutputStore((s) => s.outputState.emptyBackground);
+  const templates = useControlStore((s) => s.templates);
+  const active_template_override_id = useControlStore((s) => s.activeTemplateOverrideId);
+  const default_templates = useSettingsStore((s) => s.library.defaultTemplates);
+  const content_type: TemplateContentType =
+    active_deck?.kind === 'bible'
+      ? 'scripture'
+      : active_deck?.kind === 'presentation'
+        ? 'presentation'
+        : 'song';
+  const preferred_template_id = active_template_override_id ?? default_templates[content_type];
+  const template =
+    templates.find((tpl) => tpl.id === preferred_template_id) ?? live_template;
 
   const flat_slides = buildFlatDeckSlides(active_deck);
   const ordered_sections = active_deck ? resolveOrderedSections(active_deck) : [];

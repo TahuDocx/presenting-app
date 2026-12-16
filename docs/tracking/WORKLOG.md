@@ -2494,3 +2494,42 @@ rst.
 - **Why the Gap:** Targeted `m15-search.spec.ts` ran for fast feedback; `[manual]` checks require human operator testing.
 - **Positives / What Went Well:** TDD red-to-green caught `readJsonFile` 3-arg signature and `Presentation.sections` structure immediately; `typecheck`, `lint`, `check:deps` (170 files, 0 cycles), `303` renderer + `128` main Vitest, `build`, and `m15-search.spec.ts` all passed.
 - **Next Steps:** Operator runs `npm run dev` to verify `M15-1`..`M15-2`, reports any tweaks, or says `"done"` to commit `M15`.
+
+### 2026-12-16 17:40 +07:00 — Fix: Slides Grid Default Template Not Shown on Initial App Open
+- **Date & Time:** 2026-12-16 17:40 +07:00
+- **Category:** Fix, Test
+- **Feature / Function:** `SlidesPanel.tsx` & `control-store.ts` (`initializeStudio`)
+- **Problem / Request:** Different default template (`settings.library.defaultTemplates`) or deck `defaultTemplate` was not shown on lyric thumbnails in grid mode on initial app open until clicking a lyric slide.
+- **Goal:** Render grid thumbnails with the active deck's resolved template immediately on startup without requiring a slide click.
+- **Details:**
+  - `SlidesPanel.tsx` previously read `useOutputStore((s) => s.outputState.template)`, which stays `DEFAULT_TEMPLATE` until `presentSlideAt` runs. Updated `SlidesPanel.tsx` to resolve `activeTemplateOverrideId ?? settings.library.defaultTemplates[contentType]` against `control-store.templates` (falling back to `outputState.template`).
+  - Reordered `initializeStudio` in `control-store.ts` to call `loadTemplates()` before `loadPlaylists()` so templates are loaded when the initial playlist/song opens.
+  - Added TDD test `renders_grid_thumbnails_with_default_content_template_before_any_slide_is_clicked` in `tests/renderer/views/slides-preview.test.tsx`.
+- **Gaps Still Existing:** Full `test:renderer` / `test:e2e` not re-run after this 2-file fix (`slides-preview.test.tsx`, `typecheck`, `lint`, `check:deps` all passed).
+- **Why the Gap:** Targeted verification after the small fix; operator can verify in `npm run dev` before committing.
+- **Positives / What Went Well:** TDD test reproduced the exact null-element failure and turned green immediately after the fix.
+- **Next Steps:** Operator checks `npm run dev` on startup and says `"done"` to commit.
+
+### 2026-12-16 17:43 +07:00 — Plan: Startup Last-Item Restore & Blank Service Plan Option
+- **Date & Time:** 2026-12-16 17:43 +07:00
+- **Category:** Docs, Decision
+- **Feature / Function:** Startup restore (`control-store.ts`, `MachineSettings.lastServiceItemId`, `reopenLastOnStartup`)
+- **Problem / Request:** Operator requested a plan to automatically show the last active item on clean startup (except after unexpected close, which uses crash recovery) while remaining configurable to open a blank Service Plan.
+- **Goal:** Document exact types, startup ordering (`getRecoverySession` before `loadPlaylists` auto-reopen), and TDD steps in [PLAN-startup-restore.md](docs/tracking/PLAN-startup-restore.md).
+- **Details:** Verified existing `MachineSettings.lastPlaylistId`, `LibrarySettings.reopenLastOnStartup`, `loadPlaylists()`, and `getRecoverySession()` in `control-store.ts` and `SettingsModal.tsx`; wrote `docs/tracking/PLAN-startup-restore.md`.
+- **Gaps Still Existing:** Implementation awaits operator approval (`"go"`).
+- **Why the Gap:** Plan review precedes implementation.
+- **Positives / What Went Well:** Existing `lastPlaylistId`, `reopenLastOnStartup`, and `M33` crash recovery snapshot already provide the foundation.
+- **Next Steps:** Wait for operator confirmation on [PLAN-startup-restore.md](docs/tracking/PLAN-startup-restore.md) before starting TDD.
+
+### 2026-12-16 17:47 +07:00 — Fix: FontPicker Keeps Built-In Fonts on Top and in Full List
+- **Date & Time:** 2026-12-16 17:47 +07:00
+- **Category:** Fix, Test
+- **Feature / Function:** `FontPicker.tsx` (M11 / ElementProps font family selector)
+- **Problem / Request:** Device system fonts were already read by `src/main/infra/fonts.ts`, but `FontPicker.tsx` excluded built-in fonts from the full alphabetical list.
+- **Goal:** Keep built-in offline fonts pinned at the top (`<name> (Bundled)`) while also listing them in the full alphabetical list alongside installed device fonts.
+- **Details:** Updated `FontPicker.tsx` to emit pinned built-in options with a `pinned:` value prefix (keeping Radix `Select` keys unique) followed by the merged, alphabetically sorted full list of built-in + installed OS fonts, stripping `pinned:` on change. Added TDD test `pins_bundled_fonts_on_top_and_also_includes_them_in_the_full_alphabetical_list` in `tests/renderer/views/m11-features.test.tsx`.
+- **Gaps Still Existing:** Full `test:renderer` / `test:e2e` not re-run after this 1-file UI edit (`m11-features.test.tsx` 5/5 passed; `typecheck` + `lint` running).
+- **Why the Gap:** Targeted verification on the changed component.
+- **Positives / What Went Well:** Confirmed Windows registry font discovery (`HKLM`/`HKCU`) already works and `mergeFontFamilies` unit tests stay intact.
+- **Next Steps:** Operator verifies FontPicker in `npm run dev` and says `"done"` to commit (and `"go"` for `PLAN-startup-restore.md` if ready).

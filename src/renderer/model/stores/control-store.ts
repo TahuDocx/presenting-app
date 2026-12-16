@@ -965,6 +965,9 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     if (getPresenterBridge()?.listMedia) {
       await get().loadMedia();
     }
+    if (getPresenterBridge()?.listTemplates) {
+      await get().loadTemplates();
+    }
     if (getPresenterBridge()?.listPlaylists) {
       await get().loadPlaylists();
     }
@@ -974,9 +977,6 @@ export const useControlStore = create<ControlStoreState>((set, get) => ({
     set({ timers: applyTimerNames(get().timers, createDefaultTimers(), library.timerNames ?? {}) });
     if (output_store.outputState.timers.length === 0) {
       output_store.setTimers(get().timers);
-    }
-    if (getPresenterBridge()?.listTemplates) {
-      await get().loadTemplates();
     }
     if (getPresenterBridge()?.listStageLayouts) {
       await get().loadStageLayouts();

@@ -452,4 +452,51 @@ describe('M2 Slides Grid/List, Preview, Transport, Layer Clear & Inspector', () 
     expect(clear_btn).toHaveAttribute('aria-pressed', 'false');
     expect(useOutputStore.getState().outputState.showState).toBe('program');
   });
+
+  it('renders_grid_thumbnails_with_default_content_template_before_any_slide_is_clicked', () => {
+    const custom_template = {
+      ...DEFAULT_LIBRARY_FALLBACK.defaultTemplates && useOutputStore.getState().outputState.template,
+      id: 'custom-worship',
+      name: 'Custom Worship',
+      elements: [
+        {
+          id: 'main-text',
+          type: 'text' as const,
+          x: 0.08,
+          y: 0.2,
+          w: 0.84,
+          h: 0.6,
+          z: 1,
+          style: {
+            color: '#f59e0b',
+            fontFamily: 'Playfair Display'
+          }
+        }
+      ]
+    };
+
+    useSettingsStore.setState((state) => ({
+      library: {
+        ...state.library,
+        defaultTemplates: {
+          ...state.library.defaultTemplates,
+          song: 'custom-worship'
+        }
+      }
+    }));
+
+    useControlStore.setState({
+      templates: [custom_template],
+      activeDeck: { ...DEFAULT_DEMO_DECK, kind: 'song' },
+      activeTemplateOverrideId: null,
+      activeSlideIndex: null
+    });
+
+    render(<SlidesPanel />);
+
+    const card = screen.getByTestId('slide-card-0');
+    const text_el = card.querySelector('[data-element-id="main-text"]') as HTMLElement | null;
+    expect(text_el).not.toBeNull();
+    expect(text_el?.innerHTML).toContain('Playfair Display');
+  });
 });
