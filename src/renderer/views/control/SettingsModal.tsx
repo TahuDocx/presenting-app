@@ -29,9 +29,11 @@ import type {
 import { isMacPlatform } from '../../lib/platform';
 import { pickFolderViaIpc } from '../../model/data/library';
 import { qrSvgToDataUrl } from '../../model/data/remote';
+import { rebuildLibrarySearchIndex } from '../../model/data/songs';
 import { useControlStore } from '../../model/stores/control-store';
 import type { SettingsTabId } from '../../model/stores/control-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
+import { useToastsStore } from '../../model/stores/toasts-store';
 import { Badge, Button, Chip, Modal, NumberInput, Select, Toggle } from '../ui';
 import type { SelectOption } from '../ui';
 import { ShortcutEditorBody } from './ShortcutEditorBody';
@@ -271,6 +273,26 @@ export function SettingsModal() {
     () => findClickerShortcutConflicts(library_draft.clickerRejection.keys, shortcuts),
     [library_draft.clickerRejection.keys, shortcuts]
   );
+
+  const [rebuilding_index, setRebuildingIndex] = useState(false);
+
+  const handleRebuildSearchIndex = async (): Promise<void> => {
+    setRebuildingIndex(true);
+    try {
+      const res = await rebuildLibrarySearchIndex();
+      if (!res.ok) {
+        useToastsStore.getState().reportError(res.error, 'Failed to rebuild search index');
+        return;
+      }
+      useToastsStore.getState().pushToast({
+        tone: 'info',
+        title: 'Search index rebuilt',
+        detail: `${res.data.songsIndexed} songs, ${res.data.presentationsIndexed} presentations in ${res.data.durationMs} ms`
+      });
+    } finally {
+      setRebuildingIndex(false);
+    }
+  };
 
   const handlePickLibraryFolder = async (): Promise<void> => {
     const res = await pickFolderViaIpc(
@@ -573,6 +595,19 @@ export function SettingsModal() {
                     )}
                   </div>
                 </div>
+                <div className="studio-settings-field-row">
+                  <span>Full-Text Search Index (FTS5)</span>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={rebuilding_index}
+                    data-testid="rebuild-search-index-btn"
+                    onClick={() => void handleRebuildSearchIndex()}
+                  >
+                    <IconRefresh size={14} stroke={2} />
+                    {rebuilding_index ? 'Rebuilding…' : 'Rebuild Search Index'}
+                  </Button>
+                </div>
               </div>
 
               <div className="studio-settings-card">
@@ -862,6 +897,19 @@ export function SettingsModal() {
                       </Button>
                     )}
                   </div>
+                </div>
+                <div className="studio-settings-field-row">
+                  <span>Full-Text Search Index (FTS5)</span>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={rebuilding_index}
+                    data-testid="rebuild-search-index-btn"
+                    onClick={() => void handleRebuildSearchIndex()}
+                  >
+                    <IconRefresh size={14} stroke={2} />
+                    {rebuilding_index ? 'Rebuilding…' : 'Rebuild Search Index'}
+                  </Button>
                 </div>
               </div>
             </div>

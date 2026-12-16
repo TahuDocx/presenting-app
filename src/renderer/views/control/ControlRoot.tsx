@@ -380,6 +380,31 @@ export function ControlRoot({ lastShortcut = 'None', appInfo = null }: ControlRo
         return;
       }
 
+      // Focus library search (/ or Ctrl/Cmd+F) outside editable inputs (never browser find).
+      const is_slash_focus =
+        !event.ctrlKey && !event.metaKey && !event.altKey && event.key === '/';
+      const is_find_focus =
+        primary_mod && !event.altKey && !event.shiftKey && lower_key === 'f';
+      if (is_slash_focus || is_find_focus) {
+        event.preventDefault();
+        const layout = useSettingsStore.getState().machine.workspaceLayout;
+        const target_tab =
+          layout.activeBottomTab === 'presentations' ? 'presentations' : 'songs';
+        if (layout.bottomBinCollapsed || layout.activeBottomTab !== target_tab) {
+          void useControlStore.getState().setBottomTab(target_tab);
+        }
+        window.requestAnimationFrame(() => {
+          const selector =
+            target_tab === 'presentations'
+              ? '[data-testid="presentations-search-input"]'
+              : '[data-testid="library-search-input"]';
+          const input = document.querySelector<HTMLInputElement>(selector);
+          input?.focus();
+          input?.select();
+        });
+        return;
+      }
+
       // Global Undo / Redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y) outside editable inputs.
       if (primary_mod && !event.altKey && lower_key === 'z') {
         const history = useHistoryStore.getState();

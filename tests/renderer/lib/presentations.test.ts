@@ -89,5 +89,13 @@ describe('renderer/model/data/presentations', () => {
     expect(filterPresentations(decks, { collection: null, tag: 'Sunday AM', search: 'welcome' })).toEqual([
       decks[1]
     ]);
+
+    const by_fts = filterPresentations(decks, {
+      collection: null,
+      tag: null,
+      search: 'slide body text',
+      matchedSlugs: ['welcome', 'sermon-1']
+    });
+    expect(by_fts.map((d) => d.slug)).toEqual(['welcome', 'sermon-1']);
   });
 });

@@ -31,7 +31,7 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
 ## MVP Phases (Phases 0–3)
 
 > **Recommended MVP Build Order:**
-> `M0` → `M0.1` → `M0.2` → `M1` → `M2` → `M3` → `M3.1` → `M4` → `M5` → `M6` → `M6.1` → `M7` → `M9` → `M9.1` → `M11` → `M8` → `M8.1` → `M23.2` → `M23` → `M10` → `M33` → `M18` → `M19` → `M12` → `M13` → `M14` → `M15` → `M33.4` → `M42`
+> `M0` → `M0.1` → `M0.2` → `M1` → `M2` → `M3` → `M3.1` → `M4` → `M5` → `M6` → `M6.1` → `M7` → `M9` → `M9.1` → `M11` → `M8` → `M8.1` → `M23.2` → `M23` → `M10` → `M33` → `M18` → `M19` → `M15` → `M12` → `M13` → `M14` → `M33.4` → `M42`
 
 ### Phase 0 — Foundation, Desktop Hardening & Design System (`M0`, `M0.1`, `M0.2`)
 
@@ -92,16 +92,16 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
 
 ---
 
-### Phase 3 — Wireless Remote, Multi-Screen, Overlays, Search, Transfer & Cross-Platform MVP Sign-Off (`M18`–`M19`, `M12` → `M15`, `M33.4`, `M42`)
+### Phase 3 — Wireless Remote, Search, Multi-Screen, Overlays, Transfer & Cross-Platform MVP Sign-Off (`M18`–`M19`, `M15`, `M12`–`M14`, `M33.4`, `M42`)
 
 - **Goal:** Complete the remaining MVP features (LAN phone remote first, multi-screen outputs, audience overlays, instant FTS5 search, seamless cross-machine library & service transfer) and verify/package native installers across Windows, macOS, and Linux.
 - **What should be done:**
   - **`M18` — Wireless Server & PIN-Gated Remote *(Pulled into MVP; first in Phase 3, 2026-12-14)*:** `src/main/server/` LAN-bound plaintext HTTP + WebSocket server (trust boundary; `settings.remote.port`, default off), 4–8 digit PIN auth + session token + brute-force lockout, LAN URL + QR code modal/popover in Control, `src/remote/` SPA basics (next/prev, show states, layer clears).
   - **`M19` — Remote Library/Playlist Browse, Add & Overlay Control *(Pulled into MVP; second in Phase 3, 2026-12-14)*:** Extend `src/remote/` SPA with tabs `Control | Service | Song | Bible` under the always-visible monitor, transport, and sections: service playlist browse/trigger (tap = go live), add Song / Bible passage after the live item, song + Bible search *(upgrades to FTS5 in `M15`)*, countdown control *(ticker toggle wires in `M14`)*. Presentations dropped and layout follows the implemented M18 remote, not FigCraft *(M19 Gate Check, 2026-12-14)*.
+  - **`M15` — Instant Full-Text Search (SQLite FTS5) *(Pulled into MVP; third in Phase 3, 2026-12-16)*:** `services/search.ts` (`library.sqlite` FTS5 index over Songs & Presentations with case/diacritic folding, incremental update, startup check, `Rebuild Search Index`, + Remote FTS5 search upgrade), `/` or `Ctrl/Cmd+F` search focus.
   - **`M12` — Multi-Screen Audience Outputs:** Spawn independent `output-1`, `output-2`, … windows with per-screen Settings overrides (`templateId`, `background`, `enabled`, `safeAreaPct`; `translation` slot ready for `M26`).
   - **`M13` — Global Countdown Overlay:** Top-most countdown overlay across Audience Outputs (`OutputState.timers` entries with `showOnOutput: true`), hold/blink `00:00` + optional `endMessage`.
   - **`M14` — Running-Message Ticker:** `TickerPanel.tsx` + `messages.json` saved presets; 60fps scrolling marquee or static banner (top/bottom, configurable speed/style) + Remote ticker control hook.
-  - **`M15` — Instant Full-Text Search (SQLite FTS5) *(Pulled into MVP)*:** `services/search.ts` (`library.sqlite` FTS5 index over Songs & Presentations with case/diacritic folding, incremental update, startup check, `Rebuild Search Index`, + Remote FTS5 search upgrade), `/` or `Ctrl/Cmd+F` search focus.
   - **`M33.4` — Portable Machine Transfer & Service Bundles *(Added 2026-12-14)*:** Relative library media paths for cross-OS cloud-sync safety, Full Library Transfer `.zip` (auto-bundling referenced media + optional custom Bibles, path/`media://` URL remapping, never touching target `settings.machine.json`, merge/overwrite/replace conflict preview), and Single Service Bundle export/import (laptop prep → sanctuary booth PC).
   - **`M42` — Cross-Platform MVP Pass & Packaging *(Pulled into MVP)*:** `electron-builder` + GitHub Actions CI matrix for Windows (`x64`/`arm64` NSIS), macOS (Universal `.dmg`, inset traffic lights, `Cmd` accelerators, notarization config), and Linux (`AppImage`/`.deb`, Wayland/X11 fullscreen & `ffmpeg-static` permissions).
 - **What needs checking:**
@@ -226,7 +226,7 @@ Before starting Phase 0 or transitioning from Phase *N* to Phase *N+1*, pause be
 | Phase 0 (`M0`–`M0.2`) | Complete (2026-12-06) | All automated (`48` renderer + `26` main + `6` E2E) and manual (`M0-1`..`M0-4`, `M0.1-1`, `M0.2-1`..`M0.2-3`) gates verified and signed off. |
 | Phase 1 (`M1`–`M6.1`) | Complete (2026-12-11) | Approved 2026-12-06 (scope, `A1`–`A3`, boundaries). Closed at the Phase 2 Gate Review: all `[manual]` items `M1-1`..`M6.1-2` confirmed; final gates `188` renderer + `70` main Vitest + `18` E2E. Recorded deviations: M6.1 watcher uses `fs.watch` (not `chokidar`), smart filters merged with the FigCraft design, Library panel only. Carried gaps: no FigCraft frame for the Shortcut Recorder; F1 / Ctrl+F5 / Ctrl+Shift+F5 / Ctrl+Shift+T are placeholders until `M10`/`M13`/`M23.2`. |
 | Phase 2 (`M7`–`M11`, `M23.2`, `M23`, `M33`) | Complete (2026-12-14) | Operator approved scope 2026-12-11 and closed Phase 2 at the Phase 3 Gate Review (2026-12-14). Executed order: `M7` (`e502104`) → `M9` (`cc85ac2`, + `M33` Undo/Redo core) → `M9.1` (`13da270`) → `M11` (`0746240`, incl. per-slide backgrounds & tier-1 Presenter Clicker Rejection) → `M8` (`af0732a`) → `M8.1` (`b559784`) → `M23.2` (`17e7933`) → `M23` (`3a37515`) → `M10` (`b4fe1c2`, + elapsed threshold & 12h/24h clock) → `M33` (`832ec4e`). All 23 `[manual]` checks (`M7-1`..`M33-3`, incl. `M11-3` on `3f37457`) signed off; final gates: `typecheck` (0), `lint` (0), `check:deps` (154 files, 0 cycles), `261` renderer + `102` main Vitest, `30` Electron E2E (`m2-slides-preview` hover flake verified `2/2` on re-run). Caveat: `M10` `clockFormat` stays session-scoped unless persistence requested later. |
-| Phase 3 (`M18`–`M19`, `M12`–`M15`, `M33.4`, `M42`) | Approved (2026-12-14) | Operator closed Phase 2 and approved Phase 3 scope, order (`M18 → M19 → M12 → M13 → M14 → M15 → M33.4 → M42`), checks, and non-focus boundaries. Next: `M18` Gate Check. |
+| Phase 3 (`M18`–`M19`, `M15`, `M12`–`M14`, `M33.4`, `M42`) | In Progress (2026-12-14) | Operator closed Phase 2 and approved Phase 3 scope, checks, and non-focus boundaries. `M18` and `M19` complete & signed off. On 2026-12-16 operator pulled `M15` ahead of `M12` (`M15 → M12 → M13 → M14 → M33.4 → M42`). Next: `M15` Gate Check. |
 | Phase 4 (`M16`–`M17.2`) | Not started | — |
 | Phase 5 (`M20`–`M22`) | Not started | — |
 | Phase 6 (`M23.1`–`M27.1`) | Not started | — |

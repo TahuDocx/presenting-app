@@ -14,6 +14,7 @@ export interface SongFilterOptions {
   smart: LibrarySmartFilter;
   collection: string | null;
   query: string;
+  matchedSlugs?: readonly string[] | null;
 }
 
 export interface CollectionCount {
@@ -78,11 +79,19 @@ export function filterSongs(
 ): SongSummary[] {
   const query = options.query.trim().toLowerCase();
   const smart = options.smart;
+  const fts_order =
+    query && Array.isArray(options.matchedSlugs)
+      ? new Map(options.matchedSlugs.map((slug, idx) => [slug, idx]))
+      : null;
   const filtered = songs.filter((item) => {
     if (options.collection !== null && !hasValue(item.collections, options.collection)) {
       return false;
     }
-    if (query && !matchesQuery(item, query)) {
+    if (fts_order) {
+      if (!fts_order.has(item.slug)) {
+        return false;
+      }
+    } else if (query && !matchesQuery(item, query)) {
       return false;
     }
     switch (smart.kind) {
@@ -96,12 +105,17 @@ export function filterSongs(
         return true;
     }
   });
-  if (smart.kind !== 'recent') {
-    return filtered;
+  if (smart.kind === 'recent') {
+    return filtered
+      .sort((a, b) => (b.lastPresentedAt ?? '').localeCompare(a.lastPresentedAt ?? ''))
+      .slice(0, RECENT_SONG_LIMIT);
   }
-  return filtered
-    .sort((a, b) => (b.lastPresentedAt ?? '').localeCompare(a.lastPresentedAt ?? ''))
-    .slice(0, RECENT_SONG_LIMIT);
+  if (fts_order) {
+    return filtered.sort(
+      (a, b) => (fts_order.get(a.slug) ?? 0) - (fts_order.get(b.slug) ?? 0)
+    );
+  }
+  return filtered;
 }
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

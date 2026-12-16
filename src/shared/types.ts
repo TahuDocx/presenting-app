@@ -1162,6 +1162,31 @@ export interface RemoteSongHit {
   key?: string;
 }
 
+/** Item kind indexed in `library.sqlite` FTS5 search (M15). */
+export type SearchItemKind = 'song' | 'presentation';
+
+/** Ranked FTS5 match returned by `search:query` (M15). */
+export interface SearchLibraryHit {
+  kind: SearchItemKind;
+  slug: string;
+  rank: number;
+}
+
+/** Response returned by `search:query` (M15). */
+export interface SearchLibraryResponse {
+  query: string;
+  songSlugs: string[];
+  presentationSlugs: string[];
+  hits: SearchLibraryHit[];
+}
+
+/** Summary returned by `search:rebuild` (M15). */
+export interface RebuildSearchIndexResult {
+  songsIndexed: number;
+  presentationsIndexed: number;
+  durationMs: number;
+}
+
 /** Read-only queries a phone remote may ask the main process (M19). */
 export type RemoteQuery =
   | { kind: 'searchSongs'; text: string }

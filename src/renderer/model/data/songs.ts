@@ -11,7 +11,10 @@ import type {
   ImportSongInput,
   IpcResult,
   LibraryChange,
+  RebuildSearchIndexResult,
   SaveSongInput,
+  SearchItemKind,
+  SearchLibraryResponse,
   Song,
   SongListResult,
   UpdateSongPropertiesInput
@@ -304,5 +307,38 @@ export async function revealSongInFolder(slug: string): Promise<IpcResult<void>>
     return await bridge.revealSong(slug);
   } catch (err) {
     return { ok: false, error: toInternalError(err, `Failed to reveal song "${slug}"`) };
+  }
+}
+
+/**
+ * Query the main-process SQLite FTS5 library index (`library.sqlite`) for songs or presentations.
+ */
+export async function searchLibraryIndex(
+  query: string,
+  kind?: SearchItemKind
+): Promise<IpcResult<SearchLibraryResponse>> {
+  const bridge = getPresenterBridge();
+  if (typeof bridge?.searchLibrary !== 'function') {
+    return unavailableResult('Search bridge is not available.');
+  }
+  try {
+    return await bridge.searchLibrary(query, kind);
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, 'Failed to query library search index') };
+  }
+}
+
+/**
+ * Trigger a full rebuild of `library.sqlite` FTS5 index from canonical files on disk.
+ */
+export async function rebuildLibrarySearchIndex(): Promise<IpcResult<RebuildSearchIndexResult>> {
+  const bridge = getPresenterBridge();
+  if (typeof bridge?.rebuildSearchIndex !== 'function') {
+    return unavailableResult('Search rebuild bridge is not available.');
+  }
+  try {
+    return await bridge.rebuildSearchIndex();
+  } catch (err) {
+    return { ok: false, error: toInternalError(err, 'Failed to rebuild search index') };
   }
 }

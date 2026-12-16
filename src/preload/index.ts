@@ -24,6 +24,7 @@ import type {
   RemoteServerStatus,
   SavePresentationInput,
   SaveSongInput,
+  SearchItemKind,
   SectionTypeDef,
   ServiceItem,
   ServicePlaylist,
@@ -88,6 +89,9 @@ const bridge: PresenterBridge = {
     background: BackgroundSpec | null
   ) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_SET_SLIDE_BACKGROUND, slug, slide_key, background),
   revealSong: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.SONGS_REVEAL, slug),
+  searchLibrary: (query: string, kind?: SearchItemKind) =>
+    ipcRenderer.invoke(IPC_CHANNELS.SEARCH_QUERY, query, kind),
+  rebuildSearchIndex: () => ipcRenderer.invoke(IPC_CHANNELS.SEARCH_REBUILD),
   listPresentations: () => ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_LIST),
   readPresentation: (slug: string) => ipcRenderer.invoke(IPC_CHANNELS.PRESENTATIONS_READ, slug),
   createPresentation: (input: CreatePresentationInput) =>

@@ -13,7 +13,7 @@ import IconPlus from '@tabler/icons-react/icons/IconPlus';
 import IconPresentation from '@tabler/icons-react/icons/IconPresentation';
 import IconSearch from '@tabler/icons-react/icons/IconSearch';
 import IconTrash from '@tabler/icons-react/icons/IconTrash';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { DragEvent, KeyboardEvent } from 'react';
 import type { SongSummary } from '../../../shared/types';
 import {
@@ -24,6 +24,7 @@ import {
 } from '../../model/data/library-filters';
 import type { LibrarySmartFilter } from '../../model/data/library-filters';
 import { clearServiceDragPayload, writeServiceDragPayload } from '../../model/data/playlists';
+import { searchLibraryIndex } from '../../model/data/songs';
 import { useControlStore } from '../../model/stores/control-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { useToastsStore } from '../../model/stores/toasts-store';
@@ -113,15 +114,38 @@ export function SongsTab() {
   const [pending_delete_song, setPendingDeleteSong] = useState<SongSummary | null>(null);
   const [pending_collection_song, setPendingCollectionSong] = useState<SongSummary | null>(null);
   const [new_collection_name, setNewCollectionName] = useState('');
+  const [fts_slugs, setFtsSlugs] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    const trimmed = library_search.trim();
+    if (!trimmed) {
+      setFtsSlugs(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void searchLibraryIndex(trimmed, 'song').then((result) => {
+        if (cancelled) {
+          return;
+        }
+        setFtsSlugs(result.ok ? result.data.songSlugs : null);
+      });
+    }, 50);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [library_search, songs]);
 
   const filtered_songs = useMemo(
     () =>
       filterSongs(songs, {
         smart: library_smart_filter,
         collection: library_collection,
-        query: library_search
+        query: library_search,
+        matchedSlugs: fts_slugs
       }),
-    [songs, library_search, library_smart_filter, library_collection]
+    [songs, library_search, library_smart_filter, library_collection, fts_slugs]
   );
 
   const song_tags = useMemo(() => collectSongTags(songs), [songs]);

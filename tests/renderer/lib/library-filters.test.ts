@@ -104,4 +104,28 @@ describe('renderer/model/data/library-filters', () => {
     expect(formatLastUsed(at(2026, 11, 5), now)).toBe('Dec 5');
     expect(formatLastUsed(at(2025, 11, 8), now)).toBe('Dec 8, 2025');
   });
+
+  it('orders_songs_by_fts_matched_slugs_while_respecting_collection_and_smart_filters', () => {
+    const items = [
+      song('alpha', { title: 'Alpha', collections: ['Sunday'] }),
+      song('beta', { title: 'Beta', collections: ['Youth'] }),
+      song('gamma', { title: 'Gamma', collections: ['Sunday'] })
+    ];
+
+    const by_fts = filterSongs(items, {
+      smart: { kind: 'all' },
+      collection: null,
+      query: 'lyric match',
+      matchedSlugs: ['gamma', 'alpha']
+    });
+    expect(by_fts.map((s) => s.slug)).toEqual(['gamma', 'alpha']);
+
+    const with_collection = filterSongs(items, {
+      smart: { kind: 'all' },
+      collection: 'Sunday',
+      query: 'lyric match',
+      matchedSlugs: ['beta', 'gamma', 'alpha']
+    });
+    expect(with_collection.map((s) => s.slug)).toEqual(['gamma', 'alpha']);
+  });
 });

@@ -12,7 +12,7 @@ import IconPlus from '@tabler/icons-react/icons/IconPlus';
 import IconPresentation from '@tabler/icons-react/icons/IconPresentation';
 import IconSearch from '@tabler/icons-react/icons/IconSearch';
 import IconTrash from '@tabler/icons-react/icons/IconTrash';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { PresentationSummary } from '../../../shared/types';
 import { formatLastUsed } from '../../model/data/library-filters';
@@ -22,6 +22,7 @@ import {
   collectPresentationTags,
   filterPresentations
 } from '../../model/data/presentations';
+import { searchLibraryIndex } from '../../model/data/songs';
 import { useControlStore } from '../../model/stores/control-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
 import { Badge, Button, Chip, ContextMenu, EmptyState, Modal, Tabs, TextInput } from '../ui';
@@ -117,6 +118,28 @@ export function PresentationsTab() {
     useState<PresentationSummary | null>(null);
   const [new_collection_open, setNewCollectionOpen] = useState(false);
   const [new_collection_name, setNewCollectionName] = useState('');
+  const [fts_slugs, setFtsSlugs] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    const trimmed = search_query.trim();
+    if (!trimmed) {
+      setFtsSlugs(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      void searchLibraryIndex(trimmed, 'presentation').then((result) => {
+        if (cancelled) {
+          return;
+        }
+        setFtsSlugs(result.ok ? result.data.presentationSlugs : null);
+      });
+    }, 50);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [search_query, presentations]);
 
   const tags = useMemo(() => collectPresentationTags(presentations), [presentations]);
   const collections = useMemo(() => {
@@ -137,9 +160,10 @@ export function PresentationsTab() {
       filterPresentations(presentations, {
         collection: selected_collection,
         tag: selected_tag,
-        search: search_query
+        search: search_query,
+        matchedSlugs: fts_slugs
       }),
-    [presentations, selected_collection, selected_tag, search_query]
+    [presentations, selected_collection, selected_tag, search_query, fts_slugs]
   );
 
   const now = new Date();

@@ -2464,3 +2464,33 @@ rst.
 - **Why the Gap:** Commits wait for explicit user `"done"` sign-off.
 - **Positives / What Went Well:** `typecheck`, `lint`, `check:deps`, `test:renderer` (46 files, 302 tests), `test:main` (29 files, 122 tests), and `build` + 21 Electron screenshots all passed cleanly.
 - **Next Steps:** Review side-by-side screenshots and say `"done"` to commit.
+
+### 2026-12-16 16:33 +07:00 — Pull `M15` Ahead of `M12` & Open `M15` Gate Check
+- **Date & Time:** 2026-12-16 16:33 +07:00
+- **Category:** Decision, Docs
+- **Feature / Function:** `M15` — Instant Full-Text Search (SQLite FTS5)
+- **Problem / Request:** Operator requested pulling `M15` (song lyric-body + presentation FTS5 search) ahead of `M12` and running the `M15` Gate Check.
+- **Goal:** Reorder Phase 3 (`M15 → M12 → M13 → M14 → M33.4 → M42`) in tracking/spec docs and confirm `M15` scope, checks, and non-focus boundaries before coding.
+- **Details:** Updated [STATUS.md](docs/tracking/STATUS.md), [PHASES.md](docs/specs/PHASES.md), and [PLAN.md](docs/specs/PLAN.md) to place `M15` as the next Phase 3 milestone; verified all Phase 3 `[manual]` items from completed milestones (`M18-1`..`M18-2`, `M19-1`..`M19-2`) are checked off in [TEST_CASES.md](docs/tracking/TEST_CASES.md).
+- **Gaps Still Existing:** `M15` implementation awaits operator `"go"` on the Gate Check.
+- **Why the Gap:** Gate Check precedes coding per milestone workflow.
+- **Positives / What Went Well:** Existing `libraryDb` path (`paths.ts`), `library.sqlite` backup exclusion (`backup.ts`), and `unicode61 remove_diacritics 2` SQLite infra (`db.ts`) are already in place.
+- **Next Steps:** Wait for operator confirmation on the `M15` Gate Check before starting TDD implementation.
+
+### 2026-12-16 16:54 +07:00 — `M15` Implementation: Instant Full-Text Search (SQLite FTS5)
+- **Date & Time:** 2026-12-16 16:54 +07:00
+- **Category:** Feature, Test, Docs
+- **Feature / Function:** `M15` — Instant Full-Text Search (`library.sqlite` FTS5, Control search, `M19` Remote search)
+- **Problem / Request:** Operator approved the `M15` Gate Check (`"go"`) to enable searching songs by lyric body (and presentations by slide text) with diacritic/case folding.
+- **Goal:** Build `library.sqlite` FTS5 indexing, incremental updates, startup sync, manual rebuild, `/` & `Ctrl/Cmd+F` focus shortcuts, and `M19` Remote lyric search.
+- **Details:**
+  - Added `SearchItemKind`, `SearchLibraryHit`, `SearchLibraryResponse`, `RebuildSearchIndexResult`, `SEARCH_QUERY`, `SEARCH_REBUILD` (`src/shared/types.ts`, `src/shared/ipc.ts`, `src/preload/index.ts`).
+  - Built `src/main/services/search.ts` (Rank 3: `unicode61 remove_diacritics 2`, NFC-normalized prefix MATCH queries, BM25 + title-prefix ranking, `shared/lyrics` clean body extraction, incremental upsert/delete, `syncSearchIndex`, `rebuildSearchIndex`, corrupt-DB auto-recovery, and `searchRemoteSongs`).
+  - Wired incremental hooks into `src/main/services/storage.ts` and `src/main/services/presentations.ts`; added `src/main/ipc/search.ts` and startup/relocate sync + remote FTS5 query in `src/main/index.ts`.
+  - Wired debounced FTS5 filtering in `library-filters.ts`, `presentations.ts`, `songs.ts`, `SongsTab.tsx`, `PresentationsTab.tsx`, `/` & `Ctrl/Cmd+F` focus in `ControlRoot.tsx`, and `Rebuild Search Index` in `SettingsModal.tsx`.
+  - Added TDD suites `tests/main/services/search.test.ts` (6), `library-filters.test.ts` + `presentations.test.ts` FTS ranking assertions, and `tests/e2e/m15-search.spec.ts` (1).
+  - Updated `docs/tracking/TEST_CASES.md`, `docs/tracking/STATUS.md`, and `docs/tracking/WORKLOG.md`.
+- **Gaps Still Existing:** Full E2E suite (`npm run test:e2e`) was not run end-to-end (only `m15-search.spec.ts` ran); `[manual]` `M15-1`..`M15-2` await operator verification.
+- **Why the Gap:** Targeted `m15-search.spec.ts` ran for fast feedback; `[manual]` checks require human operator testing.
+- **Positives / What Went Well:** TDD red-to-green caught `readJsonFile` 3-arg signature and `Presentation.sections` structure immediately; `typecheck`, `lint`, `check:deps` (170 files, 0 cycles), `303` renderer + `128` main Vitest, `build`, and `m15-search.spec.ts` all passed.
+- **Next Steps:** Operator runs `npm run dev` to verify `M15-1`..`M15-2`, reports any tweaks, or says `"done"` to commit `M15`.

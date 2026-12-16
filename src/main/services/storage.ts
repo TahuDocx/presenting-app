@@ -21,6 +21,7 @@ import type {
 import { AppFailure, createAppError } from '../infra/error';
 import { readJsonFile, writeJsonAtomic, writeTextAtomic } from '../infra/json';
 import type { DataPaths } from '../infra/paths';
+import { removeSearchItem, upsertSongInIndex } from './search';
 
 export const CURRENT_SONG_SCHEMA_VERSION = 1;
 
@@ -359,7 +360,9 @@ export async function importSong(
   await writeTextAtomic(path.join(song_dir, 'lyrics.txt'), raw_lyrics);
   await writeJsonAtomic(path.join(song_dir, 'song.json'), meta);
 
-  return buildSongFromFiles(meta, raw_lyrics);
+  const created = buildSongFromFiles(meta, raw_lyrics);
+  await upsertSongInIndex(paths, created);
+  return created;
 }
 
 /**
@@ -416,7 +419,9 @@ export async function createNewSong(
   await writeTextAtomic(path.join(song_dir, 'lyrics.txt'), lyrics_raw);
   await writeJsonAtomic(path.join(song_dir, 'song.json'), meta);
 
-  return buildSongFromFiles(meta, lyrics_raw);
+  const created = buildSongFromFiles(meta, lyrics_raw);
+  await upsertSongInIndex(paths, created);
+  return created;
 }
 
 /**
@@ -466,7 +471,9 @@ export async function updateSongProperties(
   };
 
   await writeJsonAtomic(path.join(getSongDir(paths, current.slug), 'song.json'), next_meta);
-  return buildSongFromFiles(next_meta, current.lyricsRaw);
+  const updated = buildSongFromFiles(next_meta, current.lyricsRaw);
+  await upsertSongInIndex(paths, updated);
+  return updated;
 }
 
 /**
@@ -497,7 +504,9 @@ export async function saveSong(paths: DataPaths, input: SaveSongInput): Promise<
   await writeTextAtomic(path.join(song_dir, 'lyrics.txt'), input.lyricsRaw);
   await writeJsonAtomic(path.join(song_dir, 'song.json'), meta);
 
-  return buildSongFromFiles(meta, input.lyricsRaw);
+  const updated = buildSongFromFiles(meta, input.lyricsRaw);
+  await upsertSongInIndex(paths, updated);
+  return updated;
 }
 
 /**
@@ -532,7 +541,9 @@ export async function duplicateSong(paths: DataPaths, slug: string): Promise<Son
   await writeTextAtomic(path.join(copy_dir, 'lyrics.txt'), source.lyricsRaw);
   await writeJsonAtomic(path.join(copy_dir, 'song.json'), meta);
 
-  return buildSongFromFiles(meta, source.lyricsRaw);
+  const duplicated = buildSongFromFiles(meta, source.lyricsRaw);
+  await upsertSongInIndex(paths, duplicated);
+  return duplicated;
 }
 
 /**
@@ -581,7 +592,9 @@ export async function updateSongSectionType(
   };
 
   await writeJsonAtomic(path.join(getSongDir(paths, current.slug), 'song.json'), next_meta);
-  return buildSongFromFiles(next_meta, current.lyricsRaw);
+  const updated = buildSongFromFiles(next_meta, current.lyricsRaw);
+  await upsertSongInIndex(paths, updated);
+  return updated;
 }
 
 /** Rewrite `song.json` for `slug` with `patch` applied, keeping every other stored field. */
@@ -600,7 +613,9 @@ async function patchSongMeta(
     schemaVersion: CURRENT_SONG_SCHEMA_VERSION
   };
   await writeJsonAtomic(path.join(getSongDir(paths, current.slug), 'song.json'), next_meta);
-  return buildSongFromFiles(next_meta, lyrics_raw);
+  const updated = buildSongFromFiles(next_meta, lyrics_raw);
+  await upsertSongInIndex(paths, updated);
+  return updated;
 }
 
 /**
@@ -709,4 +724,5 @@ export async function deleteSong(paths: DataPaths, slug: string): Promise<void> 
   }
 
   await fs.rm(song_dir, { recursive: true, force: false });
+  await removeSearchItem(paths, 'song', safe_slug);
 }

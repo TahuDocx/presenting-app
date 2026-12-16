@@ -25,6 +25,7 @@ export interface PresentationFilterInput {
   collection: string | null;
   tag: string | null;
   search: string;
+  matchedSlugs?: readonly string[] | null;
 }
 
 export interface QuickSlideInput {
@@ -150,8 +151,12 @@ export function filterPresentations(
   const target_col = filter.collection?.trim().toLowerCase() || null;
   const target_tag = filter.tag?.trim().toLowerCase() || null;
   const query = filter.search.trim().toLowerCase();
+  const fts_order =
+    query && Array.isArray(filter.matchedSlugs)
+      ? new Map(filter.matchedSlugs.map((slug, idx) => [slug, idx]))
+      : null;
 
-  return presentations.filter((deck) => {
+  const filtered = presentations.filter((deck) => {
     if (target_col && !deck.collections.some((col) => col.toLowerCase() === target_col)) {
       return false;
     }
@@ -161,6 +166,9 @@ export function filterPresentations(
     if (!query) {
       return true;
     }
+    if (fts_order) {
+      return fts_order.has(deck.slug);
+    }
     return (
       deck.title.toLowerCase().includes(query) ||
       deck.tags.some((tag) => tag.toLowerCase().includes(query)) ||
@@ -168,6 +176,13 @@ export function filterPresentations(
       (deck.previewLines?.some((line) => line.toLowerCase().includes(query)) ?? false)
     );
   });
+
+  if (fts_order) {
+    return filtered.sort(
+      (a, b) => (fts_order.get(a.slug) ?? 0) - (fts_order.get(b.slug) ?? 0)
+    );
+  }
+  return filtered;
 }
 
 export async function fetchPresentations(): Promise<IpcResult<PresentationListResult>> {

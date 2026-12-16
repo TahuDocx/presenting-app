@@ -31,6 +31,7 @@ import { registerMediaIpc } from './ipc/media';
 import { registerOutputIpc } from './ipc/output';
 import { registerPlaylistsIpc } from './ipc/playlists';
 import { registerPresentationsIpc } from './ipc/presentations';
+import { registerSearchIpc } from './ipc/search';
 import { registerRecoveryIpc } from './ipc/recovery';
 import { registerRemoteIpc } from './ipc/remote';
 import { registerSectionTypesIpc } from './ipc/section-types';
@@ -44,7 +45,7 @@ import { registerStageLayoutsIpc } from './ipc/stage-layouts';
 import { registerTemplatesIpc } from './ipc/templates';
 import { createRemoteServer } from './server/index';
 import type { RemoteServerController } from './server/index';
-import { searchSongHits } from './server/library-query';
+import { searchRemoteSongs, syncSearchIndex } from './services/search';
 import { createAutoCloseBackupSync } from './services/backup';
 import {
   ensureBundledBibles,
@@ -223,6 +224,16 @@ if (!has_single_instance_lock) {
     registerShortcutsIpc(app_state, onIpcError);
     registerSongsIpc(app_state, onIpcError);
     registerPresentationsIpc(app_state, onIpcError);
+    registerSearchIpc(app_state, onIpcError);
+    void syncSearchIndex(app_state.paths).catch((err) => {
+      onIpcError(
+        createAppError(
+          'INTERNAL',
+          'Background search index sync failed.',
+          err instanceof Error ? err.message : String(err)
+        )
+      );
+    });
     registerBibleIpc(app_state, onIpcError);
     registerMediaIpc(app_state, onIpcError);
     registerPlaylistsIpc(app_state, onIpcError);
@@ -272,6 +283,15 @@ if (!has_single_instance_lock) {
 
           const next_lock = await acquireLibraryLock(patch_result.paths.libraryLock);
           app_state.lockStatus = next_lock;
+          void syncSearchIndex(app_state.paths).catch((err) => {
+            onIpcError(
+              createAppError(
+                'INTERNAL',
+                'Search index sync after relocate failed.',
+                err instanceof Error ? err.message : String(err)
+              )
+            );
+          });
 
           if (!next_lock.readOnly) {
             try {
@@ -433,7 +453,8 @@ if (!has_single_instance_lock) {
       getOutputsOpen: () => latest_windows_open,
       // M19 read-only phone queries; paths are read per call so a library relocate is honoured.
       queries: {
-        searchSongs: async (text) => searchSongHits((await listSongs(app_state.paths)).songs, text),
+        searchSongs: async (text) =>
+          searchRemoteSongs(app_state.paths, (await listSongs(app_state.paths)).songs, text),
         listTranslations: () => listBibleTranslations(app_state.paths),
         lookupPassage: async (translation_id, reference) =>
           lookupBibleReference(app_state.paths, translation_id, reference)

@@ -21,6 +21,7 @@ import { AppFailure, createAppError } from '../infra/error';
 import { readJsonFile, writeJsonAtomic } from '../infra/json';
 import type { DataPaths } from '../infra/paths';
 import { readSong } from './storage';
+import { removeSearchItem, upsertPresentationInIndex } from './search';
 
 export const CURRENT_PRESENTATION_SCHEMA_VERSION = 1;
 
@@ -277,6 +278,7 @@ export async function createPresentation(
 
   const file_path = resolvePresentationFilePath(paths, slug);
   await writeJsonAtomic(file_path, presentation);
+  await upsertPresentationInIndex(paths, presentation);
   return presentation;
 }
 
@@ -315,6 +317,7 @@ export async function savePresentation(
   };
 
   await writeJsonAtomic(resolvePresentationFilePath(paths, safe_slug), updated);
+  await upsertPresentationInIndex(paths, updated);
   return updated;
 }
 
@@ -341,6 +344,7 @@ export async function duplicatePresentation(
   };
 
   await writeJsonAtomic(resolvePresentationFilePath(paths, copy_slug), copy);
+  await upsertPresentationInIndex(paths, copy);
   return copy;
 }
 
@@ -351,6 +355,7 @@ export async function deletePresentation(paths: DataPaths, slug: string): Promis
   const safe_slug = assertSafeSlug(slug);
   const dir = getPresentationDir(paths, safe_slug);
   await fs.rm(dir, { recursive: true, force: true });
+  await removeSearchItem(paths, 'presentation', safe_slug);
 }
 
 /**
@@ -398,5 +403,6 @@ export async function convertSongToPresentation(
   };
 
   await writeJsonAtomic(resolvePresentationFilePath(paths, slug), presentation);
+  await upsertPresentationInIndex(paths, presentation);
   return presentation;
 }

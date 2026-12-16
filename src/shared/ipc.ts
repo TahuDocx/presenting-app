@@ -30,6 +30,7 @@ import type {
   PlaylistListResult,
   Presentation,
   PresentationListResult,
+  RebuildSearchIndexResult,
   RecoverySessionSnapshot,
   RelocateLibraryResult,
   RemoteCommand,
@@ -38,6 +39,8 @@ import type {
   RestoreBackupResult,
   SavePresentationInput,
   SaveSongInput,
+  SearchItemKind,
+  SearchLibraryResponse,
   SectionTypeDef,
   ServiceItem,
   ShortcutArrowPreset,
@@ -85,6 +88,8 @@ export const IPC_CHANNELS = {
   SONGS_SET_ARRANGEMENT: 'songs:setArrangement',
   SONGS_SET_SLIDE_BACKGROUND: 'songs:setSlideBackground',
   SONGS_REVEAL: 'songs:reveal',
+  SEARCH_QUERY: 'search:query',
+  SEARCH_REBUILD: 'search:rebuild',
   PRESENTATIONS_LIST: 'presentations:list',
   PRESENTATIONS_READ: 'presentations:read',
   PRESENTATIONS_CREATE: 'presentations:create',
@@ -198,6 +203,8 @@ export interface PresenterBridge {
     background: BackgroundSpec | null
   ): Promise<IpcResult<Song>>;
   revealSong(slug: string): Promise<IpcResult<void>>;
+  searchLibrary(query: string, kind?: SearchItemKind): Promise<IpcResult<SearchLibraryResponse>>;
+  rebuildSearchIndex(): Promise<IpcResult<RebuildSearchIndexResult>>;
   listPresentations(): Promise<IpcResult<PresentationListResult>>;
   readPresentation(slug: string): Promise<IpcResult<Presentation>>;
   createPresentation(input: CreatePresentationInput): Promise<IpcResult<Presentation>>;

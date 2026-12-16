@@ -272,7 +272,7 @@ presenting-app/
 > - **`M42`** — Cross-Platform Verification & Packaging (Windows + macOS + Linux)
 >
 > **Recommended MVP Build Order:**
-> `M0` → `M0.1` → `M0.2` → `M1` → `M2` → `M3` → `M3.1` → `M4` → `M5` → `M6` → `M6.1` → `M7` → `M9` → `M9.1` → `M11` → `M8` → `M8.1` → `M23.2` → `M23` → `M10` → `M33` → `M12` → `M13` → `M14` → `M15` → `M18` → `M19` → `M42`.
+> `M0` → `M0.1` → `M0.2` → `M1` → `M2` → `M3` → `M3.1` → `M4` → `M5` → `M6` → `M6.1` → `M7` → `M9` → `M9.1` → `M11` → `M8` → `M8.1` → `M23.2` → `M23` → `M10` → `M33` → `M18` → `M19` → `M15` → `M12` → `M13` → `M14` → `M33.4` → `M42`.
 
 ### Testing Strategy
 - **TDD, test-first, for all pure logic (`[auto]`)** via **Vitest** (`tests/main/` in Node + `tests/renderer/` in jsdom + `@testing-library/react`).
