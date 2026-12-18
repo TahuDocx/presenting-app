@@ -371,6 +371,27 @@ describe('M0.2 Atom & Control UI primitives', () => {
       expect(spinbutton).toHaveValue(2);
       expect(decrease_btn).toBeDisabled();
     });
+
+    it('shows the suffix after the value and parses typed text with the suffix', async () => {
+      const user = userEvent.setup();
+      const ControlledPercent = () => {
+        const [val, setVal] = useState(10);
+        return (
+          <NumberInput label="X" value={val} onChange={setVal} min={0} max={100} step={1} suffix="%" />
+        );
+      };
+
+      render(<ControlledPercent />);
+
+      const field = screen.getByRole('spinbutton', { name: 'X' });
+      expect(field).toHaveValue('10%');
+
+      await user.click(screen.getByRole('button', { name: 'Increase' }));
+      expect(field).toHaveValue('11%');
+
+      fireEvent.change(field, { target: { value: '250%' } });
+      expect(field).toHaveValue('100%');
+    });
   });
 
   describe('Slider', () => {

@@ -103,7 +103,7 @@ export function RemotePopover() {
         aria-haspopup="dialog"
         onClick={() => setRemotePopoverOpen(!open)}
       >
-        <span className={running ? 'studio-live-dot studio-live-dot--on' : 'studio-live-dot'} />
+        {running && <span className="studio-remote-live-dot" data-testid="remote-live-dot" />}
         <IconDeviceMobile size={13} stroke={2} />
         <span>Remote</span>
         {running && connected_count > 0 && (

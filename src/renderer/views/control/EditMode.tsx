@@ -738,22 +738,7 @@ export function EditMode() {
           >
             Send Down
           </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={!selected_id}
-            onClick={() => selected_id && handleDuplicateLayer(selected_id)}
-          >
-            Duplicate
-          </Button>
-          <Button
-            size="sm"
-            variant="danger"
-            disabled={!selected_id || draft.elements.length <= 1}
-            onClick={() => selected_id && handleDeleteLayer(selected_id)}
-          >
-            Delete
-          </Button>
+          {/* Duplicate and Delete live in the layer right-click menu (buildLayerMenu). */}
         </div>
       </aside>
 

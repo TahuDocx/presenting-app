@@ -443,6 +443,20 @@ describe('M5 MediaTab & ServicePanel', () => {
     expect(screen.getByTestId('media-outside-count')).toHaveTextContent('1');
     expect(screen.getByTestId('media-card-med-mkv-outside')).toHaveTextContent('! outside');
 
+    // The type marker stays top-left in the mono font; "! outside" takes the top-right slot, which
+    // LIVE, PREVIEW and a transcode percentage override.
+    const outside_card = screen.getByTestId('media-card-med-mkv-outside');
+    expect(outside_card.querySelector('.studio-media-type-badge')).toHaveTextContent('MKV');
+    expect(outside_card.querySelector('.studio-media-badges-right')).toHaveTextContent('! outside');
+    // The outside warning follows the Rust look: outlined badge, no warning-triangle icon.
+    expect(outside_card.querySelector('.studio-media-outside-badge')).not.toBeNull();
+    expect(outside_card.querySelector('.studio-media-badges-right svg')).toBeNull();
+    const plain_card = screen.getByTestId('media-card-med-video-1');
+    expect(plain_card.querySelector('.studio-media-type-badge')).not.toBeNull();
+    expect(plain_card.querySelector('.studio-media-badges-right')).not.toHaveTextContent(
+      '! outside'
+    );
+
     // Preview pane always exists on mount with empty placeholder before any click
     const initial_aside = screen.getByTestId('media-preview-pane');
     expect(initial_aside).toBeInTheDocument();
@@ -458,6 +472,17 @@ describe('M5 MediaTab & ServicePanel', () => {
     expect(screen.queryByTestId('media-preview-empty')).not.toBeInTheDocument();
     expect(useOutputStore.getState().outputState.background).toBeNull();
     expect(useOutputStore.getState().outputState.showState).toBe('clear');
+
+    // Preview pane bottom buttons follow the Rust look: a primary "Set Background" and a "+ Service" button.
+    const preview_pane = screen.getByTestId('media-preview-pane');
+    expect(within(preview_pane).getByRole('button', { name: 'Set Background' })).toBeInTheDocument();
+    const original_add_media_to_service = useControlStore.getState().addMediaToService;
+    const add_to_service = vi.fn().mockResolvedValue(undefined);
+    useControlStore.setState({ addMediaToService: add_to_service });
+    await user.click(within(preview_pane).getByRole('button', { name: '+ Service' }));
+    expect(add_to_service).toHaveBeenCalledWith(expect.objectContaining({ id: 'med-video-1' }));
+    // Restore the real action: later steps of this test add media to the service through it.
+    useControlStore.setState({ addMediaToService: original_add_media_to_service });
 
     // Double click pushes background live while keeping Clear mode active (only lyrics stay hidden)
     await user.dblClick(screen.getByTestId('media-card-med-video-1'));
@@ -483,6 +508,13 @@ describe('M5 MediaTab & ServicePanel', () => {
       );
     });
     expect(screen.getByTestId('media-preview-pane')).toHaveTextContent('Intro_Reel.mkv');
+    // Live outside clip: LIVE takes the top-right slot and the "! outside" badge is gone.
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('media-card-med-mkv-outside').querySelector('.studio-media-badges-right')
+      ).toHaveTextContent('LIVE');
+    });
+    expect(screen.getByTestId('media-card-med-mkv-outside')).not.toHaveTextContent('! outside');
 
     // OS file drop calls getPathForFile + importMediaFiles
     const drop_file = new File(['png'], 'cross-banner.png', { type: 'image/png' });

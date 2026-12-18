@@ -2,6 +2,7 @@
  * renderer/views/gallery/UiGalleryRoot -- Dev kitchen-sink route (#ui) showcasing all 22 UI primitives.
  * Layer: renderer/views/gallery  Rank: 6  (composes views/ui/* only)
  * Invariant: Exercises Dark/Light parity, focus rings, bundled offline fonts, and dark portaled context menus.
+ * Layout (round 26): the same page as the Rust gallery: header strip + five numbered primitive groups, floating toasts.
  */
 import { useEffect, useState } from 'react';
 import IconMusic from '@tabler/icons-react/dist/esm/icons/IconMusic.mjs';
@@ -19,7 +20,6 @@ import {
   Divider,
   EmptyState,
   IconButton,
-  Menubar,
   Modal,
   NumberInput,
   Radio,
@@ -34,36 +34,7 @@ import {
   Toggle,
   Tooltip
 } from '../ui';
-import type { ContextMenuEntry, MenubarMenuSpec, ToastItem } from '../ui';
-
-const SAMPLE_MENUS: MenubarMenuSpec[] = [
-  {
-    id: 'file',
-    label: 'File',
-    items: [
-      { id: 'new-song', label: 'New Song…', shortcut: 'Ctrl+N' },
-      { id: 'open-lib', label: 'Relocate Library…' },
-      { type: 'separator' },
-      { id: 'backup', label: 'Backup Library Now…' }
-    ]
-  },
-  {
-    id: 'edit',
-    label: 'Edit',
-    items: [
-      { id: 'undo', label: 'Undo', shortcut: 'Ctrl+Z' },
-      { id: 'redo', label: 'Redo', shortcut: 'Ctrl+Y' }
-    ]
-  },
-  {
-    id: 'view',
-    label: 'View',
-    items: [
-      { id: 'grid', label: 'Grid View' },
-      { id: 'list', label: 'List View' }
-    ]
-  }
-];
+import type { ContextMenuEntry, ToastItem } from '../ui';
 
 const CARD_CONTEXT_ITEMS: ContextMenuEntry[] = [
   { id: 'present', label: 'Present Live', shortcut: 'Enter' },
@@ -97,6 +68,19 @@ const INITIAL_TOASTS: ToastItem[] = [
   }
 ];
 
+const GROUP_TITLE_STYLE = {
+  fontSize: 'var(--font-size-12)',
+  fontWeight: 600,
+  color: 'var(--text-secondary)'
+} as const;
+
+const ROW_STYLE = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--spacing-8)',
+  alignItems: 'center'
+} as const;
+
 /**
  * Render the #ui kitchen-sink gallery for visual and manual QA across all 22 UI primitives.
  * Side effect: updates document.documentElement.dataset.theme when Dark/Light mode is toggled.
@@ -128,55 +112,50 @@ export const UiGalleryRoot = () => {
         minHeight: '100vh',
         background: 'var(--bg-canvas)',
         color: 'var(--text-primary)',
-        fontFamily: 'var(--family-ui)',
-        padding: 'var(--spacing-24)',
-        display: 'grid',
-        gap: 'var(--spacing-20)'
+        fontFamily: 'var(--family-ui)'
       }}
     >
       <header
         style={{
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          background: 'var(--bg-titlebar)',
-          border: '1px solid var(--border-subtle)',
-          borderRadius: 'var(--radius-md)',
-          padding: 'var(--spacing-10) var(--spacing-16)'
+          gap: 'var(--spacing-12)',
+          height: 40,
+          boxSizing: 'border-box',
+          padding: '0 var(--spacing-16)',
+          background: 'var(--bg-base)',
+          border: '1px solid var(--border-subtle)'
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-12)' }}>
-          <strong style={{ fontSize: 'var(--font-size-16)' }}>presenting-app UI Gallery (#ui)</strong>
-          <Badge tone="accent">22 Primitives</Badge>
-          <Menubar menus={SAMPLE_MENUS} ariaLabel="Gallery menubar" />
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-8)' }}>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => {
-              window.location.hash = '';
-            }}
-          >
-            Back to Dev Harness
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setThemeMode((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-          >
-            <IconSun size={16} />
-            <span>{theme_mode === 'dark' ? 'Switch to Light' : 'Switch to Dark'}</span>
-          </Button>
-        </div>
+        <strong style={{ fontSize: 'var(--font-size-14)', fontWeight: 600 }}>
+          UI Primitives Gallery (22 Components)
+        </strong>
+        <Badge tone="accent">{theme_mode === 'dark' ? 'Dark Theme' : 'Light Theme'}</Badge>
+        <div style={{ flex: 1 }} />
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setThemeMode((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        >
+          <IconSun size={16} />
+          <span>{theme_mode === 'dark' ? 'Switch to Light' : 'Switch to Dark'}</span>
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => {
+            window.location.hash = '';
+          }}
+        >
+          Back to Studio
+        </Button>
       </header>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-16)', padding: 20 }}>
         <Card variant="default">
-          <div style={{ display: 'grid', gap: 'var(--spacing-12)' }}>
-            <strong>Buttons, Badges & Chips</strong>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-8)', alignItems: 'center' }}>
+          <div style={{ display: 'grid', gap: 10 }}>
+            <span style={GROUP_TITLE_STYLE}>1-2. Button & IconButton</span>
+            <div style={ROW_STYLE}>
               <Button variant="primary" size="sm">Present</Button>
               <Button variant="secondary" size="sm">Save song</Button>
               <Button variant="ghost" size="sm">Cancel</Button>
@@ -186,10 +165,32 @@ export const UiGalleryRoot = () => {
                 <IconButton label="Play" icon={<IconPlayerPlay size={16} />} variant="primary" size="sm" />
               </Tooltip>
               <IconButton label="Settings" icon={<IconSettings size={16} />} variant="ghost" size="sm" />
+            </div>
+          </div>
+        </Card>
+
+        <Card variant="default">
+          <div style={{ display: 'grid', gap: 10 }}>
+            <span style={GROUP_TITLE_STYLE}>3-7. Toggle, Checkbox, RadioGroup, Spinner & Divider</span>
+            <div style={{ ...ROW_STYLE, gap: 18 }}>
+              <Toggle checked={toggle_checked} onCheckedChange={setToggleChecked} label="Audience Output" />
+              <Checkbox checked={checkbox_checked} onCheckedChange={setCheckboxChecked} label="Show Verse Numbers" />
+              <RadioGroup value={radio_value} onValueChange={setRadioValue} ariaLabel="Background priority">
+                <div style={{ display: 'flex', gap: 'var(--spacing-12)' }}>
+                  <Radio value="slide" label="Keep slide background" />
+                  <Radio value="media" label="Keep playing background" />
+                </div>
+              </RadioGroup>
               <Spinner size="sm" />
             </div>
             <Divider />
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-6)' }}>
+          </div>
+        </Card>
+
+        <Card variant="default">
+          <div style={{ display: 'grid', gap: 10 }}>
+            <span style={GROUP_TITLE_STYLE}>8-10. Badge, Chip & Card</span>
+            <div style={ROW_STYLE}>
               <Badge tone="neutral">Neutral</Badge>
               <Badge tone="accent">LIVE</Badge>
               <Badge tone="success">Ready</Badge>
@@ -197,72 +198,11 @@ export const UiGalleryRoot = () => {
               <Badge tone="danger">Missing</Badge>
               <Badge tone="info">FTS5</Badge>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-6)' }}>
+            <div style={ROW_STYLE}>
               <Chip selected onRemove={() => undefined}>Verse 1</Chip>
               <Chip>Chorus</Chip>
               <Chip>Bridge</Chip>
             </div>
-          </div>
-        </Card>
-
-        <Card variant="elevated">
-          <div style={{ display: 'grid', gap: 'var(--spacing-12)' }}>
-            <strong>Selection, Toggles & Sliders</strong>
-            <div style={{ display: 'flex', gap: 'var(--spacing-16)', alignItems: 'center', flexWrap: 'wrap' }}>
-              <Toggle checked={toggle_checked} onCheckedChange={setToggleChecked} label="Audience Output" />
-              <Checkbox checked={checkbox_checked} onCheckedChange={setCheckboxChecked} label="Show Verse Numbers" />
-            </div>
-            <RadioGroup value={radio_value} onValueChange={setRadioValue} ariaLabel="Background priority">
-              <div style={{ display: 'flex', gap: 'var(--spacing-12)' }}>
-                <Radio value="slide" label="Keep slide background" />
-                <Radio value="media" label="Keep playing background" />
-              </div>
-            </RadioGroup>
-            <div style={{ display: 'flex', gap: 'var(--spacing-12)', alignItems: 'center' }}>
-              <NumberInput
-                label="Max lines per slide"
-                value={number_val}
-                onChange={setNumberVal}
-                min={1}
-                max={12}
-              />
-              <Select
-                ariaLabel="Bible translation"
-                value={select_val}
-                onValueChange={setSelectVal}
-                options={[
-                  { value: 'kjv', label: 'KJV (King James)' },
-                  { value: 'web', label: 'WEB (World English)' }
-                ]}
-              />
-            </div>
-            <Slider
-              ariaLabel="Master audio volume"
-              value={slider_val}
-              onValueChange={setSliderVal}
-              min={0}
-              max={100}
-            />
-          </div>
-        </Card>
-
-        <Card variant="default">
-          <div style={{ display: 'grid', gap: 'var(--spacing-12)' }}>
-            <strong>Inputs & Dark Context Menus (Right-Click Test)</strong>
-            <TextInput
-              data-testid="gallery-text-input"
-              label="Song Title"
-              value={text_val}
-              onChange={(event) => setTextVal(event.target.value)}
-              helperText="Right-click input for dark studio Undo/Redo/Paste menu"
-            />
-            <Textarea
-              data-testid="gallery-textarea"
-              label="Slide Lyrics"
-              value={notes_val}
-              onChange={(event) => setNotesVal(event.target.value)}
-              rows={3}
-            />
             <ContextMenu items={CARD_CONTEXT_ITEMS}>
               <Card variant="selected" data-testid="gallery-context-card">
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -275,8 +215,51 @@ export const UiGalleryRoot = () => {
         </Card>
 
         <Card variant="default">
-          <div style={{ display: 'grid', gap: 'var(--spacing-12)' }}>
-            <strong>Tabs, Modal, EmptyState & Offline Fonts</strong>
+          <div style={{ display: 'grid', gap: 10 }}>
+            <span style={GROUP_TITLE_STYLE}>12-15. TextInput, Textarea, NumberInput & Slider</span>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
+              <div style={{ flex: 1 }}>
+                <TextInput
+                  data-testid="gallery-text-input"
+                  label="Song Title"
+                  value={text_val}
+                  onChange={(event) => setTextVal(event.target.value)}
+                  helperText="Right-click input for dark studio Undo/Redo/Paste menu"
+                />
+              </div>
+              <NumberInput
+                label="Max lines per slide"
+                value={number_val}
+                onChange={setNumberVal}
+                min={1}
+                max={12}
+              />
+              <div style={{ flex: 1, display: 'grid', gap: 6 }}>
+                <span style={{ fontSize: 'var(--font-size-12)', color: 'var(--text-secondary)' }}>
+                  Master audio volume ({slider_val[0]}%)
+                </span>
+                <Slider
+                  ariaLabel="Master audio volume"
+                  value={slider_val}
+                  onValueChange={setSliderVal}
+                  min={0}
+                  max={100}
+                />
+              </div>
+            </div>
+            <Textarea
+              data-testid="gallery-textarea"
+              label="Slide Lyrics"
+              value={notes_val}
+              onChange={(event) => setNotesVal(event.target.value)}
+              rows={3}
+            />
+          </div>
+        </Card>
+
+        <Card variant="default">
+          <div style={{ display: 'grid', gap: 12 }}>
+            <span style={GROUP_TITLE_STYLE}>11, 16-22. Tabs, Select, Tooltip, ContextMenu, Modal, ToastHost & EmptyState</span>
             <Tabs
               defaultValue="media"
               variant="pill"
@@ -286,7 +269,16 @@ export const UiGalleryRoot = () => {
                 { value: 'timers', label: 'Timers', content: <span>Countdown & Clock</span> }
               ]}
             />
-            <div style={{ display: 'flex', gap: 'var(--spacing-8)' }}>
+            <div style={{ ...ROW_STYLE, gap: 16 }}>
+              <Select
+                ariaLabel="Bible translation"
+                value={select_val}
+                onValueChange={setSelectVal}
+                options={[
+                  { value: 'kjv', label: 'KJV (King James)' },
+                  { value: 'web', label: 'WEB (World English)' }
+                ]}
+              />
               <Button variant="secondary" size="sm" onClick={() => setIsModalOpen(true)}>
                 Open Modal Dialog
               </Button>
@@ -310,21 +302,21 @@ export const UiGalleryRoot = () => {
             />
           </div>
         </Card>
-      </div>
 
-      <Card variant="default">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--spacing-12)' }}>
-          <div style={{ fontFamily: 'var(--family-ui)' }}>Inter — Studio UI & body text</div>
-          <div style={{ fontFamily: 'var(--family-sans-alt)' }}>Noto Sans — International script fallback</div>
-          <div style={{ fontFamily: 'var(--family-serif)' }}>Lora — Scripture & classic readings</div>
-          <div style={{ fontFamily: 'var(--family-serif-display)' }}>Playfair Display — Liturgy headers</div>
-          <div style={{ fontFamily: 'var(--family-display)' }}>Montserrat — Worship display titles</div>
-          <div style={{ fontFamily: 'var(--family-condensed)' }}>Bebas Neue — Condensed announcement</div>
-          <div style={{ fontFamily: 'var(--family-mono)', fontVariantNumeric: 'tabular-nums' }}>
-            JetBrains Mono — 04:59 · [G]
+        <Card variant="default">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--spacing-12)' }}>
+            <div style={{ fontFamily: 'var(--family-ui)' }}>Inter — Studio UI & body text</div>
+            <div style={{ fontFamily: 'var(--family-sans-alt)' }}>Noto Sans — International script fallback</div>
+            <div style={{ fontFamily: 'var(--family-serif)' }}>Lora — Scripture & classic readings</div>
+            <div style={{ fontFamily: 'var(--family-serif-display)' }}>Playfair Display — Liturgy headers</div>
+            <div style={{ fontFamily: 'var(--family-display)' }}>Montserrat — Worship display titles</div>
+            <div style={{ fontFamily: 'var(--family-condensed)' }}>Bebas Neue — Condensed announcement</div>
+            <div style={{ fontFamily: 'var(--family-mono)', fontVariantNumeric: 'tabular-nums' }}>
+              JetBrains Mono — 04:59 · [G]
+            </div>
           </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
       <Modal
         open={is_modal_open}

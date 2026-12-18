@@ -24,6 +24,7 @@ import {
 } from '../../model/data/scripture';
 import { useControlStore } from '../../model/stores/control-store';
 import { useSettingsStore } from '../../model/stores/settings-store';
+import { centerScrollTop, selectionRunPositions } from '../../lib/list-scroll';
 import { useToastsStore } from '../../model/stores/toasts-store';
 import { Button, Chip, ContextMenu, EmptyState, Select, TextInput, Toggle } from '../ui';
 import type { ContextMenuEntry, SelectOption } from '../ui';
@@ -35,6 +36,20 @@ const VERSES_PER_SLIDE_OPTIONS: SelectOption[] = [
   { value: '4', label: '4 verses' },
   { value: '5', label: '5 verses' }
 ];
+
+/** Scroll a list column so its selected row sits in the middle of the view. */
+function centerSelectedRow(column: HTMLElement | null): void {
+  const row = column?.querySelector<HTMLElement>('[data-selected="true"]');
+  if (!column || !row) {
+    return;
+  }
+  column.scrollTop = centerScrollTop(
+    row.offsetTop,
+    row.offsetHeight,
+    column.clientHeight,
+    column.scrollHeight
+  );
+}
 
 function handleItemKeyDown(
   event: KeyboardEvent<HTMLDivElement>,
@@ -70,6 +85,9 @@ export function BibleTab() {
   const [range_end, setRangeEnd] = useState<number | null>(null);
   const [ref_input, setRefInput] = useState<string>('');
   const last_lookup_ref = useRef<string | null>(null);
+  const books_col_ref = useRef<HTMLDivElement>(null);
+  const chapters_col_ref = useRef<HTMLDivElement>(null);
+  const verses_col_ref = useRef<HTMLDivElement>(null);
   const active_book_ref = useRef<number>(1);
   const active_chapter_ref = useRef<number>(1);
   active_book_ref.current = active_book_id;
@@ -93,6 +111,32 @@ export function BibleTab() {
     const low = Math.min(range_start, range_end);
     const high = Math.max(range_start, range_end);
     return chapter_verses.filter((v) => v.verse >= low && v.verse <= high);
+  }, [chapter_verses, range_start, range_end]);
+
+  const verse_run_positions = useMemo(
+    () =>
+      selectionRunPositions(
+        chapter_verses.map(
+          (v) =>
+            range_start !== null &&
+            range_end !== null &&
+            v.verse >= Math.min(range_start, range_end) &&
+            v.verse <= Math.max(range_start, range_end)
+        )
+      ),
+    [chapter_verses, range_start, range_end]
+  );
+
+  useEffect(() => {
+    centerSelectedRow(books_col_ref.current);
+  }, [books, active_book_id]);
+
+  useEffect(() => {
+    centerSelectedRow(chapters_col_ref.current);
+  }, [books, active_book_id, active_chapter]);
+
+  useEffect(() => {
+    centerSelectedRow(verses_col_ref.current);
   }, [chapter_verses, range_start, range_end]);
 
   const loadChapterState = useCallback(
@@ -443,12 +487,13 @@ export function BibleTab() {
             ariaLabel="Superscript verse numbers"
           />
         </div>
-        <span className="studio-meta-label">Shift+click range · Right-click options</span>
+        <span className="studio-meta-label studio-bible-hint">Shift+click range · Right-click options</span>
       </div>
 
       <div className="studio-bible-grid">
         <div
           className="studio-bible-col studio-bible-col--books"
+          ref={books_col_ref}
           data-testid="bible-books-list"
           aria-label="Bible Books"
         >
@@ -473,6 +518,7 @@ export function BibleTab() {
 
         <div
           className="studio-bible-col studio-bible-col--chapters"
+          ref={chapters_col_ref}
           data-testid="bible-chapters-list"
           aria-label="Bible Chapters"
         >
@@ -499,10 +545,11 @@ export function BibleTab() {
 
         <div
           className="studio-bible-col studio-bible-col--verses"
+          ref={verses_col_ref}
           data-testid="bible-verses-list"
           aria-label="Bible Verses"
         >
-          {chapter_verses.map((verse_obj) => {
+          {chapter_verses.map((verse_obj, verse_idx) => {
             const is_selected =
               range_start !== null &&
               range_end !== null &&
@@ -518,6 +565,7 @@ export function BibleTab() {
                   draggable
                   className="studio-bible-item studio-mono"
                   data-selected={String(is_selected)}
+                  data-run={verse_run_positions[verse_idx] ?? undefined}
                   aria-pressed={is_selected}
                   onClick={(event) => handleVerseClick(event, verse_obj)}
                   onDoubleClick={() =>

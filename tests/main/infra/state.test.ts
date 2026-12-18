@@ -76,7 +76,7 @@ describe('main/infra/state', () => {
       audio: { src: null, status: 'idle', volume: 1 },
       template: DEFAULT_TEMPLATE,
       timers: [],
-      safeAreaPct: 0,
+      safeAreaPct: 5,
       cleared: { bg: false, content: false, message: false, overlay: false, audio: false },
       rev: 0
     });

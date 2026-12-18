@@ -255,9 +255,14 @@ describe('M2 Slides Grid/List, Preview, Transport, Layer Clear & Inspector', () 
 
     // Output Lock blocks advancing and live presentation changes
     const lock_btn = screen.getByRole('button', { name: 'Output Lock (M2)' });
+    // Padlock shows the state: open while the lock is off, closed while it is on.
+    expect(lock_btn.querySelector('svg.tabler-icon-lock-open')).not.toBeNull();
+    expect(lock_btn.querySelector('svg.tabler-icon-lock')).toBeNull();
     await user.click(lock_btn);
     expect(lock_btn).toHaveAttribute('aria-pressed', 'true');
     expect(lock_btn).toHaveAttribute('data-locked', 'true');
+    expect(lock_btn.querySelector('svg.tabler-icon-lock')).not.toBeNull();
+    expect(lock_btn.querySelector('svg.tabler-icon-lock-open')).toBeNull();
     expect(useControlStore.getState().outputLocked).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Next' }));

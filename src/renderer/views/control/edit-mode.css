@@ -248,23 +248,76 @@
   min-width: 0;
 }
 
+/* Position & Size: label inline left of a 30 px field (Rust layout, round 22 I3) */
+.studio-edit-grid-inline .ui-number-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Same label width in both columns, so X/Y/W/H fields get one width; 16 px gap separates the columns */
+.studio-edit-grid-inline {
+  column-gap: 16px;
+}
+
+.studio-edit-grid-inline .ui-number-label {
+  flex: none;
+  min-width: 16px;
+}
+
+.studio-edit-grid-inline .ui-number-group {
+  flex: 1 1 0;
+  width: auto;
+}
+
+/* Min Size: label inline, compact 96 px field (Rust layout, round 22 I9) */
+.studio-edit-inline-field.ui-number-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.studio-edit-inline-field .ui-number-group {
+  width: 96px;
+}
+
+/* Text element content: 60 px multi-line box (Rust look, round 22 I6) */
+.studio-edit-text-area textarea,
+textarea.studio-edit-text-area {
+  height: 60px;
+  min-height: 60px;
+  resize: none;
+}
+
 .studio-edit-font-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px;
+  grid-template-columns: minmax(0, 1fr) 112px;
   gap: 6px;
   align-items: center;
 }
 
+/* Single-line 26 px selects (Rust look, round 22 I7) */
 .studio-edit-font-row .ui-select-trigger {
   min-width: 0;
   width: 100%;
-  height: 28px;
+  height: 26px;
+}
+
+.studio-edit-font-row .ui-select-trigger > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .studio-edit-align-bar {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 4px repeat(3, minmax(0, 1fr));
   gap: 4px;
+}
+
+/* 12 px between the horizontal and the vertical alignment group: 4 px gap + 4 px separator track + 4 px gap */
+.studio-edit-align-sep {
+  display: block;
 }
 
 .studio-edit-align-bar .ui-btn,
@@ -302,7 +355,7 @@
   background: var(--bg-surface);
   cursor: pointer;
   flex-shrink: 0;
-  min-height: 40px;
+  min-height: 44px;
 }
 
 .studio-edit-layer-item:hover {
@@ -569,15 +622,37 @@
 
 /* --- M23 Rich Slide Editor additions (FigCraft #3140) --- */
 .studio-edit-mode-switch {
-  padding: 8px 12px;
+  padding: 7px 10px 6px;
   border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
 .studio-edit-mode-switch .ui-tabs-list {
   width: 100%;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+}
+
+/* Round 20 (E1, Rust look): 26 px pill, segments fit their labels and sit left, active segment is a plain fill. */
+.studio-edit-mode-switch .ui-tabs-list {
+  gap: 2px;
+  padding: 1px 2px;
+  background: var(--bg-surface);
+  border-color: var(--border-default);
+  border-radius: var(--radius-md);
+}
+
+.studio-edit-mode-switch .ui-tabs-trigger {
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.studio-edit-mode-switch .ui-tabs-trigger[data-state='active'] {
+  border-color: transparent;
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .studio-edit-add-anchor {
@@ -614,7 +689,16 @@
   flex: 1;
 }
 
+/* Round 20 (E3, Rust look): layer rows carry no icon tile; subtitle is mono. */
 .studio-edit-layer-icon {
+  display: none;
+}
+
+.studio-edit-layer-copy .studio-edit-layer-sub {
+  font-family: var(--family-mono);
+}
+
+.studio-edit-layer-icon--tile {
   width: 24px;
   height: 24px;
   border-radius: var(--radius-sm);
@@ -716,12 +800,12 @@
 }
 
 .studio-edit-filmstrip-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  position: relative;
   width: 124px;
-  padding: 4px;
-  border-radius: var(--radius-md);
+  height: 74px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
   background: var(--bg-surface);
   cursor: pointer;
@@ -740,23 +824,27 @@
 }
 
 .studio-edit-filmstrip-thumb {
-  position: relative;
-  width: 100%;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   aspect-ratio: 16 / 9;
-  border-radius: var(--radius-sm);
   overflow: hidden;
   background: #000000;
-  border: 1px solid var(--border-subtle);
 }
 
 .studio-edit-filmstrip-meta {
+  position: absolute;
+  inset: 0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 4px;
-  font-size: 10px;
+  font-size: 9px;
   color: var(--text-secondary);
-  padding: 0 2px;
+  padding: 4px 6px;
+  pointer-events: none;
 }
 
 .studio-edit-filmstrip-ovr {
@@ -765,8 +853,9 @@
 }
 
 .studio-edit-filmstrip-add.ui-btn {
-  height: 76px;
-  min-width: 72px;
+  height: 74px;
+  width: 124px;
+  min-width: 124px;
   flex-direction: column;
   gap: 4px;
   flex-shrink: 0;

@@ -456,6 +456,7 @@ export function TimersTab() {
           <Button
             size="sm"
             variant="secondary"
+            className="studio-mono"
             disabled={selected_timer.kind === 'clock'}
             data-testid="timers-nudge-minus-1m"
             onClick={() => nudgeTimerById(selected_timer.id, -60_000)}
@@ -465,6 +466,7 @@ export function TimersTab() {
           <Button
             size="sm"
             variant="secondary"
+            className="studio-mono"
             disabled={selected_timer.kind === 'clock'}
             data-testid="timers-nudge-plus-1m"
             onClick={() => nudgeTimerById(selected_timer.id, 60_000)}
@@ -474,17 +476,32 @@ export function TimersTab() {
           <Button
             size="sm"
             variant="secondary"
+            className="studio-mono"
             disabled={selected_timer.kind === 'clock'}
             data-testid="timers-nudge-plus-5m"
             onClick={() => nudgeTimerById(selected_timer.id, 5 * 60_000)}
           >
             +5m
           </Button>
+          <div className="studio-timers-pos-select">
+            <Select
+              ariaLabel="Overlay Placement"
+              options={POSITION_OPTIONS}
+              value={selected_timer.position ?? 'top-right'}
+              onValueChange={(pos) =>
+                updateTimerConfig(selected_timer.id, { position: pos as TimerOverlayPosition })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="studio-timers-nudge-row" data-testid="timers-preset-row">
           {QUICK_PRESET_MINUTES.map((mins) => (
             <Button
               key={mins}
               size="sm"
               variant="secondary"
+              className="studio-mono"
               data-testid={`timers-preset-${mins}m`}
               onClick={() => {
                 if (!countdown_timer) {
@@ -511,17 +528,6 @@ export function TimersTab() {
               Target 10:30 AM
             </Button>
           )}
-
-          <div className="studio-timers-pos-select">
-            <Select
-              ariaLabel="Overlay Placement"
-              options={POSITION_OPTIONS}
-              value={selected_timer.position ?? 'top-right'}
-              onValueChange={(pos) =>
-                updateTimerConfig(selected_timer.id, { position: pos as TimerOverlayPosition })
-              }
-            />
-          </div>
         </div>
 
         <div className="studio-timers-show-row">

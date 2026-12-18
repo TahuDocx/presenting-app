@@ -155,21 +155,13 @@ function layerDisplayName(el: LayoutElement): string {
 }
 
 function layerSubtitle(el: LayoutElement, is_selected: boolean): string {
-  const parts = [`z: ${el.z}`];
+  const parts = [`z: ${el.z}`, el.type];
   if (el.hidden) {
     parts.push('Hidden');
   } else if (el.locked) {
     parts.push('Locked');
   } else if (is_selected) {
     parts.push('Selected');
-  } else if (el.type === 'shape') {
-    parts.push('Rect');
-  } else if (el.type === 'copyright') {
-    parts.push('Footer');
-  } else if (el.isBackground) {
-    parts.push('Background');
-  } else {
-    parts.push(el.type[0].toUpperCase() + el.type.slice(1));
   }
   return parts.join(' · ');
 }
@@ -1208,7 +1200,7 @@ export function SlideEditor() {
             {show_safe_area && (
               <NumberInput
                 className="studio-edit-safe-input"
-                label="Safe %"
+                ariaLabel="Safe %"
                 value={safe_area_pct}
                 min={0}
                 max={15}

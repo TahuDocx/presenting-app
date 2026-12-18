@@ -9,6 +9,7 @@ import IconLayoutAlignLeft from '@tabler/icons-react/icons/IconLayoutAlignLeft';
 import IconLayoutAlignMiddle from '@tabler/icons-react/icons/IconLayoutAlignMiddle';
 import IconLayoutAlignRight from '@tabler/icons-react/icons/IconLayoutAlignRight';
 import IconLayoutAlignTop from '@tabler/icons-react/icons/IconLayoutAlignTop';
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import type { LayoutElement, MediaItem, Template, TextStyle } from '../../../shared/types';
 import type { AlignAction } from '../../render/geometry';
@@ -159,59 +160,77 @@ export function ElementProps({
 
             <section className="studio-edit-section">
               <div className="studio-edit-section-title">Position &amp; Size</div>
-              <div className="studio-edit-grid-2">
+              <div className="studio-edit-grid-2 studio-edit-grid-inline">
                 <NumberInput
                   label="X"
-                  value={Number(element.x.toFixed(3))}
+                  suffix="%"
+                  value={Math.round(element.x * 100)}
                   min={0}
-                  max={1}
-                  step={0.01}
+                  max={100}
+                  step={1}
                   disabled={is_locked}
-                  onChange={(val) => onChangeElement({ x: val })}
+                  onChange={(val) => onChangeElement({ x: val / 100 })}
                 />
                 <NumberInput
                   label="Y"
-                  value={Number(element.y.toFixed(3))}
+                  suffix="%"
+                  value={Math.round(element.y * 100)}
                   min={0}
-                  max={1}
-                  step={0.01}
+                  max={100}
+                  step={1}
                   disabled={is_locked}
-                  onChange={(val) => onChangeElement({ y: val })}
+                  onChange={(val) => onChangeElement({ y: val / 100 })}
                 />
                 <NumberInput
                   label="W"
-                  value={Number(element.w.toFixed(3))}
-                  min={0.04}
-                  max={1}
-                  step={0.01}
+                  suffix="%"
+                  value={Math.round(element.w * 100)}
+                  min={4}
+                  max={100}
+                  step={1}
                   disabled={is_locked}
-                  onChange={(val) => onChangeElement({ w: val })}
+                  onChange={(val) => onChangeElement({ w: val / 100 })}
                 />
                 <NumberInput
                   label="H"
-                  value={Number(element.h.toFixed(3))}
-                  min={0.04}
-                  max={1}
-                  step={0.01}
+                  suffix="%"
+                  value={Math.round(element.h * 100)}
+                  min={4}
+                  max={100}
+                  step={1}
                   disabled={is_locked}
-                  onChange={(val) => onChangeElement({ h: val })}
+                  onChange={(val) => onChangeElement({ h: val / 100 })}
                 />
               </div>
 
               <div className="studio-edit-align-bar">
-                {ALIGN_BUTTONS.map((btn) => (
-                  <Button
-                    key={btn.action}
-                    size="sm"
-                    variant="secondary"
-                    aria-label={btn.label}
-                    title={btn.label}
-                    disabled={is_locked}
-                    onClick={() => onAlignElement(btn.action)}
-                  >
-                    {btn.icon}
-                  </Button>
+                {ALIGN_BUTTONS.map((btn, index) => (
+                  <Fragment key={btn.action}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={btn.label}
+                      title={btn.label}
+                      disabled={is_locked}
+                      onClick={() => onAlignElement(btn.action)}
+                    >
+                      {btn.icon}
+                    </Button>
+                    {index === 2 && <span className="studio-edit-align-sep" aria-hidden="true" />}
+                  </Fragment>
                 ))}
+              </div>
+
+              <div className="studio-edit-grid-2">
+                <NumberInput
+                  label="Rotation (°)"
+                  value={element.rotation ?? 0}
+                  min={-180}
+                  max={180}
+                  step={1}
+                  disabled={is_locked}
+                  onChange={(val) => onChangeElement({ rotation: val || undefined })}
+                />
               </div>
             </section>
 
@@ -274,8 +293,10 @@ export function ElementProps({
               <section className="studio-edit-section">
                 <div className="studio-edit-section-title">Typography &amp; Auto-Fit</div>
                 {(element.type === 'text' || element.type === 'copyright') && (
-                  <TextInput
+                  <Textarea
+                    className="studio-edit-text-area"
                     label="Text"
+                    rows={3}
                     value={element.text ?? ''}
                     placeholder={element.type === 'copyright' ? 'CCLI / Copyright' : 'Heading text'}
                     onChange={(event) => onChangeElement({ text: event.target.value })}
@@ -335,6 +356,7 @@ export function ElementProps({
 
                 {element.style.autoShrink && (
                   <NumberInput
+                    className="studio-edit-inline-field"
                     label="Min Size (pt)"
                     value={element.style.minSize ?? autoShrinkMinPt}
                     min={8}
@@ -440,15 +462,6 @@ export function ElementProps({
                   max={1}
                   step={0.05}
                   onChange={(val) => onChangeElement({ opacity: val })}
-                />
-                <NumberInput
-                  label="Rotation (°)"
-                  value={element.rotation ?? 0}
-                  min={-180}
-                  max={180}
-                  step={1}
-                  disabled={is_locked}
-                  onChange={(val) => onChangeElement({ rotation: val || undefined })}
                 />
               </div>
             </section>

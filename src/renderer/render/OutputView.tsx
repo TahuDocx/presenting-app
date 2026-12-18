@@ -287,24 +287,23 @@ function renderVideoOrPoster(
   on_ready?: () => void
 ) {
   if (is_thumbnail) {
+    // D6: static poster frame. A paused, metadata-only <video> seeked to 0.1 s shows the real first
+    // frame without autoplay or audio; the dark fill shows until the frame decodes.
     return (
       <div
         data-testid="thumbnail-video-poster"
         data-src={src ?? ''}
-        style={{
-          width: '100%',
-          height: '100%',
-          background: '#14120F',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#ACA59A',
-          fontSize: 28,
-          fontWeight: 600,
-          letterSpacing: '0.06em'
-        }}
+        style={{ width: '100%', height: '100%', background: '#14120F' }}
       >
-        VIDEO
+        {src ? (
+          <video
+            src={`${src}#t=0.1`}
+            preload="metadata"
+            muted
+            playsInline
+            style={{ width: '100%', height: '100%', objectFit: fit, display: 'block' }}
+          />
+        ) : null}
       </div>
     );
   }

@@ -180,8 +180,18 @@ describe('OutputView', () => {
 
     rerender(<OutputView state={state} isThumbnail />);
     expect(screen.getByTestId('output-view')).toHaveAttribute('data-thumbnail', 'true');
-    expect(container.querySelectorAll('video')).toHaveLength(0);
-    expect(screen.getAllByTestId('thumbnail-video-poster').length).toBeGreaterThanOrEqual(2);
+    // D6: a thumbnail shows a static first frame of the video (paused, never autoplaying), not a text placeholder.
+    const posters = screen.getAllByTestId('thumbnail-video-poster');
+    expect(posters.length).toBeGreaterThanOrEqual(2);
+    const frames = Array.from(container.querySelectorAll('video'));
+    expect(frames.length).toBeGreaterThanOrEqual(2);
+    for (const frame of frames) {
+      expect(frame.autoplay).toBe(false);
+      expect(frame.muted).toBe(true);
+      expect(frame.getAttribute('preload')).toBe('metadata');
+      expect(frame.getAttribute('src')).toMatch(/#t=0\.1$/);
+    }
+    expect(container.querySelector('video')?.getAttribute('src')).toBe('media://loop.mp4#t=0.1');
   });
 
   it('preserves_background_and_shared_slide_background_dom_nodes_when_only_lyrics_change', () => {

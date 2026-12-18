@@ -20,6 +20,8 @@ export interface NumberInputProps {
   ariaLabel?: string;
   state?: string;
   className?: string;
+  /** Unit shown after the value (for example `%`). The field becomes a text input that parses the number back out. */
+  suffix?: string;
 }
 
 function clampValue(raw_value: number, min?: number, max?: number): number {
@@ -56,7 +58,8 @@ export const NumberInput = ({
   label,
   ariaLabel,
   state,
-  className
+  className,
+  suffix
 }: NumberInputProps) => {
   const input_id = useId();
   const safe_step = step > 0 ? step : 1;
@@ -73,7 +76,7 @@ export const NumberInput = ({
   };
 
   const handleInputChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    const raw_text = event.target.value;
+    const raw_text = suffix ? event.target.value.split(suffix).join('').trim() : event.target.value;
     if (raw_text === '') {
       return;
     }
@@ -102,14 +105,15 @@ export const NumberInput = ({
         </button>
         <input
           id={input_id}
-          type="number"
+          type={suffix ? 'text' : 'number'}
+          inputMode={suffix ? 'decimal' : undefined}
           role="spinbutton"
           className="ui-number-input"
           aria-label={ariaLabel}
-          value={value}
-          min={min}
-          max={max}
-          step={safe_step}
+          value={suffix ? `${value}${suffix}` : value}
+          min={suffix ? undefined : min}
+          max={suffix ? undefined : max}
+          step={suffix ? undefined : safe_step}
           disabled={disabled}
           aria-valuemin={min}
           aria-valuemax={max}

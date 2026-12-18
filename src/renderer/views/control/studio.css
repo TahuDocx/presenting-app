@@ -101,6 +101,11 @@
   color: var(--text-secondary);
 }
 
+/* Beat .ui-tabs-list[data-variant='pill'] .ui-tabs-trigger (radius-full): rounded rectangle like Rust. */
+.studio-mode-tabs .ui-tabs-list[data-variant='pill'] .ui-tabs-trigger {
+  border-radius: var(--radius-sm);
+}
+
 .studio-mode-tabs .ui-tabs-trigger[data-state='active'] {
   background: var(--select-bg);
   color: var(--text-primary);
@@ -160,6 +165,7 @@
   height: 16px;
   min-height: 16px;
   margin: 0 var(--spacing-2);
+  background: var(--border-default); /* match Rust title bar divider (was --border-subtle) */
 }
 
 .studio-theme-toggle.ui-icon-btn {
@@ -186,8 +192,10 @@
   margin-left: var(--spacing-4);
 }
 
-.studio-win-btn {
+/* Beat .ui-icon-btn[data-size] (26 px), which left the icons 5 px high in the 36 px bar. */
+.studio-win-controls .studio-win-btn.ui-icon-btn {
   width: 38px;
+  min-width: 38px;
   height: 36px;
   border-radius: 0;
 }
@@ -1156,9 +1164,9 @@
 }
 
 .studio-inspector-tabs .ui-select-trigger {
-  min-width: 108px;
+  min-width: 118px;
   height: 26px;
-  padding: 0 var(--spacing-8);
+  padding: 0 var(--spacing-8) 0 9px;
   font-size: var(--font-size-12);
 }
 
@@ -1229,6 +1237,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-6);
+  /* Parity with Rust: the rows start 8 px higher (cancels the 8 px gap of .ui-tabs). */
+  margin-top: calc(var(--spacing-8) * -1);
 }
 
 .studio-group-row {
@@ -1237,7 +1247,8 @@
   justify-content: space-between;
   gap: var(--spacing-8);
   min-height: 28px;
-  padding: var(--spacing-2) 0;
+  /* Parity with Rust: 34 px row pitch (26 px select in a 28 px row, no vertical padding). */
+  padding: 0;
   border-radius: 0;
   background: transparent;
   border: none;
@@ -1268,6 +1279,11 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-6);
+}
+
+/* Countdown value is secondary text, like Rust. */
+.studio-overlay-actions .studio-mono {
+  color: var(--text-secondary);
 }
 
 /* BottomBin */
@@ -1409,7 +1425,7 @@
 .studio-bible-ref-input .ui-input {
   height: 28px;
   padding-right: var(--spacing-24);
-  background: var(--bg-canvas);
+  background: var(--bg-surface);
   border-radius: var(--radius-md);
 }
 
@@ -1433,7 +1449,12 @@
   overflow: hidden;
 }
 
+.studio-bible-hint {
+  font-size: var(--font-size-11);
+}
+
 .studio-bible-col {
+  position: relative;
   min-height: 0;
   min-width: 0;
   overflow-y: auto;
@@ -1475,6 +1496,22 @@
   border-color: var(--select-border);
   color: var(--text-primary);
   font-weight: 600;
+}
+
+/* Adjacent selected rows read as one block: no gap, no inner border, square inner corners. */
+.studio-bible-item[data-run='start'],
+.studio-bible-item[data-run='mid'] {
+  margin-bottom: calc(var(--spacing-2) * -1);
+  border-bottom-color: transparent;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.studio-bible-item[data-run='mid'],
+.studio-bible-item[data-run='end'] {
+  border-top-color: transparent;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
 .studio-bible-item:focus-visible {
@@ -1634,12 +1671,24 @@
   font-weight: 600;
 }
 
+/* Parity with Rust (list styles follow Rust): small muted counts; the Outside count keeps its warning colour. */
+.studio-media-sidebar .studio-media-playlist-item .studio-mono {
+  font-size: var(--font-size-11);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.studio-media-sidebar .studio-media-playlist-item .studio-media-outside-count {
+  color: var(--warning-fg);
+}
+
 .studio-media-grid-wrap {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  background: var(--bg-canvas);
+  /* Parity with Rust: the card area sits on the base surface, not the darker canvas. */
+  background: var(--bg-base);
   padding: var(--spacing-8);
 }
 
@@ -1724,6 +1773,27 @@
   pointer-events: none;
 }
 
+/* Top-right badge slot (transcode %, LIVE, PREVIEW or "! outside"); the type marker sits top-left. */
+.studio-media-badges-top {
+  align-items: flex-start;
+}
+
+.studio-media-badges-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* The "! outside" warning follows the Rust look: an outlined badge in the warning colour (no icon). */
+.studio-media-badges-right .studio-media-outside-badge {
+  border-color: var(--warning-fg);
+}
+
+/* The type marker uses the monospace font (the base badge rule would force the UI font). */
+.studio-media-badges-top .studio-media-type-badge {
+  font-family: var(--family-mono);
+}
+
 .studio-media-progress-track {
   position: absolute;
   left: var(--spacing-6);
@@ -1773,7 +1843,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-6);
-  padding: var(--spacing-8);
+  /* Shorter header band: 6 px above, 4 px below, so the poster, info and buttons fit the 34+222 px bin. */
+  padding: var(--spacing-6) var(--spacing-8) var(--spacing-4);
   border-radius: 0;
   background: var(--bg-base);
   border: none;
@@ -1789,6 +1860,20 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-6);
+  min-height: 18px;
+}
+
+/* Compact close button so the header row stays 18 px tall (it was 26 px). */
+.studio-media-preview-header .studio-media-preview-close.ui-icon-btn {
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0;
+}
+
+.studio-media-preview-header .studio-media-preview-close svg {
+  width: 14px;
+  height: 14px;
 }
 
 .studio-media-preview-title {
@@ -1799,9 +1884,35 @@
 }
 
 .studio-media-preview-stage {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4);
+}
+
+/* Video controls follow the Rust look: a dark 26 px bar over the bottom of the poster. */
+.studio-media-preview-stage > .studio-media-preview-controls {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 1px;
+  height: 26px;
+  padding: 0 6px 0 4px;
+  gap: 4px;
+  background: rgba(13, 11, 8, 0.8);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  font-size: 9px;
+  color: var(--display-text);
+}
+
+.studio-media-preview-stage > .studio-media-preview-controls > .ui-icon-btn {
+  width: 22px;
+  min-width: 22px;
+  height: 22px;
+}
+
+.studio-media-preview-stage > .studio-media-preview-controls [data-testid='media-preview-duration'] {
+  color: var(--display-text-muted);
 }
 
 .studio-media-preview-empty {
@@ -1897,6 +2008,17 @@
   gap: var(--spacing-6);
 }
 
+/* Bottom buttons follow the Rust look: the primary action fills the row, "+ Service" stays compact. */
+.studio-media-preview-actions .studio-media-preview-primary {
+  flex: 1 1 auto;
+}
+
+/* Quick information follows Rust: 10 px mono, muted; the 2 px gap to the title stays React's. */
+.studio-media-preview-info .studio-meta-label {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
 /* ServicePanel (M5) */
 .studio-service-header {
   flex-direction: column;
@@ -1922,6 +2044,8 @@
   gap: var(--spacing-6);
   width: 100%;
   min-width: 0;
+  margin-top: 1px; /* Rust: select row 1 px lower (y 61-85) */
+  margin-bottom: -1px; /* keep the divider at y 91 */
 }
 
 .studio-service-header-actions {
@@ -1937,7 +2061,7 @@
   align-items: flex-start;
   padding: 3px var(--spacing-6);
   font-size: var(--font-size-12);
-  font-weight: 600;
+  font-weight: 500; /* Rust weight */
   line-height: 1.35;
   text-align: left;
   white-space: normal;
@@ -1967,7 +2091,7 @@
 .studio-service-list {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-6);
+  gap: var(--spacing-4); /* Rust: 4 px */
   height: 100%;
   min-height: 0;
   overflow-y: auto;
@@ -1975,14 +2099,14 @@
 
 .studio-service-item {
   flex-shrink: 0;
-  min-height: 46px;
+  height: 44px; /* Rust card: 44 px, content centred, subtle border */
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--spacing-8);
-  padding: var(--spacing-8);
+  padding: 0 var(--spacing-8);
   border-radius: var(--radius-md);
   background: var(--bg-surface);
-  border: 1px solid var(--border-default);
+  border: 1px solid var(--border-subtle);
   cursor: pointer;
   user-select: none;
   transition: border-color var(--motion-fast) ease-out, background var(--motion-fast) ease-out;
@@ -1990,7 +2114,7 @@
 
 .studio-service-item:hover {
   background: var(--bg-hover);
-  border-color: var(--border-default);
+  border-color: var(--border-strong);
 }
 
 .studio-service-item[data-active='true'] {
@@ -1998,8 +2122,9 @@
   border-color: var(--accent-default);
 }
 
-.studio-service-item[data-active='true'] .studio-service-item-sub {
-  color: var(--accent-text);
+/* S5: selected subtitle stays muted, like Rust. */
+.studio-service-item[data-active='true'] .studio-service-item-title {
+  font-weight: 600;
 }
 
 .studio-service-item--drop,
@@ -2013,23 +2138,11 @@
   box-shadow: inset 0 -2px 0 0 var(--accent-default);
 }
 
-.studio-service-item[data-kind='note'] {
-  min-height: 36px;
-  align-items: center;
-  background: var(--bg-canvas);
-  border-style: dashed;
-  border-color: var(--border-default);
-  padding: var(--spacing-4) var(--spacing-8);
-}
-
-.studio-service-item[data-kind='note'] .studio-service-item-title {
-  font-style: italic;
-  font-weight: 500;
-}
+/* S6: note items look like every other card (Rust). */
 
 .studio-service-op-only {
   flex-shrink: 0;
-  font-size: var(--font-size-11);
+  font-size: 10px; /* Rust */
   color: var(--text-muted);
 }
 
@@ -2041,7 +2154,11 @@
 .studio-service-badge {
   flex-shrink: 0;
   min-width: 40px;
-  padding: 2px 5px;
+  height: 18px; /* Rust: 40 x 18 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
   border-radius: var(--radius-sm);
   border: none;
   text-align: center;
@@ -2085,12 +2202,12 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px; /* Rust */
 }
 
 .studio-service-item-title {
-  font-size: var(--font-size-13);
-  font-weight: 600;
+  font-size: var(--font-size-12); /* Rust: 12 px, 600 only when selected */
+  font-weight: 500;
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2247,6 +2364,22 @@
   text-align: left;
 }
 
+/* Sidebar item styling follows Rust (decided 2026-12-17): filled highlight on the selected row,
+   hover fill, and a small muted count. The transparent rule above used to hide both fills. */
+.studio-songs-tab .studio-media-playlist-item:hover {
+  background: var(--bg-hover);
+}
+
+.studio-songs-tab .studio-media-playlist-item[data-selected='true'] {
+  background: var(--select-bg);
+}
+
+.studio-songs-tab .studio-media-playlist-item .studio-mono {
+  font-size: var(--font-size-11);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
 .studio-songs-main {
   flex: 1 1 auto;
   min-width: 0;
@@ -2260,7 +2393,12 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-10);
-  padding: var(--spacing-6) var(--spacing-10);
+  /* Parity with Rust: 40 px toolbar + 1 px divider (the table header starts 3 px lower), base surface fill. */
+  background: var(--bg-base);
+  box-sizing: border-box;
+  height: 41px;
+  padding: 0 var(--spacing-10);
+  border-bottom: 1px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
@@ -2309,6 +2447,8 @@
 .studio-songs-body {
   flex: 1 1 auto;
   min-height: 0;
+  /* Parity with Rust: song rows sit on the base surface, not the darker canvas of .studio-songs-main. */
+  background: var(--bg-base);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -2327,7 +2467,10 @@
 .studio-songs-row {
   flex-shrink: 0;
   min-height: 32px;
-  grid-template-columns: minmax(0, 1fr) 96px;
+  /* Parity with Rust: ACTION column 84 px, 8 px column gap, 10 px right padding. */
+  grid-template-columns: minmax(0, 1fr) 84px;
+  column-gap: 8px;
+  padding-right: var(--spacing-10);
   border-radius: 0;
   background: transparent;
   border: none;
@@ -2352,19 +2495,34 @@
 .studio-songs-row--header,
 .studio-songs-row--header:hover {
   min-height: 24px;
-  grid-template-columns: minmax(160px, 2.2fr) minmax(120px, 1.6fr) 48px minmax(120px, 2fr) 56px minmax(84px, 1fr) 96px;
+  /* Parity with Rust: TITLE 260, AUTHOR 1fr, KEY 52, TAGS 140, SLIDES 56, LAST USED 80, ACTION 84, gap 8. */
+  grid-template-columns: 260px minmax(0, 1fr) 52px 140px 56px 80px 84px;
+  column-gap: 8px;
   padding: 0 var(--spacing-10);
   background: var(--bg-canvas);
   border-bottom: 1px solid var(--border-subtle);
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.06em;
   color: var(--text-muted);
+}
+
+/* The base .studio-songs-cell rule (later in the file) would make header cells 12 px white. */
+.studio-songs-row--header .studio-songs-cell {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.studio-songs-row--header .studio-songs-cell:last-child {
+  text-align: right;
 }
 
 .studio-songs-row-trigger {
   min-width: 0;
-  min-height: 32px;
+  min-height: 31px;
+  /* Parity with Rust column tracks (the 1 px row border makes the row 32 px). */
+  grid-template-columns: 260px minmax(0, 1fr) 52px 140px 56px 80px;
+  column-gap: 8px;
   padding: 0 0 0 var(--spacing-10);
   cursor: pointer;
   outline: none;
@@ -2386,23 +2544,41 @@
   color: var(--text-primary);
 }
 
+/* Parity with Rust: title 12 px / 500 (600 when selected). */
 .studio-songs-cell--title {
-  font-size: var(--font-size-13);
-  font-weight: 600;
+  font-size: var(--font-size-12);
+  font-weight: 500;
 }
 
 .studio-songs-row[data-active='true'] .studio-songs-cell--title {
   color: var(--text-primary);
+  font-weight: 600;
 }
 
 .studio-songs-cell--muted {
   color: var(--text-secondary);
 }
 
+/* Parity with Rust: KEY and SLIDES in the mono font (the base cell rule would force the UI font). */
+.studio-songs-row-trigger .studio-songs-cell.studio-mono {
+  font-family: var(--family-mono);
+}
+
+/* Parity with Rust: TAGS muted, SLIDES and LAST USED 11 px muted. */
+.studio-songs-row-trigger > .studio-songs-cell:nth-child(4) {
+  color: var(--text-muted);
+}
+
+.studio-songs-row-trigger > .studio-songs-cell:nth-child(5),
+.studio-songs-row-trigger > .studio-songs-cell:nth-child(6) {
+  font-size: var(--font-size-11);
+  color: var(--text-muted);
+}
+
 .studio-songs-cell--action {
   display: flex;
   justify-content: flex-end;
-  padding-right: var(--spacing-6);
+  padding-right: 0;
 }
 
 /* ============================================================================
@@ -2779,7 +2955,8 @@
   min-height: 0;
   min-width: 0;
   overflow-y: auto;
-  background: var(--bg-canvas);
+  /* Parity with Rust: the deck grid sits on the base surface, not the darker canvas. */
+  background: var(--bg-base);
   padding: var(--spacing-10);
 }
 
@@ -3186,6 +3363,15 @@
   gap: 5px;
 }
 
+/* Shown only while the phone-remote server runs (same size as the output dots). */
+.studio-remote-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--accent-default);
+  flex-shrink: 0;
+}
+
 .studio-remote-count-badge {
   min-width: 16px;
   height: 16px;
@@ -3397,4 +3583,14 @@
 .studio-remote-qr-host {
   font-size: 12px;
   color: var(--text-primary);
+}
+
+/* S3: service list inset 8 px like Rust (other panels keep 10 px). */
+[data-testid='panel-service'] .studio-panel-body {
+  padding: var(--spacing-8);
+}
+
+/* Countdown subtitle in mono, like Rust. */
+.studio-service-item[data-kind='countdown'] .studio-service-item-sub {
+  font-family: var(--family-mono);
 }

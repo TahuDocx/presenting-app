@@ -26,7 +26,8 @@
   gap: 10px;
   padding: 7px 10px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
+  /* Round 12: inactive rows carry no visible border (Rust look): subtle equals the surface fill. */
+  border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   cursor: pointer;
   flex-shrink: 0;
@@ -63,14 +64,17 @@
   border-radius: var(--radius-sm);
   font-size: 10px;
   font-weight: 700;
-  background: var(--bg-canvas);
+  /* Round 12: colours of the Rust neutral / accent badge (bg-elevated + border-default, text-secondary). */
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
   color: var(--text-secondary);
   flex-shrink: 0;
 }
 
 .studio-timer-kind-pill[data-active='true'] {
-  background: var(--accent-default);
-  color: var(--text-on-accent);
+  background: var(--accent-subtle);
+  border-color: var(--accent-default);
+  color: var(--accent-text);
 }
 
 .studio-timer-name {
@@ -167,6 +171,11 @@
   flex-wrap: wrap;
 }
 
+.studio-timers-time-input .ui-input {
+  font-family: var(--family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .studio-timers-time-input {
   width: 82px;
   flex-shrink: 0;
@@ -188,8 +197,10 @@
 }
 
 .studio-timers-pos-select {
-  min-width: 112px;
-  flex: 1;
+  /* Right-aligned at the end of the first control row (round 12, M7). */
+  margin-left: auto;
+  width: 140px;
+  flex: 0 0 auto;
 }
 
 .studio-timers-show-row {
@@ -229,7 +240,7 @@
 .studio-stage-box {
   position: absolute;
   box-sizing: border-box;
-  border: 2px dashed var(--border-strong);
+  border: 1px solid var(--border-strong);
   padding: 5px 10px;
   display: flex;
   flex-direction: column;
@@ -239,7 +250,7 @@
 }
 
 .studio-stage-box[data-selected='true'] {
-  border-style: solid;
+  border-width: 3px;
   z-index: 10;
 }
 

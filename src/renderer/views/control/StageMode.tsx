@@ -12,7 +12,7 @@ import IconLayoutAlignRight from '@tabler/icons-react/icons/IconLayoutAlignRight
 import IconLayoutAlignTop from '@tabler/icons-react/icons/IconLayoutAlignTop';
 import IconTrash from '@tabler/icons-react/icons/IconTrash';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { StageItem, StageItemKind, StageLayout } from '../../../shared/types';
 import { useControlStore } from '../../model/stores/control-store';
 import { useHistoryStore } from '../../model/stores/history-store';
@@ -679,7 +679,9 @@ export function StageMode() {
                       width: `${item.w * 100}%`,
                       height: `${item.h * 100}%`,
                       backgroundColor: item.fill ?? '#14120E',
-                      borderColor: is_selected ? 'var(--accent-default)' : accent,
+                      borderColor: is_selected
+                        ? 'var(--accent-default)'
+                        : `color-mix(in srgb, ${accent} 53%, transparent)`,
                       borderRadius: `${item.radius ?? 8}px`
                     }}
                     onPointerDown={(event) => beginDrag(event, item, 'move')}
@@ -742,57 +744,63 @@ export function StageMode() {
             <>
               <section className="studio-edit-section">
                 <div className="studio-edit-section-title">Layout Bounds</div>
-                <div className="studio-edit-grid-2">
+                <div className="studio-edit-grid-2 studio-edit-grid-inline">
                   <NumberInput
                     label="X"
-                    value={Number(selected_item.x.toFixed(3))}
+                    suffix="%"
+                    value={Math.round(selected_item.x * 100)}
                     min={0}
-                    max={1}
-                    step={0.01}
+                    max={100}
+                    step={1}
                     disabled={read_only}
-                    onChange={(val) => handleUpdateItem({ x: val })}
+                    onChange={(val) => handleUpdateItem({ x: val / 100 })}
                   />
                   <NumberInput
                     label="Y"
-                    value={Number(selected_item.y.toFixed(3))}
+                    suffix="%"
+                    value={Math.round(selected_item.y * 100)}
                     min={0}
-                    max={1}
-                    step={0.01}
+                    max={100}
+                    step={1}
                     disabled={read_only}
-                    onChange={(val) => handleUpdateItem({ y: val })}
+                    onChange={(val) => handleUpdateItem({ y: val / 100 })}
                   />
                   <NumberInput
                     label="W"
-                    value={Number(selected_item.w.toFixed(3))}
-                    min={0.04}
-                    max={1}
-                    step={0.01}
+                    suffix="%"
+                    value={Math.round(selected_item.w * 100)}
+                    min={4}
+                    max={100}
+                    step={1}
                     disabled={read_only}
-                    onChange={(val) => handleUpdateItem({ w: val })}
+                    onChange={(val) => handleUpdateItem({ w: val / 100 })}
                   />
                   <NumberInput
                     label="H"
-                    value={Number(selected_item.h.toFixed(3))}
-                    min={0.04}
-                    max={1}
-                    step={0.01}
+                    suffix="%"
+                    value={Math.round(selected_item.h * 100)}
+                    min={4}
+                    max={100}
+                    step={1}
                     disabled={read_only}
-                    onChange={(val) => handleUpdateItem({ h: val })}
+                    onChange={(val) => handleUpdateItem({ h: val / 100 })}
                   />
                 </div>
                 <div className="studio-edit-align-bar">
-                  {ALIGN_BUTTONS.map((btn) => (
-                    <Button
-                      key={btn.action}
-                      size="sm"
-                      variant="secondary"
-                      aria-label={btn.label}
-                      title={btn.label}
-                      disabled={read_only}
-                      onClick={() => handleAlignItem(btn.action)}
-                    >
-                      {btn.icon}
-                    </Button>
+                  {ALIGN_BUTTONS.map((btn, index) => (
+                    <Fragment key={btn.action}>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        aria-label={btn.label}
+                        title={btn.label}
+                        disabled={read_only}
+                        onClick={() => handleAlignItem(btn.action)}
+                      >
+                        {btn.icon}
+                      </Button>
+                      {index === 2 && <span className="studio-edit-align-sep" aria-hidden="true" />}
+                    </Fragment>
                   ))}
                 </div>
               </section>

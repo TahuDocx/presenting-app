@@ -30,7 +30,7 @@ export const DEFAULT_MACHINE_SETTINGS: MachineSettings = {
     port: 7777
   },
   pinLength: 4,
-  safeAreaPct: 0,
+  safeAreaPct: 5,
   workspaceLayout: { ...DEFAULT_WORKSPACE_LAYOUT }
 };
 

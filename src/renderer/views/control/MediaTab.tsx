@@ -3,7 +3,6 @@
  * Layer: renderer/views/control  Rank: 5  (composes views/ui/*, model/data/media, and control/settings stores)
  * Invariant: Files import by reference; singlePreviewDoubleShow (default) vs singleClickShow obeys library settings; every card uses dark ContextMenu.
  */
-import IconAlertTriangle from '@tabler/icons-react/icons/IconAlertTriangle';
 import IconCopy from '@tabler/icons-react/icons/IconCopy';
 import IconFolder from '@tabler/icons-react/icons/IconFolder';
 import IconMusic from '@tabler/icons-react/icons/IconMusic';
@@ -11,6 +10,7 @@ import IconPhoto from '@tabler/icons-react/icons/IconPhoto';
 import IconPlayerPause from '@tabler/icons-react/icons/IconPlayerPause';
 import IconPlayerPlay from '@tabler/icons-react/icons/IconPlayerPlay';
 import IconPlus from '@tabler/icons-react/icons/IconPlus';
+import IconSearch from '@tabler/icons-react/icons/IconSearch';
 import IconTransform from '@tabler/icons-react/icons/IconTransform';
 import IconTrash from '@tabler/icons-react/icons/IconTrash';
 import IconVideo from '@tabler/icons-react/icons/IconVideo';
@@ -19,6 +19,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, FormEvent, KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { resolveMediaLoop } from '../../../shared/types';
 import type { MediaItem } from '../../../shared/types';
+import { filterMediaItems, mediaKindChips } from '../../lib/media-filter';
+import type { MediaKindFilter } from '../../lib/media-filter';
 import { computeMediaPreviewWidth } from '../../lib/resize';
 import {
   formatMediaDuration,
@@ -32,6 +34,7 @@ import { useSettingsStore } from '../../model/stores/settings-store';
 import {
   Badge,
   Button,
+  Chip,
   ContextMenu,
   EmptyState,
   IconButton,
@@ -264,6 +267,8 @@ export function MediaTab() {
   const live_audio = useOutputStore((s) => s.outputState.audio);
 
   const [drag_over, setDragOver] = useState(false);
+  const [media_search, setMediaSearch] = useState('');
+  const [media_kind, setMediaKind] = useState<MediaKindFilter>('all');
   const [new_collection_open, setNewCollectionOpen] = useState(false);
   const [new_collection_name, setNewCollectionName] = useState('');
   const [preview_playing, setPreviewPlaying] = useState(false);
@@ -357,15 +362,19 @@ export function MediaTab() {
     return counts;
   }, [media_collections, media_items]);
 
+  const media_chips = useMemo(() => mediaKindChips(media_items), [media_items]);
+
   const visible_items = useMemo(() => {
-    if (active_collection === COLLECTION_ALL) {
-      return media_items;
-    }
+    let in_collection = media_items;
     if (active_collection === COLLECTION_OUTSIDE) {
-      return media_items.filter((item) => item.isOutsideMediaFolder);
+      in_collection = media_items.filter((item) => item.isOutsideMediaFolder);
+    } else if (active_collection !== COLLECTION_ALL) {
+      in_collection = media_items.filter((item) => item.collections.includes(active_collection));
     }
-    return media_items.filter((item) => item.collections.includes(active_collection));
-  }, [media_items, active_collection]);
+    return filterMediaItems(in_collection, media_search, media_kind);
+  }, [media_items, active_collection, media_search, media_kind]);
+
+  const is_filtering = media_search.trim() !== '' || media_kind !== 'all';
 
   const preview_item = useMemo(
     () => media_items.find((item) => item.id === preview_media_id) ?? null,
@@ -695,6 +704,34 @@ export function MediaTab() {
       </aside>
 
       <div className="studio-media-main" data-testid="media-main">
+        <div className="studio-pres-toolbar" data-testid="media-toolbar">
+          <div className="studio-search-wrap studio-pres-search">
+            <IconSearch size={14} stroke={2} className="studio-search-icon" aria-hidden="true" />
+            <TextInput
+              aria-label="Search media"
+              data-testid="media-search-input"
+              placeholder="Search media..."
+              value={media_search}
+              onChange={(event) => setMediaSearch(event.target.value)}
+            />
+            <span className="studio-keycap studio-mono" aria-hidden="true">
+              /
+            </span>
+          </div>
+
+          <div className="studio-pres-tags" role="group" aria-label="Media types">
+            {media_chips.map((chip) => (
+              <Chip
+                key={chip.value}
+                selected={media_kind === chip.value}
+                onClick={() => setMediaKind(chip.value)}
+              >
+                {chip.label}
+              </Chip>
+            ))}
+          </div>
+        </div>
+
         <div className="studio-media-grid-wrap" data-testid="media-grid">
           {visible_items.length === 0 ? (
             <div className="studio-media-empty">
@@ -703,7 +740,9 @@ export function MediaTab() {
                 title={
                   media_items.length === 0
                     ? 'Drop videos, images, or audio here'
-                    : `No items in ${active_collection}`
+                    : is_filtering
+                      ? 'No media match your search'
+                      : `No items in ${active_collection}`
                 }
                 description="Import loops, stills, or audio tracks by reference without moving files."
                 action={
@@ -799,23 +838,26 @@ export function MediaTab() {
                         )}
 
                         <div className="studio-media-badges-top">
-                          {item.isOutsideMediaFolder ? (
-                            <Badge tone="warning">
-                              <IconAlertTriangle size={11} stroke={2} />! outside
-                            </Badge>
-                          ) : (
-                            <Badge tone="neutral">{type_label}</Badge>
-                          )}
+                          <Badge tone="neutral" className="studio-media-type-badge studio-mono">
+                            {type_label}
+                          </Badge>
 
-                          {job ? (
-                            <Badge tone="warning">{`${job.percent}%`}</Badge>
-                          ) : is_live ? (
-                            <Badge tone="accent" className="studio-live-badge">
-                              LIVE
-                            </Badge>
-                          ) : is_preview ? (
-                            <Badge tone="info">PREVIEW</Badge>
-                          ) : null}
+                          {/* Top-right slot: transcode % > LIVE > PREVIEW > "! outside" (one badge at a time). */}
+                          <div className="studio-media-badges-right">
+                            {job ? (
+                              <Badge tone="warning">{`${job.percent}%`}</Badge>
+                            ) : is_live ? (
+                              <Badge tone="accent" className="studio-live-badge">
+                                LIVE
+                              </Badge>
+                            ) : is_preview ? (
+                              <Badge tone="info">PREVIEW</Badge>
+                            ) : item.isOutsideMediaFolder ? (
+                              <Badge tone="warning" className="studio-media-outside-badge">
+                                ! outside
+                              </Badge>
+                            ) : null}
+                          </div>
                         </div>
 
                         {job && (
@@ -867,6 +909,7 @@ export function MediaTab() {
                 size="sm"
                 label="Close Preview"
                 icon={<IconX size={14} stroke={2} />}
+                className="studio-media-preview-close"
                 onClick={() => setPreviewMediaId(null)}
               />
             )}
@@ -926,9 +969,19 @@ export function MediaTab() {
                 <Button
                   size="sm"
                   variant="primary"
+                  className="studio-media-preview-primary"
                   onClick={() => presentMediaBackground(preview_item)}
                 >
-                  {preview_item.kind === 'audio' ? 'Play Audio' : 'Show Live'}
+                  {preview_item.kind === 'audio' ? 'Play Audio' : 'Set Background'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    void addMediaToService(preview_item);
+                  }}
+                >
+                  + Service
                 </Button>
                 {preview_item.isOutsideMediaFolder && (
                   <Button

@@ -10,6 +10,7 @@ import IconChevronsRight from '@tabler/icons-react/icons/IconChevronsRight';
 import IconCircleDot from '@tabler/icons-react/icons/IconCircleDot';
 import IconClock from '@tabler/icons-react/icons/IconClock';
 import IconLock from '@tabler/icons-react/icons/IconLock';
+import IconLockOpen from '@tabler/icons-react/icons/IconLockOpen';
 import IconMusic from '@tabler/icons-react/icons/IconMusic';
 import IconPhoto from '@tabler/icons-react/icons/IconPhoto';
 import IconSquare from '@tabler/icons-react/icons/IconSquare';
@@ -279,7 +280,13 @@ export function PreviewPanel() {
                 data-locked={String(output_locked)}
                 variant={output_locked ? 'primary' : 'ghost'}
                 onClick={() => toggleOutputLock()}
-                icon={<IconLock size={14} stroke={2} />}
+                icon={
+                  output_locked ? (
+                    <IconLock size={14} stroke={2} />
+                  ) : (
+                    <IconLockOpen size={14} stroke={2} />
+                  )
+                }
               />
             </div>
 

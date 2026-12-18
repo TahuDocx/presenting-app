@@ -44,7 +44,7 @@ export function FontPicker({ value, onChange, ariaLabel = 'Font Family' }: FontP
 
     for (const family of catalog.bundled) {
       seen.add(family.toLowerCase());
-      items.push({ value: family, label: `${family} (Bundled)` });
+      items.push({ value: family, label: family });
     }
 
     for (const family of catalog.system) {
